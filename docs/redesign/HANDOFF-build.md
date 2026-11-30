@@ -1,32 +1,26 @@
-# Handoff: build track (R1 done)
+# Handoff: build track (R2 checkpoint)
 
-## Done (branch redesign-2027)
-- `docs/redesign/SPEC.md`: storyboard, type scale, tokens, motion rules, tiers, budgets, lag-fix map.
-- `src/lib/deviceProfile.ts`: T0..T3 tiers (GPU string, cores, RAM, network, reduced motion) + FPS sampler (downgrade only), `?tier=` override, `data-ptier`, legacy `data-tier`, `data-motion="static"` at boot for T0.
-- `src/components/p2p/PromptToProduct.{tsx,css}`: hero + 7-stage sticky sequence, one ScrollTrigger, EN + AR copy inline.
-- `src/components/Navbar.{tsx,css}`: thin solid bar, CSS scroll progress line, EN/AR, CTA, mobile sheet. RAL HR tab keeps `/ral-hr/` and `/ar/ral-hr/` (verified).
-- `src/App.tsx`: old Hero, Interludes, bg blobs removed; Lenis only T2+ desktop; cursor only T3.
-- backdrop-filter removed from all used CSS; Preloader min hold 1200 to 200ms.
-- Tokens appended to `src/index.css` `:root`.
+## Done in R2 (branch redesign-2027, commit "Redesign R2: rebuild home sections...")
+- New home sections in `src/components/home/`: `Sections.tsx` (Work, Services, RalHrBlock, Process, Clients, Closing), `copy.ts` (all EN + AR strings, project data, client logos, booking quarter), `home.css` (one sheet, RTL via `html[lang="ar"]`).
+- Work: 3 big cards (Palm & Plate, Knights Gate, Letterlock) with brand-color "browser" panel + logo (no real site screenshots exist in repo, only logos); clip-path inset reveal. Links: live site, /work/letterlock/, "See all work" -> /work/.
+- Services: 4-up grid, rule scaleX + rise stagger. RAL HR: copy + phone with real poster (`/assets/ral-hr/ralhr-tour-poster.webp`, AR jpg), mint "Paid. WPS file ready." badge, CTA -> localePath("/ral-hr/").
+- Process: 4 steps, line draws with CSS `animation-timeline: view()` (fallback: `.is-in` class + transition), vertical on mobile.
+- Clients: logo tiles (light/dark plates per logo, Shfeek kept); marquee only T2/T3 and only while on screen (IO toggles `.is-on`), static wrap grid on T0/T1/static.
+- Closing: "Got an idea? Let's build it." + Start a project (contact modal) + WhatsApp + email/phone.
+- Optimized logos: `public/assets/opt/*.webp` (were up to 5823px PNGs).
+- index.html preloader (style + markup) removed; AdSense `ads-loader.js` untouched. `Preloader.tsx` deleted.
+- Navbar links: Work, Services, Process, Clients, RAL HR (+ AR labels).
+- Deleted: About, CTA, Clients, Hero, Interlude, Portfolio, RalHrHome, Services (+css), Preloader, ui/HeroStatus, lib/reveal.ts.
+- `src/App.css` KEPT: `src/ralhr/main.tsx` (other agent) imports it; home no longer imports it.
+- PromptToProduct: `useLayoutEffect` -> `useIsoLayoutEffect` (SSR warning gone). Build green.
+- Footer untouched (Guides group, socials, business details still there).
 
-## Measured (vite preview, Playwright, 4x CPU, desktop 1440x900, 72 Hz panel so 13.9ms = 1 frame)
-| Run | p50 | p95 | >20ms frames | long tasks |
-|---|---|---|---|---|
-| EN wheel scroll (Lenis) | 13.9 | 27.8 | 50/537 | 1 (78ms, first wheel) |
-| EN scrollTo steps | 13.9 | 27.7 | 64/1026 | 0 |
-| AR wheel scroll | 13.9 | 14.0 | 21/594 | 0 |
-| AR scrollTo steps | 13.9 | 20.9 | 64/1159 | 0 |
-No console errors, no horizontal overflow, 0 backdrop-filter elements, h1 at 203 to 380px, CTAs end 565px, device peeks at 748px.
+## Not yet verified
+- Perf script: scratchpad `pw/perf.mjs` (playwright in scratchpad/pw, uses installed chromium-1255 via executablePath). First run was still going at checkpoint (it may loop: add a frame cap, e.g. stop after 3000 frames). Start preview first: `npx vite preview --port 4173 --strictPort`.
+- Numbers, screenshots, overflow, console errors for desk-en/desk-ar (4x) and mob-en/mob-ar (6x) still to collect.
 
-## Gotchas
-- The saved Playwright profile ignores `setViewportSize`/`browser_resize` (stayed 1440x900). Mobile 390x844 was NOT verified: use a fresh `browser.newContext({ viewport })` or Chrome device emulation via CDP `Emulation.setDeviceMetricsOverride`.
-- `index.html` preloader (other agent owns it) still covers the hero ~2s on load. Ask SEO branch to drop it so the h1 paints first.
-- Bash heredocs containing Arabic or `'` fail in this harness: write files with the Write tool.
-- p95 misses the 20ms target on EN by about one dropped vsync per 15 frames. Suspects: clip-path tween on `.p2p-frame` (container-type: size, repaints whole frame), `.p2p-ln` clip-path, scrub 0.5 lerp work. Profile with a CDP trace before changing.
-- Old sections below still carry infinite animations (Services icons, Portfolio, About stars). R2 replaces them.
-
-## Next (R2)
-1. Verify mobile 390x844 (layout of hero vs device peek, flow column, captions), and AR mobile.
-2. Get EN desktop p95 under 20ms at 4x (trace, then maybe swap frame clip-path for a scaleX mask element).
-3. Rebuild Work, Services, RAL HR block, Process, Clients, Contact in the new system (SPEC rows 8 to 13), footer too.
-4. Static mode check with `?tier=0` and emulated reduced motion.
+## Next
+1. Run perf script, look at the ~7 screenshots small, fix layout issues.
+2. EN desktop p95: old EN-only costs (About/Services word reveals) are gone; re-measure first. If still > 20ms, CDP trace; suspects in P2P: `.p2p-frame` clip-path + `container-type: size`, `.p2p-ln` clip-paths, `text-wrap: balance` on captions, Newsreader italic `.p2p-serif` (EN only).
+3. Check `?tier=0` static mode and reduced motion for the new sections.
+4. Optional: Footer CSS refresh to new tokens.
