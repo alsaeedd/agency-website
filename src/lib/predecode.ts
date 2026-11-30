@@ -31,7 +31,8 @@ function pump() {
 
 /** Callback ref for an <img loading="lazy">. */
 export function predecode(img: HTMLImageElement | null) {
-  if (!img || typeof IntersectionObserver === "undefined") return;
+  // ?nopd turns it off (A/B feel runs)
+  if (!img || typeof IntersectionObserver === "undefined" || /[?&]nopd\b/.test(location.search)) return;
   io ||= new IntersectionObserver(
     (entries) => {
       for (const e of entries) {

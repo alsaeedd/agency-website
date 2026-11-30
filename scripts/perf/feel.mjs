@@ -225,6 +225,21 @@ function stats(w, R, env, phone) {
   };
 }
 
+// map a "thread|event" key to a stall cause (r4 attribution)
+function causeOf(k) {
+  const [th, n] = k.split("|");
+  if (/GC|Scavenge|MarkCompact|Sweep/i.test(n)) return "gc";
+  if (/Program|Shader|LinkProgram|CompileShader|ProgramCache|getProgramParameter/i.test(n)) return "shader";
+  if (/TexImage|TexSubImage|TexStorage|CompressedTex|initTexture|ImageDecode|Decode(Image|Lazy)|ImageBitmap/i.test(n)) return "texture/decode";
+  if (/Worker/.test(th) && !/Raster|Tile/.test(th) && /RunMicrotasks|FunctionCall|EvaluateScript|v8/i.test(n)) return "worker js (ktx2?)";
+  if (/Font|Shap/i.test(n)) return "font";
+  if (/Style|Layout|PrePaint|UpdateLayoutTree|HitTest/i.test(n)) return "style/layout";
+  if (/Raster|Tile|Paint|Skia|Graphite|Dawn|GrContext|DisplayItem|Commit|DrawFrame|SkiaOutput|Composit/i.test(n) || /Raster|Viz|Compositor/.test(th)) return "raster/composite";
+  if (/v8\.compile|Compile|Parse/i.test(n)) return "js compile";
+  if (/FunctionCall|RunMicrotasks|TimerFire|FireAnimationFrame|EventDispatch|v8/i.test(n)) return "js";
+  return null;
+}
+
 function summarizeTrace(file, env) {
   const raw = JSON.parse(fs.readFileSync(file, "utf8"));
   const ev = raw.traceEvents || raw;
@@ -255,7 +270,10 @@ function summarizeTrace(file, env) {
       const [, d, y] = m.name.split(":").map(Number), a = m.ts - (d + 4) * 1000, b = m.ts, ov = {};
       for (const [s, e, k] of xs) if (e > a && s < b) ov[k] = (ov[k] || 0) + Math.min(e, b) - Math.max(s, a);
       const sec = (env.secs || []).filter((x) => y + env.vh / 2 >= x.top && y + env.vh / 2 < x.top + x.h).sort((p, q) => p.h - q.h)[0];
-      return { d, y, sec: sec ? sec.id : "?", top: Object.entries(ov).sort((p, q) => q[1] - p[1]).slice(0, 6).map(([k, v]) => `${k} ${Math.round(v / 1000)}`) };
+      const cz = {};
+      for (const [k, v] of Object.entries(ov)) { const c = causeOf(k); if (c) cz[c] = (cz[c] || 0) + v; }
+      const cause = Object.entries(cz).sort((p, q) => q[1] - p[1]).slice(0, 3).map(([k, v]) => `${k} ${Math.round(v / 1000)}`).join(", ");
+      return { d, y, sec: sec ? sec.id : "?", cause, top: Object.entries(ov).sort((p, q) => q[1] - p[1]).slice(0, 6).map(([k, v]) => `${k} ${Math.round(v / 1000)}`) };
     }),
   };
 }
@@ -298,7 +316,7 @@ async function measure(browser, url, prof, label, doTrace) {
     await page.evaluate(() => scrollTo(0, 0)); await sleep(900);
     const tp = path.join(OUT, `trace-${new URL(url).host.split(".")[0]}-${label}-${key}.json`.replace(/[^\w.-]/g, "_"));
     const tracing = doTrace && pass === 0 &&(name === "wheel" || name === "touch");
-    if (tracing) await browser.startTracing(page, { path: tp, screenshots: false, categories: ["devtools.timeline", "disabled-by-default-devtools.timeline", "disabled-by-default-devtools.timeline.frame", "toplevel", "gpu", "v8.execute", "blink.user_timing"] });
+    if (tracing) await browser.startTracing(page, { path: tp, screenshots: false, categories: ["devtools.timeline", "disabled-by-default-devtools.timeline", "disabled-by-default-devtools.timeline.frame", "toplevel", "gpu", "v8.execute", "v8.compile", "v8", "blink", "cc", "viz", "blink.user_timing"] });
     const w = await window_(page, () => PATTERNS[name](page, env, Date.now() + MAX_MS, cdp));
     res.patterns[key] = stats(w, R, env, !P.headed);
     if (tracing) { await browser.stopTracing(); res.patterns[key].trace = summarizeTrace(tp, env); }
@@ -370,7 +388,7 @@ for (const r of results) {
     console.log(`  ${short(r.url)} ${r.profile} ${p}: ` + s.sections.map((x) => `${x.id} ${r1(x.p95)}/${r1(x.drop)}%`).join(", "));
     if (s.loafTop.length) console.log(`    loaf: ${s.loafTop.join("; ")}`);
     if (s.long?.length) console.log(`    long>50: ${s.long.join(", ")}`);
-    for (const l of s.trace?.longFrames || []) console.log(`    gap ${l.d}ms @${l.sec} y${l.y}: ${l.top.join("; ")}`);
+    for (const l of s.trace?.longFrames || []) console.log(`    gap ${l.d}ms @${l.sec} y${l.y} [${l.cause}]: ${l.top.join("; ")}`);
     if (s.trace) console.log(`    trace: busy% ${JSON.stringify(s.trace.busyPct)} paints/s ${s.trace.paintsPerSec} frames ${JSON.stringify(s.trace.frameEvents)}`);
   }
   if (r.cls > 0.05) console.log(`  ${short(r.url)} ${r.profile} CLS ${r.cls.toFixed(3)}: ${JSON.stringify(r.shifts)}`);

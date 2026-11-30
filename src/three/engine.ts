@@ -212,16 +212,16 @@ export async function createEngine(o: EngineOpts): Promise<Engine> {
   // compile against the target the scene really renders to: a render target gets linear output,
   // the canvas sRGB, and three keys programs on that, so compiling for the wrong one means a
   // synchronous recompile (the ~118 ms freeze) the first time each hidden island appears
-  const compileAll = () => {
+  const compileAll = (toCanvas = !useComp) => {
     world.showAll(true);
     world.update(lastP, lastTime, 0, camera);
     scene.updateMatrixWorld();
-    renderer.setRenderTarget(useComp ? rt : null);
+    renderer.setRenderTarget(toCanvas ? null : rt);
     const a = renderer.compileAsync(scene, camera);
     renderer.setRenderTarget(null);
     world.showAll(false);
     world.update(lastP, lastTime, 0, camera);
-    return Promise.all([a, useComp ? renderer.compileAsync(compScene, compCam) : null]);
+    return Promise.all([a, toCanvas ? null : renderer.compileAsync(compScene, compCam)]);
   };
   // geometry + texture upload: draw one island per frame, every child forced visible and unculled,
   // into the real target (never shown: before reveal the canvas is hidden, after it the frame's draw overwrites it)
@@ -229,13 +229,15 @@ export async function createEngine(o: EngineOpts): Promise<Engine> {
   // GPU texture uploads wait for a still frame, one per frame, so they never land inside a scroll
   const upQ: [THREE.Texture, () => void][] = [];
   const upload = (t: THREE.Texture) => new Promise<void>((r) => upQ.push([t, r]));
-  const warmOne = (root: THREE.Object3D) => {
+  // T1 switch-over: islands warmed for the canvas target (still frames only), then the composite is dropped
+  const liteQ: THREE.Object3D[] = [];
+  const warmOne = (root: THREE.Object3D, toCanvas = !useComp) => {
     if (root.parent !== scene) return;
     const saved: [THREE.Object3D, boolean, boolean][] = [];
     for (const c of scene.children) { saved.push([c, c.visible, c.frustumCulled]); c.visible = c === root; }
     root.traverse((o) => { if (o !== root) saved.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
     root.updateMatrixWorld(true);
-    renderer.setRenderTarget(useComp ? rt : null);
+    renderer.setRenderTarget(toCanvas ? null : rt);
     renderer.render(scene, camera);
     renderer.setRenderTarget(null);
     for (const [ob, v, fc] of saved) { ob.visible = v; ob.frustumCulled = fc; }
@@ -258,14 +260,22 @@ export async function createEngine(o: EngineOpts): Promise<Engine> {
     else good = 0;
   };
 
+  // A tier change must not hitch: DPR + glyph draw range change in place (no program change, so no
+  // recompile). Only T1 drops the composite pass, which re-keys every program for the canvas target:
+  // those compile in parallel (KHR_parallel_shader_compile) in idle time while the composite keeps
+  // drawing, and the switch happens only once they are linked and every island is warmed.
+  let toLite = false;
   const onTier = (e: Event) => {
     const t = (e as CustomEvent<{ tier: number }>).detail?.tier;
     if (typeof t !== "number" || t >= tier) return;
     tier = t;
-    if (tier <= 1) useComp = false;
     world.setTier(tier);
-    applySize();
-    void compileAll().then(() => { warmQ.push(...scene.children); });
+    const nd = Math.min(window.devicePixelRatio || 1, DPR_CAP(tier, coarse)) * scale;
+    if (Math.abs(nd - dpr) > 1e-3) applySize(); else dirty = true;
+    if (tier <= 1 && useComp && !toLite) {
+      toLite = true;
+      void idle().then(() => compileAll(true)).then(() => { if (!dead) liteQ.push(...scene.children); });
+    }
   };
   window.addEventListener("ral:tier", onTier);
 
@@ -397,6 +407,7 @@ export async function createEngine(o: EngineOpts): Promise<Engine> {
       // pending warm-ups (GLBs, tier change) only on still frames, one island each
       if (!moved && upQ.length) { const [t, r] = upQ.shift()!; renderer.initTexture(t); r(); }
       else if (warmQ.length && !moved) warmOne(warmQ.shift()!);
+      else if (liteQ.length && !moved) { warmOne(liteQ.shift()!, true); if (!liteQ.length) useComp = false; }
       if (moved && idleFrames === 0) sample(iv, now);
       lastP = p; lastVel = vel; lastTime = time; dirty = false;
       draw(p, time, vel);

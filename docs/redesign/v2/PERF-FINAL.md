@@ -1,31 +1,32 @@
-# PERF-FINAL: quiet-machine feel pass (checkpoint 3, 2026-12-01)
+# PERF-FINAL: quiet-machine feel pass (checkpoint 4, 2026-12-01)
 
-Prod build + `vite preview` :4504, only agent, headed Edge, RTX 5060, host rAF 145 Hz. Same GPU for desk and oldlap (oldlap = 1366x768, DPR 1, 4x CPU).
-`node scripts/perf/feel.mjs <urls> --profiles desktop,oldlap,mid,low --patterns wheel --warm [--trace --trace-profiles desktop]`
-`--warm` runs each pattern twice in one page: C = cold (first raster/decode/pipeline), W = warm. `max` column is now `max/>1s` (worst frame after the first second).
-Targets: desk drop < 2%, oldlap d60 < 5% and max < 50 ms, mid d60 < 8%, low d60 < 12%, max < 50 ms after 1 s, settle < 350 ms.
+Prod build + `vite preview` :4505, headed Edge, RTX 5060, 145 Hz. oldlap = 1366x768, DPR 1, 4x CPU. Cmd: `node scripts/perf/feel.mjs <urls> --profiles desktop,oldlap,mid,low --patterns wheel --warm [--trace --trace-profiles desktop]`.
+Cells: drop% / d60% / worst frame after 1 s (ms), tier start>end. r2 = r3's after. r4a = after the grace + no-recompile change.
 
-## Cold vs warm (r1 = before this round, r2 = after; drop% / d60% / max>1s, tier start>end)
-| Page x profile | r1 cold | r1 warm | r2 cold | r2 warm |
+| Page x profile | r2 cold | r2 warm | r4a cold | r4a warm |
 |---|---|---|---|---|
-| home desk | 3 / - / 111 (3>3) | **0 / - / 14** | 3.3 / - / 132 (3>3, rule silent) | **0 / - / 8** |
-| home oldlap | 13.7 / 3.8 / 139 (3>3) | 3.6 / **0** / **14** | 28.3 / 10.8 / 153 (3>1: p90 then stall) | 9.1 / 0.9 / 83 at T1 |
-| home mid | 23 / 4.1 / 139 | 18.6 / **0.1** / **21** | 26.7 / 4.1 / 146 | 16.5 / 2.3 / 278 (1 frame @ralhr) |
-| RAL HR desk | 3.3 / - / 146 (3>3) | **0 / - / 7** | 3.8 / - / 174 (3>3, rule silent) | **0 / - / 8** |
-| RAL HR oldlap | 22.3 / 3.8 / 187 (3>2) | 1.9 / **0** / **15** | 43.7 / 16 / 250 (3>0: stall then p90 x2) | 2.4 / 0 / 21 |
-| RAL HR mid | 41.9 / 8 / 70 (2>1) | 18.8 / 0.9 / 35 | 37.4 / 8.6 / 104 (2>0) | 31.2 / 7.8 / 63 |
-Settle 317 to 319 ms everywhere (kept). CLS <= 0.017.
+| home desk | 3.3 / - / 132 | 0 / - / 8 | 5.7 / - / 160 (3>3) | 1.5 / - / 14 |
+| home oldlap | 28.3 / 10.8 / 153 (3>1) | 9.1 / 0.9 / 83 | 35.3 / 14.8 / 243 (3>1: stall, then p90 after grace) | 3.5 / 0.4 / 70 |
+| home mid | 26.7 / 4.1 / 146 | 16.5 / 2.3 / 278 | 21.2 / 4.2 / 153 (2>1) | 12.6 / 1.7 / 271 (@ralhr) |
+| /ral-hr desk | 3.8 / - / 174 | 0 / - / 8 | 2.6 / - / 97 | 0 / - / 8 |
+| /ral-hr oldlap | 43.7 / 16 / 250 (3>0) | 2.4 / 0 / 21 | **6.8 / 3.3 / 132 (3>2, one step)** | 7.1 / 0.2 / 28 |
+| /ral-hr mid | 37.4 / 8.6 / 104 | 31.2 / 7.8 / 63 | 23.1 / 5.8 / 202 (2>1) | 21.3 / 1.5 / 42 |
+CLS 0.000, settle 318-319 ms. Caution: `/ral-hr` (no slash) reported home section ids in feel.mjs; use `/ral-hr/` next round.
 
-## Findings
-- **Warm = smooth everywhere** (r1): every > 50 ms frame vanishes on the second pass. They are first-raster stalls (GPU-process raster flush + Skia Graphite/Dawn pipeline compile, plus WebGL shader/texture first use in journey), not steady cost. Real browsers keep the GPU pipeline cache across sessions, so the cold column overstates repeat visits.
-- **Idle pre-decode** (`src/lib/predecode.ts`, on every `Shot` img): IntersectionObserver 2 screens ahead, `img.decode()` one at a time in idle time. Desk cold long frames did not drop (5 in both runs: journey x3, work, services), so the cold stalls are not image decode. Kept as it is harmless, but A/B it against the one mid warm 278 ms frame @ralhr before final sign-off.
-- **Stall rule** (`deviceProfile.ts`): 3 frames > 50 ms within 5 s while scrolling, after the first second of scrolling, steps down once. Fires on oldlap (home t=11.4 s, RAL HR t=11.2 s), silent on desktop (home + RAL HR). Works as briefed.
-- **New problem: tier-change cascade.** A downgrade itself costs frames (`three/engine.ts` onTier: `applySize()` + `compileAll()` recompiles every shader), and those frames then trip the p90-window rule again, so oldlap falls to T1/T0 and the cold pass gets worse (r2 vs r1). On home, warm at T1 (9.1 / 83) is worse than warm at T3 (3.6 / 14).
-- feel.mjs flag bug fixed after r2: `--warm` swallowed the next argument (r1 lost `--trace`, r2 lost `--out`). `--trace` now traces the cold pass.
+## Changes this round
+- `deviceProfile.ts`: grace after ANY tier change (samples ignored until 2 s AND 30 clean frames, cap 6 s). Tier attrs on `<html>` re-stamped only after 400 ms of scroll stillness, in idle (the CSS they key restyles + re-rasters). Then (after r4a): stall + p90 rules share ONE live drop per page, sampler stops after it (home oldlap still went 3>2>1 in r4a).
+- `three/engine.ts`: a tier change no longer recompiles. DPR applied only if it really changes; glyph range in place. Only T1 (drops the composite pass, re-keys programs for the canvas) compiles the canvas variant with `compileAsync` in idle, warms islands on still frames, then switches.
+- `predecode.ts`: `?nopd` debug flag for the A/B.
+- `feel.mjs`: trace categories + gpu, v8.compile, v8, blink, cc, viz; each long frame gets a `[cause]` (shader, texture/decode, worker js, font, style/layout, raster/composite, gc, js).
 
-## Next (fresh agent, ~1.5 hr)
-1. Stop the cascade (~20 min): after any downgrade, ignore stalls and p90 windows for ~4 s; move engine `compileAll` on tier change to idle and spread it (`warmQ`), or skip the recompile when only DPR changes. Re-run oldlap: want one step 3>2, warm d60 < 5, max < 50.
-2. Cold stalls (~40 min): `--warm --trace --trace-profiles desktop` on home and RAL HR; attribute journey (WebGL first draw: precompile with `renderer.compileAsync` before the section is reached), work, services, RAL HR month/questions (Graphite first use of gradients/masks/shadows). Pre-raster one section early (e.g. a 1-frame `opacity:0.001` warm render in idle) if traces confirm.
-3. A/B predecode vs mid warm 278 ms @ralhr (~10 min).
-4. Full table: home EN/AR, RAL HR, article x desk, oldlap, mid, low (~20 min). Headed Edge eye check of the wheel feel (~5 min).
-5. Gates: tsc, build, check-seo, em-dash grep all pass this round; still to run: `scripts/layout-audit.mjs` and `scripts/perf/layout-audit.mjs`, 0 console errors (~15 min).
+## Cold stall attribution (desktop traces, r4a)
+Every > 50 ms frame (home 146/292 @journey y0-61, 160 @journey y969, 83 @journey y8166, 111 @work; RAL HR 70-97 @journey/work/services) is **raster/composite in the GPU process**: CrGpuMain `CommandBuffer::Flush` > `RendererRasterWorker`, plus `DawnPlatformImpl::RunWorkerTask` 84-543 ms = Skia Graphite/Dawn pipeline creation on first DOM raster. WebGL shader, texture upload, KTX2, font, style: ~0 (GC 29 ms once). So WebGL scene warming is already done; the cold cost is first-use Graphite pipelines (Chrome caches them on disk, so repeat visits are milder).
+
+## Status
+- r4b (gates, predecode A/B, full table EN/AR/RAL HR/article x 4 profiles) was **stopped by Claude Code for low system memory** during `npm run build`; not restarted. Last two edits (one live drop, `?nopd`) pass tsc only; build + measure pending.
+- Targets (cold): desk drop < 2%: no. Worst < 50 ms: no. oldlap d60 < 5%: RAL HR yes, home no (pre one-drop fix). mid d60 < 8%: yes. low: not run. Settle, CLS: yes.
+
+## Next (fresh agent, ~1.5 hr; check free memory first, close other apps)
+1. Build + rerun r4b: `python <scratchpad>/r4b.py` equivalent (~25 min): gates (tsc, build, check-seo, both layout audits, em-dash grep, console errors EN+AR), predecode A/B (mid home `?nopd`), full table with `/ral-hr/`. Want oldlap one step 3>2 on home.
+2. Graphite primer (~40 min): find the effect at y0-61 (likely navbar scrolled `backdrop-filter`) and in work/services; prime those pipelines once in idle after load with a tiny fixed opacity 0.01 element using the exact same effects + radii, removed after 2 frames. Keep only if desk cold worst frame drops. No design change.
+3. Wheel feel by eye in headed Edge (~5 min), then update this file.

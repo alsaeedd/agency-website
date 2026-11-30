@@ -107,13 +107,30 @@ function stamp(p: DeviceProfile) {
   if (p.reducedMotion) el.dataset.reducedMotion = "true";
 }
 
+// last scroll event (any source), shared by the sampler and the deferred stamp
+let lastScrollAt = 0;
+
+/**
+ * Re-stamp the <html> tier attrs only once scrolling has been still for
+ * 400 ms, in idle time: the CSS that keys on them (layer promotion, blob
+ * animation) restyles and re-rasters, which must never land mid-scroll.
+ */
+function stampWhenStill(p: DeviceProfile) {
+  const go = () => {
+    if (performance.now() - lastScrollAt < 400) { setTimeout(go, 250); return; }
+    if ("requestIdleCallback" in window) window.requestIdleCallback(() => { if (cached === p) stamp(p); }, { timeout: 1000 });
+    else if (cached === p) stamp(p);
+  };
+  go();
+}
+
 /** Drop one tier (never below 0). Fires "ral:tier" on window. */
 export function downgradeTier(reason: string) {
   const p = getDeviceProfile();
   if (p.ptier === 0) return;
   const next = (p.ptier - 1) as Tier;
   cached = { ...p, ptier: next, tier: legacy(next), dpr: dprFor(next, window.devicePixelRatio || 1), antialias: false };
-  stamp(cached);
+  stampWhenStill(cached);
   window.dispatchEvent(new CustomEvent("ral:tier", { detail: { tier: next, reason } }));
 }
 
@@ -122,8 +139,16 @@ export function downgradeTier(reason: string) {
  *  - first 60 frames: median > 22 ms  -> drop one tier
  *  - 2 s windows: p90 > 20 ms three windows in a row -> drop one tier
  *  - stalls: 3 frames > 50 ms within 5 s while scrolling, after the first
- *    second of scrolling -> drop one tier, once per page. Catches weak GPUs
- *    whose average fps is fine but whose raster hitches are felt.
+ *    second of scrolling -> drop one tier.
+ *  - the stall and p90 rules share ONE live drop per page load, then the
+ *    sampler stops (r4: oldlap went 3 > 2 > 1, stall then p90, on cold
+ *    first-raster frames that a lower tier does not fix).
+ *    Catches weak GPUs whose average fps is fine but whose raster hitches
+ *    are felt.
+ *  - grace: after ANY tier change every sample is ignored until 2 s have
+ *    passed AND the new tier has drawn 30 clean frames (< 34 ms), capped at
+ *    6 s. The change itself costs a few frames (resize, first draws); those
+ *    must not count against the new tier (r3: oldlap cascaded 3 > 1).
  * Pauses itself while the tab is hidden (rAF stops) and stops at T0.
  */
 function startFpsSampler() {
@@ -134,15 +159,24 @@ function startFpsSampler() {
   let badWindows = 0;
   let last = 0;
   let scrollStart = 0;
-  let lastScroll = 0;
   let stalls: number[] = [];
   let stallFired = false;
+  let graceFrom = 0;
+  let clean = 0;
   const onScroll = () => {
     const n = performance.now();
     if (!scrollStart) scrollStart = n;
-    lastScroll = n;
+    lastScrollAt = n;
   };
   addEventListener("scroll", onScroll, { passive: true });
+  addEventListener("ral:tier", () => {
+    graceFrom = performance.now();
+    clean = 0;
+    stalls = [];
+    win = [];
+    winStart = 0;
+    badWindows = 0;
+  });
   const pct = (a: number[], p: number) => {
     const s = [...a].sort((x, y) => x - y);
     return s[Math.min(s.length - 1, Math.floor(s.length * p))];
@@ -151,15 +185,21 @@ function startFpsSampler() {
     if (getDeviceProfile().ptier === 0) return;
     const dt = last ? t - last : 0;
     last = t;
+    if (graceFrom) {
+      if (dt > 0 && dt < 34) clean++;
+      if ((t - graceFrom >= 2000 && clean >= 30) || t - graceFrom >= 6000) graceFrom = 0;
+      requestAnimationFrame(tick);
+      return;
+    }
     // A frame that ended while the user was scrolling (scroll event in the
     // last 0.4 s) counts as a felt stall. Hidden-tab gaps never get here.
-    if (!stallFired && dt > 50 && dt < 1000 && scrollStart && t - dt - scrollStart > 1000 && t - lastScroll < 400 + dt) {
+    if (!stallFired && dt > 50 && dt < 1000 && scrollStart && t - dt - scrollStart > 1000 && t - lastScrollAt < 400 + dt) {
       stalls = stalls.filter((s) => t - s < 5000);
       stalls.push(t);
       if (stalls.length >= 3) {
         stallFired = true;
-        removeEventListener("scroll", onScroll);
         downgradeTier("stall");
+        return; // one live drop per page load
       }
     }
     // Ignore gaps from background tabs / long pauses.
@@ -175,6 +215,7 @@ function startFpsSampler() {
           if (badWindows >= 3) {
             badWindows = 0;
             downgradeTier("p90-window");
+            return; // one live drop per page load
           }
           win = [];
           winStart = t;
