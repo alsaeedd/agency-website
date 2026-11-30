@@ -101,6 +101,7 @@ html[dir="rtl"] .navbar-progress { transform-origin: right center; }
   inset: 0;
   z-index: 999;
   background: var(--color-bg);
+  overscroll-behavior: contain;
   opacity: 0;
   visibility: hidden;
   transition: opacity 0.3s var(--ease-out-quad), visibility 0s linear 0.3s;
@@ -149,3 +150,21 @@ html[dir="rtl"] .navbar-progress { transform-origin: right center; }
 @media (max-width: 360px) {
   .navbar-actions .lang-toggle { display: none; }
 }
+
+/* layout audit: tap targets >= 40px */
+.navbar-logo { min-height: 40px; min-width: 40px; }
+.navbar-nav a { display: inline-flex; align-items: center; min-height: 40px; }
+.navbar-contact-btn { min-height: 40px; }
+.navbar .lang-toggle { min-height: 40px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .navbar-mobile-link { transform: none; transition: opacity 0.2s linear; }
+  .burger-line, .navbar-contact-btn { transition: none; }
+}
+
+/* The open sheet is always opaque: the low-tier glass swap (index.css) leaves 4% of the page showing through. */
+.navbar-mobile-menu.is-open, html[data-tier] .navbar-mobile-menu.is-open { background: var(--color-bg); }
+
+/* Skip link (RAL HR + any page using SiteChrome): hidden until keyboard focus. */
+.skip-link { position: fixed; z-index: 1001; top: 10px; inset-inline-start: 10px; display: inline-flex; align-items: center; min-height: 40px; padding: 0 1.1rem; border-radius: var(--radius-pill); background: var(--color-text); color: var(--color-inverse); font: 600 0.9rem/1 var(--font-family); text-decoration: none; transform: translateY(-160%); transition: transform 0.3s var(--ease-out-expo); }
+.skip-link:focus-visible { transform: none; outline: 2px solid var(--violet-400); outline-offset: 3px; }

@@ -30,7 +30,7 @@ function eosb(years: number, basic: number) {
 }
 
 function Onboard() {
-  const [cpr, setCpr] = useState('910412275')
+  const [cpr, setCpr] = useState('')
   const [iban, setIban] = useState('BH67 BMAG 0000 1299 1234 56')
   const [bh, setBh] = useState(true)
   const cprOk = /^\d{9}$/.test(cpr.replace(/\s/g, ''))
@@ -38,8 +38,8 @@ function Onboard() {
   return (
     <div className="mu">
       <div className="mu-bar"><b>{t("New starter")}</b><span>{t("Step 2 of 3")}</span></div>
-      <div className="mu-person"><span className="mu-av">FJ</span><span><b>{t("Fatima Janahi")}</b><small>{t("HR Officer · starts Thursday 1 October")}</small></span></div>
-      <label className="mu-f"><span>{t("CPR number")}</span><input value={cpr} onChange={(e) => setCpr(e.target.value)} inputMode="numeric" maxLength={11} spellCheck={false} /><i className={cprOk ? 'ok' : 'no'} aria-hidden="true">{cprOk ? '✓' : '!'}</i></label>
+      <div className="mu-person"><span className="mu-av">HR</span><span><b>{t("New hire")}</b><small>{t("HR Officer · starts Thursday 1 October")}</small></span></div>
+      <label className="mu-f"><span>{t("CPR number")}</span><input value={cpr} onChange={(e) => setCpr(e.target.value)} placeholder={t("9 digits")} inputMode="numeric" maxLength={11} spellCheck={false} /><i className={cprOk ? 'ok' : 'no'} aria-hidden="true">{cprOk ? '✓' : '!'}</i></label>
       <label className="mu-f"><span>{t("IBAN")}</span><input value={iban} onChange={(e) => setIban(e.target.value)} maxLength={34} spellCheck={false} /><i className={ibOk ? 'ok' : 'no'} aria-hidden="true">{ibOk ? '✓' : '!'}</i></label>
       <div className="mu-seg" role="group" aria-label={t("Nationality")}>
         <button type="button" aria-pressed={bh} onClick={() => setBh(true)}>{t("Bahraini")}</button>
@@ -77,7 +77,7 @@ function Wps() {
       <ul className="mu-cols">{COLS.map((c, i) => <li key={c} className={i < n ? 'ok' : ''}><i aria-hidden="true">{i < n ? '✓' : ''}</i>{t(c)}</li>)}</ul>
       <div className={'mu-file' + (done ? ' on' : '')}>
         <span className="mu-file-i">{t("TXT")}</span>
-        <span><b>WPS_OCT_2026.txt</b><small>{done ? t('98 rows, every one checked. Ready for your bank.') : t('Checking every row…')}</small></span>
+        <span><b>WPS_OCT_2026.txt</b><small>{done ? t('Every row checked. Ready for your bank.') : t('Checking every row…')}</small></span>
       </div>
       <button type="button" className="mu-go" onClick={run} disabled={running}>{running ? t('Checking…') : t('Build it again')}</button>
     </div>
@@ -91,7 +91,7 @@ function Eos() {
   const oldPct = r.total ? (r.oldAmt / r.total) * 100 : 0
   return (
     <div className="mu">
-      <div className="mu-bar"><b>{t("Final settlement")}</b><span>{t("Mahmoud Fathy, expat")}</span></div>
+      <div className="mu-bar"><b>{t("Final settlement")}</b><span>{t("Expat staff")}</span></div>
       <label className="mu-range"><span>{t("Years of service")} <b className="tnum">{y}</b></span>
         <input type="range" min={1} max={20} step={0.5} value={y} onChange={(e) => setY(+e.target.value)} style={{ backgroundSize: ((y - 1) / 19) * 100 + '% 100%' }} />
       </label>
@@ -129,7 +129,7 @@ export function Month() {
       <div className="hp-head hp-rv">
         <p className="hp-eyebrow hp-in">{t("A month with RAL HR")}</p>
         <h2 className="hp-in">{t("One month, three moments.")} <span className="serif">{t("Every chore, handled.")}</span></h2>
-        <p className="hp-in">{t("Follow one month at our demo company: 98 people across Seef, Sitra and Juffair. Everything below is live. Type in it, tap it, slide it.")}</p>
+        <p className="hp-in">{t("One month of HR, from a first day to a last one. Try each step yourself: type, tap, slide.")}</p>
       </div>
       <ul className="hp-rulechips hp-rv" aria-label={t("The rules, built in")}>
         <li className="hp-in"><b className="tnum">8%</b><span>{t("SIO, Bahraini staff")}</span></li>
@@ -138,13 +138,13 @@ export function Month() {
         <li className="hp-in"><b className="tnum">10/10</b><span>{t("WPS columns checked")}</span></li>
       </ul>
       <div className="hp-chs">
-        <Ch n="01" day={t("Thursday 1 October")} title={t("Fatima starts today.")} ui={<Onboard />}>
+        <Ch n="01" day={t("Thursday 1 October")} title={t("A new hire starts today.")} ui={<Onboard />}>
           {t("Add a new starter with her CPR and IBAN. RAL HR checks both as you type, sets up her leave, SIO and WPS details, and her app invite is on her phone before lunch.")}
         </Ch>
         <Ch n="25" day={t("Sunday 25 October")} title={t("Payday, and a WPS file your bank accepts.")} ui={<Wps />}>
           {t("Payroll runs with SIO worked out for every Bahraini and expat. Then RAL HR builds the LMRA salary file and checks all 10 columns on every row. You upload it to your bank as usual. We never touch the money.")}
         </Ch>
-        <Ch n="31" day={t("Saturday 31 October")} title={t("Mahmoud leaves. His gratuity is ready.")} ui={<Eos />}>
+        <Ch n="31" day={t("Saturday 31 October")} title={t("Someone leaves. Their gratuity is ready.")} ui={<Eos />}>
           {t("End of service is worked out for you, split between the old rules and the monthly SIO payments that started in March 2024. Slide the years and watch it update.")}
         </Ch>
       </div>

@@ -1,0 +1,180 @@
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { ralHrLang as lg } from './t'
+import './RealScreens.css'
+
+// Real RAL HR screens (demo tenant on hr.raltech.dev, captured at 2x, see public/shots/manifest.json).
+// Nothing on this page is a mock: every image is the shipped app.
+type Crop = [number, number, number, number] // x, y, w, h as fractions of the 2048x1280 shot
+type Pair = [string, string]
+const T = (p: Pair) => (lg() === 'ar' ? p[1] : p[0])
+
+function Shot({ id, phone, alt, eager, sizes }: { id: string; phone?: boolean; alt: string; eager?: boolean; sizes: string }) {
+  const s = phone ? 390 : 1024, b = phone ? 780 : 2048
+  return (
+    <picture>
+      <source type="image/avif" srcSet={`/shots/${id}-${s}.avif ${s}w, /shots/${id}-${b}.avif ${b}w`} sizes={sizes} />
+      <img src={`/shots/${id}-${s}.webp`} srcSet={`/shots/${id}-${s}.webp ${s}w, /shots/${id}-${b}.webp ${b}w`} sizes={sizes}
+        width={b} height={phone ? 1688 : 1280} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" />
+    </picture>
+  )
+}
+
+// A zoomed window onto one real detail of a screen (same image, cropped and enlarged).
+function Loupe({ id, crop, label, className = '' }: { id: string; crop: Crop; label: string; className?: string }) {
+  const [x, y, w, h] = crop
+  const win: CSSProperties = { aspectRatio: `${(w * 1.6).toFixed(3)} / ${h}` }
+  const img: CSSProperties = { width: `${(100 / w).toFixed(3)}%`, transform: `translate(${(-x * 100).toFixed(2)}%, ${(-y * 100).toFixed(2)}%)` }
+  return (
+    <figure className={'rs-loupe ' + className}>
+      <div className="rs-loupe-win" style={win}>
+        <picture>
+          <source type="image/avif" srcSet={`/shots/${id}-2048.avif`} />
+          <img src={`/shots/${id}-2048.webp`} alt="" width={2048} height={1280} loading="lazy" decoding="async" style={img} />
+        </picture>
+      </div>
+      <figcaption><i aria-hidden="true" />{label}</figcaption>
+    </figure>
+  )
+}
+
+function Browser({ children, url = 'hr.raltech.dev' }: { children: React.ReactNode; url?: string }) {
+  return (
+    <div className="rs-browser">
+      <div className="rs-bar" aria-hidden="true"><span /><span /><span /><b dir="ltr">{url}</b></div>
+      <div className="rs-screen">{children}</div>
+    </div>
+  )
+}
+
+function Phone({ id, alt, sizes }: { id: string; alt: string; sizes: string }) {
+  return <div className="rs-phone"><div className="rs-phone-in"><Shot id={id} phone alt={alt} sizes={sizes} /></div></div>
+}
+
+// Adds .is-in once the element is on screen (fire-once reveal, no scroll listeners).
+function useReveal<T extends HTMLElement>() {
+  const ref = useRef<T>(null)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    el.classList.add('rs-js')
+    if (!('IntersectionObserver' in window)) { el.classList.add('is-in'); return }
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { el.classList.add('is-in'); io.disconnect() } }, { rootMargin: '0px 0px -18% 0px' })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
+  return ref
+}
+
+export function HeroStage() {
+  const ar = lg() === 'ar'
+  return (
+    <div className="rs-stage" aria-label={T(['RAL HR, the real app', 'RAL HR، التطبيق الفعلي'])} role="group">
+      <div className="rs-pool" aria-hidden="true" />
+      <div className="rs-stage-main">
+        <Browser>
+          <Shot id={ar ? 'hr-ar-dashboard' : 'hr-dashboard'} eager alt={T(['RAL HR dashboard: requests waiting for you, who is off today and the next pay day', 'لوحة RAL HR: الطلبات بانتظارك، ومن في إجازة اليوم، وموعد الراتب القادم'])}
+            sizes="(min-width: 1200px) 900px, 88vw" />
+        </Browser>
+      </div>
+      <Loupe id="hr-payroll-run" crop={[0.2, 0.355, 0.8, 0.11]} className="rs-stage-loupe" label={T(['November payroll: gross, deductions, net pay', 'رواتب نوفمبر: الإجمالي والاستقطاعات وصافي الأجر'])} />
+      <div className="rs-stage-phone"><Phone id="hr-mobile-home" alt={T(['RAL HR staff app home on a phone', 'الشاشة الرئيسية لتطبيق الموظفين على الهاتف'])} sizes="(min-width: 1024px) 210px, 30vw" /></div>
+    </div>
+  )
+}
+
+const TOUR: { id: string; k: Pair; h: Pair; p: Pair; crop: Crop; z: Pair }[] = [
+  { id: 'hr-payroll-run', k: ['Payroll run', 'مسيرة الرواتب'], crop: [0.2, 0.215, 0.52, 0.1],
+    h: ['Every payday, checked before you approve.', 'كل يوم رواتب، مُدقق قبل أن تعتمده.'],
+    p: ['Draft, computed, approved, WPS sent, paid. Run checks flag anything unusual and you decide row by row.', 'مسودة، محسوبة، معتمدة، أُرسل ملف WPS، مدفوعة. فحوصات المسيرة تنبّهك لأي أمر غير معتاد وتقرر أنت صفًا بصف.'],
+    z: ['Five steps on one screen', 'خمس خطوات في شاشة واحدة'] },
+  { id: 'hr-wps', k: ['WPS file', 'ملف WPS'], crop: [0.2, 0.785, 0.62, 0.14],
+    h: ['The WPS file, validated before your bank sees it.', 'ملف WPS، مُدقق قبل أن يراه بنكك.'],
+    p: ['Every row is checked against the LMRA format. When it passes, download the file or the CSV.', 'كل صف يُفحص وفق صيغة هيئة تنظيم سوق العمل. وعندما ينجح الفحص، نزّل الملف أو نسخة CSV.'],
+    z: ['Every row passes LMRA validation', 'كل الصفوف تجتاز تدقيق الهيئة'] },
+  { id: 'hr-payslip', k: ['Payslip', 'قسيمة الراتب'], crop: [0.2, 0.6, 0.62, 0.32],
+    h: ['A payslip your team can actually read.', 'قسيمة راتب يفهمها فريقك فعلًا.'],
+    p: ['Earnings, deductions and net pay on one page, with SIO shown the way it is worked out. Print or PDF in a tap.', 'المستحقات والاستقطاعات وصافي الراتب في صفحة واحدة، مع التأمين الاجتماعي كما يُحسب. اطبع أو نزّل PDF بلمسة.'],
+    z: ['Earnings, deductions, net pay', 'المستحقات والاستقطاعات والصافي'] },
+  { id: 'hr-sio', k: ['SIO', 'التأمين الاجتماعي'], crop: [0.2, 0.27, 0.78, 0.115],
+    h: ['SIO, worked out for every person.', 'التأمين الاجتماعي، محسوب لكل موظف.'],
+    p: ['Employee share, employer share and end of service contributions, per person and per entity, ready to export.', 'حصة الموظف وحصة صاحب العمل واشتراكات نهاية الخدمة، لكل موظف ولكل كيان، جاهزة للتصدير.'],
+    z: ['Employee and employer shares, totalled', 'حصة الموظف وصاحب العمل، بالمجموع'] },
+  { id: 'hr-eosb', k: ['End of service', 'نهاية الخدمة'], crop: [0.2, 0.27, 0.74, 0.105],
+    h: ['End of service, split the way the law splits it.', 'نهاية الخدمة، مقسمة كما يقسمها القانون.'],
+    p: ['What you owe for service up to February 2024, and what SIO funds from March 2024, per person and in total.', 'ما تدين به عن الخدمة حتى فبراير 2024، وما يموله التأمين الاجتماعي من مارس 2024، لكل موظف وبالمجموع.'],
+    z: ['Employer owed vs SIO funded', 'على صاحب العمل مقابل ما يموله التأمين'] },
+  { id: 'hr-bahrainisation', k: ['Bahrainisation', 'البحرنة'], crop: [0.2, 0.37, 0.77, 0.12],
+    h: ['Your Bahraini share, against the target.', 'نسبة البحرنة لديك، مقابل الهدف.'],
+    p: ['Who is counted, month by month, with an export ready for LMRA.', 'من يُحتسب، شهرًا بشهر، مع ملف تصدير جاهز لهيئة تنظيم سوق العمل.'],
+    z: ['Share, sector target, parallel fee', 'النسبة وهدف القطاع ورسوم البحرنة الموازية'] },
+  { id: 'hr-people', k: ['People', 'الموظفون'], crop: [0.2, 0.565, 0.8, 0.13],
+    h: ['Everyone, and what is about to expire.', 'الجميع، وما يوشك على الانتهاء.'],
+    p: ['One directory with nationality, department and status. Expiring documents show up before they become a problem.', 'دليل واحد بالجنسية والقسم والحالة. الوثائق التي توشك على الانتهاء تظهر قبل أن تصبح مشكلة.'],
+    z: ['Expiring documents, flagged', 'وثائق توشك على الانتهاء، مُعلّمة'] },
+  { id: 'hr-leave', k: ['Leave', 'الإجازات'], crop: [0.2, 0.3, 0.8, 0.15],
+    h: ['Who is off, and who is due back.', 'من في إجازة، ومن موعد عودته.'],
+    p: ['One row per person. Confirm a return in a tap, or waive a late one.', 'صف لكل موظف. أكّد العودة بلمسة، أو تجاوز عن تأخير.'],
+    z: ['Late returns, one tap to confirm', 'العودة المتأخرة، تأكيد بلمسة'] },
+  { id: 'hr-org', k: ['Org chart', 'الهيكل التنظيمي'], crop: [0.2, 0.42, 0.56, 0.16],
+    h: ['The whole company, one chart.', 'الشركة كلها، في مخطط واحد.'],
+    p: ['Search a person, open a team, see direct reports. It updates as people join, move and leave.', 'ابحث عن شخص، افتح فريقًا، واطّلع على المرؤوسين المباشرين. يتحدث مع كل تعيين أو نقل أو مغادرة.'],
+    z: ['Direct reports at a glance', 'المرؤوسون المباشرون بنظرة'] },
+  { id: 'hr-ar-dashboard', k: ['Arabic', 'العربية'], crop: [0.62, 0.15, 0.38, 0.22],
+    h: ['Every screen in Arabic, right to left.', 'كل شاشة بالعربية، من اليمين إلى اليسار.'],
+    p: ['Each person picks their language. The menus, the numbers and the payslips follow.', 'كل شخص يختار لغته، والقوائم والأرقام وقسائم الرواتب تتبعه.'],
+    z: ['Fully right to left', 'من اليمين إلى اليسار بالكامل'] },
+]
+
+export function ScreenTour() {
+  const [on, setOn] = useState(0)
+  const ref = useReveal<HTMLDivElement>()
+  const tabs = useRef<HTMLDivElement>(null)
+  const s = TOUR[on]
+  const pick = (i: number) => {
+    setOn(i)
+    const b = tabs.current?.children[i] as HTMLElement | undefined
+    b?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' })
+  }
+  const onKey = (e: React.KeyboardEvent) => {
+    const d = (e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0) * (lg() === 'ar' ? -1 : 1)
+    if (!d) return
+    e.preventDefault()
+    const n = (on + d + TOUR.length) % TOUR.length
+    pick(n);
+    (tabs.current?.children[n] as HTMLElement | undefined)?.focus()
+  }
+  return (
+    <div className="rs-tour rs-rv" ref={ref}>
+      <div className="rs-tabs" role="tablist" aria-label={T(['Screens in RAL HR', 'شاشات RAL HR'])} ref={tabs} onKeyDown={onKey}>
+        {TOUR.map((x, i) => (
+          <button key={x.id} type="button" role="tab" id={'rs-t-' + i} aria-selected={i === on} aria-controls="rs-panel" tabIndex={i === on ? 0 : -1} onClick={() => pick(i)}>
+            <span className="tnum" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>{T(x.k)}
+          </button>
+        ))}
+      </div>
+      <div className="rs-panel" id="rs-panel" role="tabpanel" aria-labelledby={'rs-t-' + on}>
+        <div className="rs-copy" key={'c' + on}>
+          <p className="rs-k tnum">{String(on + 1).padStart(2, '0')} / {TOUR.length}</p>
+          <h3>{T(s.h)}</h3>
+          <p>{T(s.p)}</p>
+        </div>
+        <div className="rs-view">
+          <div className="rs-view-shot" key={'v' + on}>
+            <Browser><Shot id={s.id} alt={T(s.k) + ': ' + T(s.h)} sizes="(min-width: 1200px) 820px, 92vw" /></Browser>
+          </div>
+          <Loupe key={'l' + on} id={s.id} crop={s.crop} label={T(s.z)} className="rs-view-loupe" />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export function Pocket() {
+  const ref = useReveal<HTMLDivElement>()
+  return (
+    <div className="rs-pocket rs-rv" ref={ref}>
+      <Phone id="hr-mobile-home" alt={T(['Staff app home: leave left, next pay day, take home pay', 'الشاشة الرئيسية للموظف: رصيد الإجازات وموعد الراتب وصافي الأجر'])} sizes="(min-width: 900px) 260px, 42vw" />
+      <Phone id="hr-mobile-pay" alt={T(['My pay on a phone: latest net pay, payslip and next pay day', 'راتبي على الهاتف: آخر صافي راتب والقسيمة وموعد الراتب القادم'])} sizes="(min-width: 900px) 260px, 42vw" />
+    </div>
+  )
+}

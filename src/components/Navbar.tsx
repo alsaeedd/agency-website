@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import logoMain from "../../assets/logo_main.png";
 import "./Navbar.css";
 import { useLang, altPath, localePath } from "../i18n";
@@ -49,6 +49,8 @@ export default function Navbar({ onContactClick, scrollToSection, linkBase = "",
   const [alt, setAlt] = useState(ar ? "/" : "/ar/");
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const burgerRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => setAlt(altPath(location.pathname)), []);
 
@@ -71,7 +73,13 @@ export default function Navbar({ onContactClick, scrollToSection, linkBase = "",
     if (!menuOpen) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setMenuOpen(false); };
+    // Move focus into the sheet; Escape closes it and hands focus back to the burger.
+    menuRef.current?.querySelector<HTMLElement>(".navbar-mobile-link")?.focus({ preventScroll: true });
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setMenuOpen(false);
+      burgerRef.current?.focus();
+    };
     const onResize = () => { if (window.innerWidth >= DESKTOP_BREAKPOINT) setMenuOpen(false); };
     window.addEventListener("keydown", onKey);
     window.addEventListener("resize", onResize);
@@ -84,6 +92,8 @@ export default function Navbar({ onContactClick, scrollToSection, linkBase = "",
 
   const hrefFor = (href: string) =>
     href.startsWith("#") ? (linkBase && localePath(lang, linkBase)) + href : localePath(lang, href);
+  // activeHref may arrive locale-prefixed (/ar/ral-hr/): match either form.
+  const isActive = (href: string) => !!activeHref && (href === activeHref || hrefFor(href) === activeHref);
 
   const onLink = (e: React.MouseEvent, href: string, fromMenu = false) => {
     if (!href.startsWith("#") || linkBase) return;
@@ -115,8 +125,8 @@ export default function Navbar({ onContactClick, scrollToSection, linkBase = "",
               <a
                 key={link.href}
                 href={hrefFor(link.href)}
-                className={link.href === activeHref ? "is-active" : undefined}
-                aria-current={link.href === activeHref ? "page" : undefined}
+                className={isActive(link.href) ? "is-active" : undefined}
+                aria-current={isActive(link.href) ? "page" : undefined}
                 onClick={(e) => onLink(e, link.href)}
               >
                 {label(link.text)}
@@ -130,6 +140,7 @@ export default function Navbar({ onContactClick, scrollToSection, linkBase = "",
               {label("Start a project")}
             </button>
             <button
+              ref={burgerRef}
               type="button"
               className={"navbar-hamburger" + (menuOpen ? " is-open" : "")}
               onClick={() => setMenuOpen((o) => !o)}
@@ -145,7 +156,7 @@ export default function Navbar({ onContactClick, scrollToSection, linkBase = "",
         <span className="navbar-progress" aria-hidden="true" />
       </header>
 
-      <div id="mobile-menu" className={"navbar-mobile-menu" + (menuOpen ? " is-open" : "")} aria-hidden={!menuOpen}>
+      <div ref={menuRef} id="mobile-menu" role="dialog" aria-modal="true" aria-label={ar ? "القائمة" : "Menu"} className={"navbar-mobile-menu" + (menuOpen ? " is-open" : "")} aria-hidden={!menuOpen}>
         <div className="navbar-mobile-content">
           <nav className="navbar-mobile-nav">
             {navLinks.map((link, i) => (
@@ -153,8 +164,8 @@ export default function Navbar({ onContactClick, scrollToSection, linkBase = "",
                 key={link.href}
                 href={hrefFor(link.href)}
                 style={{ transitionDelay: menuOpen ? 60 + i * 50 + "ms" : "0ms" }}
-                className={"navbar-mobile-link" + (link.href === activeHref ? " is-active" : "")}
-                aria-current={link.href === activeHref ? "page" : undefined}
+                className={"navbar-mobile-link" + (isActive(link.href) ? " is-active" : "")}
+                aria-current={isActive(link.href) ? "page" : undefined}
                 tabIndex={menuOpen ? undefined : -1}
                 onClick={(e) => onLink(e, link.href, true)}
               >

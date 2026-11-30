@@ -2,29 +2,59 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#0c0715" />
     <title>Page not found · RAL Technologies</title>
     <!-- This file existing at the publish root switches Cloudflare Pages out of
          SPA fallback mode: missing paths (crucially missing /assets/* files)
          now return a real 404 instead of index.html with a 200, which the
          immutable /assets/* cache header used to make permanently cacheable. -->
     <style>
-      body {
-        margin: 0; min-height: 100vh; display: flex; flex-direction: column;
-        align-items: center; justify-content: center; gap: 14px;
-        background: #0c0715; color: #f8f8f8;
-        font-family: Arial, Helvetica, sans-serif; text-align: center; padding: 24px;
-      }
-      h1 { font-size: 56px; margin: 0; background: linear-gradient(135deg, #d6c2ff, #a78bfa 45%, #7c5aff);
-           -webkit-background-clip: text; background-clip: text; color: transparent; }
-      p { color: #d1c4e9; margin: 0; }
-      a { color: #a78bfa; font-weight: 700; }
+      *{box-sizing:border-box}
+      html{background:#0c0715;-webkit-text-size-adjust:100%}
+      body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden;color:#f8f8f8;background:radial-gradient(60% 45% at 50% 100%,rgba(124,58,237,.22),transparent 70%),#0c0715;font:400 1rem/1.6 Inter,"IBM Plex Sans Arabic",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+      a{color:inherit}
+      .top{display:flex;justify-content:space-between;align-items:center;max-width:1160px;width:100%;margin:0 auto;padding:18px clamp(16px,4vw,40px)}
+      .brand{display:inline-flex;align-items:center;min-height:44px;min-width:44px;font-weight:600;font-size:1.3rem;letter-spacing:-.04em;text-decoration:none}
+      .wa{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid rgba(209,196,233,.2);font-size:.9rem;text-decoration:none;color:#d1c4e9}
+      .wa:hover{border-color:#a78bfa;color:#f8f8f8}
+      main{position:relative;z-index:1;flex:1;width:100%;max-width:1160px;margin:0 auto;padding:clamp(24px,6vw,64px) clamp(16px,4vw,40px) 40px;display:grid;align-content:center;gap:0}
+      .code{margin:0;font-size:clamp(7rem,30vw,20rem);font-weight:600;line-height:.8;letter-spacing:-.07em;color:transparent;background:linear-gradient(180deg,rgba(248,248,248,.5),rgba(167,139,250,.06));-webkit-background-clip:text;background-clip:text;-webkit-text-stroke:1px rgba(209,196,233,.2);user-select:none}
+      .pill{justify-self:start;margin:clamp(20px,4vw,32px) 0 18px;padding:6px 12px;border-radius:999px;border:1px solid rgba(209,196,233,.16);font-size:.72rem;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:#a78bfa}
+      html[lang=ar] .pill{letter-spacing:0;font-size:.85rem}
+      h1{margin:0 0 12px;font-size:clamp(1.9rem,1.2rem + 3vw,3.4rem);font-weight:600;line-height:1.08;letter-spacing:-.035em;text-wrap:balance}
+      html[lang=ar] h1{letter-spacing:0;line-height:1.35}
+      .lead{margin:0 0 28px;max-width:46ch;color:#d1c4e9;font-size:1.08rem;text-wrap:pretty}
+      .home{justify-self:start;display:inline-flex;align-items:center;gap:12px;min-height:52px;padding:6px 6px 6px 22px;border-radius:999px;background:#f8f8f8;color:#160e27;font-weight:600;text-decoration:none;transition:transform .5s cubic-bezier(.19,1,.22,1)}
+      html[dir=rtl] .home{padding:6px 22px 6px 6px}
+      .home i{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#160e27;color:#f8f8f8;font-style:normal}
+      html[dir=rtl] .home i{transform:scaleX(-1)}
+      .home:active{transform:scale(.98)}
+      .go{list-style:none;margin:clamp(36px,6vw,56px) 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
+      .go a{display:flex;flex-direction:column;gap:4px;height:100%;padding:18px 20px;border-radius:18px;border:1px solid rgba(209,196,233,.12);background:rgba(22,14,39,.7);text-decoration:none;transition:border-color .3s,transform .5s cubic-bezier(.19,1,.22,1)}
+      .go a:hover{border-color:rgba(167,139,250,.5);transform:translateY(-3px)}
+      .go b{font-weight:600;font-size:1.05rem}
+      .go span{color:#d1c4e9;font-size:.9rem;line-height:1.5}
+      .horizon{position:fixed;z-index:0;left:-50%;right:-50%;bottom:0;height:34vh;pointer-events:none;border-top:1px solid rgba(196,181,253,.4);transform-origin:50% 0;transform:perspective(420px) rotateX(62deg);background-image:linear-gradient(rgba(167,139,250,.16) 1px,transparent 1px),linear-gradient(90deg,rgba(167,139,250,.16) 1px,transparent 1px);background-size:72px 44px;-webkit-mask:linear-gradient(#000,transparent 80%);mask:linear-gradient(#000,transparent 80%)}
+      @media (prefers-reduced-motion:no-preference){main>*{animation:rise 1s cubic-bezier(.19,1,.22,1) both}main>:nth-child(2){animation-delay:.06s}main>:nth-child(3){animation-delay:.12s}main>:nth-child(4){animation-delay:.18s}main>:nth-child(5){animation-delay:.24s}main>:nth-child(6){animation-delay:.3s}}
+      @keyframes rise{from{opacity:0;transform:translateY(16px)}}
     </style>
   </head>
   <body>
-    <h1>404</h1>
-    <p>That page does not exist.</p>
-    <a href="/">Back to raltech.dev</a>
+    <header class="top"><a class="brand" href="/" aria-label="RAL Technologies home">RAL</a><a class="wa" href="https://wa.me/97338218181" target="_blank" rel="noopener">Message us on WhatsApp</a></header>
+    <main>
+      <p class="code" aria-hidden="true">404</p>
+      <p class="pill">Error 404</p>
+      <h1>That page does not exist.</h1>
+      <p class="lead">The link may be old, or the page has moved. Here is where most people head next.</p>
+      <a class="home" href="/">Back to raltech.dev <i aria-hidden="true">&#8594;</i></a>
+      <ul class="go">
+        <li><a href="/ral-hr/"><b>RAL HR</b><span>HR and payroll, built for Bahrain</span></a></li>
+        <li><a href="/bahrain-hr-compliance/"><b>Bahrain HR guides</b><span>WPS, SIO, end of service and LMRA</span></a></li>
+        <li><a href="/insights/"><b>Insights</b><span>Guides and articles from the team</span></a></li>
+      </ul>
+    </main>
+    <div class="horizon" aria-hidden="true"></div>
   </body>
 </html>

@@ -1,5 +1,5 @@
 // Arabic dictionary for the RAL HR product pages (RalHrPage, Inquire, Month,
-// SiteChrome, data.ts page copy, Payday controls, RalHrHome).
+// SiteChrome, data.ts page copy, RalHrHome).
 // Keys are the exact English user-facing strings. Template parts are written
 // as {0}, {1}, ... placeholders in the order they appear in the English.
 // The demo's employee data and the Payday T table are already bilingual.
@@ -53,6 +53,10 @@ export const AR: Record<string, string> = {
 
   // ---------- RalHrPage: full demo ----------
   'The full demo': 'العرض الكامل',
+  'The real app': 'التطبيق الفعلي',
+  'This is the real app.': 'هذا هو التطبيق الفعلي.',
+  'Screen by screen.': 'شاشة بشاشة.',
+  'Payroll, the WPS file, SIO, end of service, people and leave, straight from RAL HR. Pick a screen and look closer.': 'الرواتب وملف WPS والتأمين الاجتماعي ونهاية الخدمة والموظفون والإجازات، مباشرة من RAL HR. اختر شاشة وانظر عن قرب.',
   'Now try the whole app.': 'جرّب التطبيق كاملًا الآن.',
   'Nothing to install.': 'بدون أي تثبيت.',
   'Dashboard, payroll, leave, attendance, end of service and Ask RAL, with a full demo company inside. Switch between web, tablet and phone.':
@@ -240,7 +244,7 @@ export const AR: Record<string, string> = {
   'Ahmed': 'أحمد',
   'We need a name to say hello.': 'نحتاج اسمًا لنقول لك مرحبًا.',
   'Company': 'الشركة',
-  'Gulf Foods W.L.L.': 'أغذية الخليج ذ.م.م',
+  'Company or trading name': 'اسم الشركة أو الاسم التجاري',
   'Which company is this for?': 'لأي شركة هذا الطلب؟',
   'Phone': 'الهاتف',
   'Optional': 'اختياري',
@@ -294,15 +298,17 @@ export const AR: Record<string, string> = {
   'A month with RAL HR': 'شهر مع RAL HR',
   'October at a Bahrain company.': 'أكتوبر في شركة بحرينية.',
   'Every chore, handled.': 'كل المهام، منجزة.',
-  'Follow one month at our demo company: 98 people across Seef, Sitra and Juffair. Everything below is live. Type in it, tap it, slide it.':
-    'تابع شهرًا واحدًا في شركتنا التجريبية: 98 موظفًا بين السيف وسترة والجفير. كل ما بالأسفل تفاعلي. اكتب فيه، اضغط عليه، حرّكه.',
+  'One month of HR, from a first day to a last one. Try each step yourself: type, tap, slide.':
+    'شهر واحد من الموارد البشرية، من أول يوم إلى آخر يوم. جرّب كل خطوة بنفسك: اكتب، اضغط، حرّك.',
+  '9 digits': '9 أرقام',
+  'New hire': 'موظفة جديدة',
   'A month at a Bahrain company': 'شهر في شركة بحرينية',
   'October 2026': 'أكتوبر 2026',
   'Starts': 'تبدأ',
   'Leave': 'إجازة',
   'Leaves': 'يغادر',
   'Thursday 1 October': 'الخميس 1 أكتوبر',
-  'Fatima starts today.': 'فاطمة تبدأ اليوم.',
+  'A new hire starts today.': 'موظفة جديدة تبدأ اليوم.',
   'Friday 9 October': 'الجمعة 9 أكتوبر',
   'Leave, approved from the car park.': 'إجازة، تمت الموافقة عليها من موقف السيارات.',
   'Wednesday 14 October': 'الأربعاء 14 أكتوبر',
@@ -310,14 +316,13 @@ export const AR: Record<string, string> = {
   'Sunday 25 October': 'الأحد 25 أكتوبر',
   'Payday, and a WPS file your bank accepts.': 'يوم الرواتب، وملف WPS يقبله بنكك.',
   'Saturday 31 October': 'السبت 31 أكتوبر',
-  'Mahmoud leaves. His gratuity is ready.': 'محمود يغادر. ومكافأة نهاية خدمته جاهزة.',
+  'Someone leaves. Their gratuity is ready.': 'موظف يغادر. ومكافأة نهاية خدمته جاهزة.',
 
   // ---------- Month: new starter ----------
   'Add a new starter with her CPR and IBAN. RAL HR checks both as you type, sets up her leave, SIO and WPS details, and her app invite is on her phone before lunch.':
     'أضف موظفة جديدة برقمها الشخصي ورقم IBAN. يتحقق RAL HR من الاثنين أثناء الكتابة، ويجهّز إجازاتها وبيانات التأمينات وWPS، وتصل دعوة التطبيق إلى هاتفها قبل الغداء.',
   'New starter': 'موظف جديد',
   'Step 2 of 3': 'الخطوة 2 من 3',
-  'Fatima Janahi': 'فاطمة جناحي',
   'HR Officer · starts Thursday 1 October': 'موظفة موارد بشرية · تبدأ الخميس 1 أكتوبر',
   'CPR number': 'الرقم الشخصي (CPR)',
   'CPR looks right': 'الرقم الشخصي يبدو صحيحًا',
@@ -375,7 +380,7 @@ export const AR: Record<string, string> = {
   'Deductions': 'الاستقطاعات',
   'Net pay': 'صافي الراتب',
   'Days worked': 'أيام العمل',
-  '98 rows, every one checked. Ready for your bank.': '98 صفًا، كلها مُراجَعة. جاهز لبنكك.',
+  'Every row checked. Ready for your bank.': 'كل الصفوف مُراجَعة. جاهز لبنكك.',
   'Checking every row…': 'جاري فحص كل صف…',
   'Checking…': 'جاري الفحص…',
   'Build it again': 'أعد إنشاءه',
@@ -384,7 +389,7 @@ export const AR: Record<string, string> = {
   'End of service is worked out for you, split between the old rules and the monthly SIO payments that started in March 2024. Slide the years and watch it update.':
     'تُحسب مكافأة نهاية الخدمة لك، مقسّمة بين القواعد القديمة والدفعات الشهرية للهيئة العامة للتأمين الاجتماعي التي بدأت في مارس 2024. حرّك عدد السنوات وشاهدها تتحدث.',
   'Final settlement': 'التسوية النهائية',
-  'Mahmoud Fathy, expat': 'محمود فتحي، وافد',
+  'Expat staff': 'موظف وافد',
   'Basic salary': 'الراتب الأساسي',
   'Years of service': 'سنوات الخدمة',
   'End of service due': 'مكافأة نهاية الخدمة المستحقة',
