@@ -5,6 +5,8 @@ import { useLang, altPath, localePath } from "../i18n";
 
 const NAV_AR: Record<string, string> = {
   Home: "الرئيسية",
+  Work: "أعمالنا",
+  Process: "طريقة عملنا",
   Services: "الخدمات",
   About: "من نحن",
   Clients: "عملاؤنا",
@@ -15,9 +17,9 @@ const NAV_AR: Record<string, string> = {
 
 // RAL HR keeps its own tab and its exact path (/ral-hr/, /ar/ral-hr/).
 const navLinks = [
-  { href: "#home", text: "Home" },
+  { href: "#work", text: "Work" },
   { href: "#services", text: "Services" },
-  { href: "#about", text: "About" },
+  { href: "#process", text: "Process" },
   { href: "#clients", text: "Clients" },
   { href: "/ral-hr/", text: "RAL HR" },
 ];

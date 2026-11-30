@@ -3,25 +3,19 @@ import { useIsoLayoutEffect } from "./isoLayoutEffect";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
-import "./App.css";
 import Navbar from "./components/Navbar";
 import PromptToProduct from "./components/p2p/PromptToProduct";
-import Services from "./components/Services";
-import About from "./components/About";
-import Clients from "./components/Clients";
-import Portfolio from "./components/Portfolio";
-import RalHrHome from "./components/RalHrHome";
-import CTA from "./components/CTA";
+import { Work, Services, RalHrBlock, Process, Clients, Closing } from "./components/home/Sections";
 import Footer from "./components/Footer";
 import CursorFollower from "./components/CursorFollower";
 import Contact from "./components/Contact";
-import Preloader from "./components/Preloader";
 import NavLoader from "./components/NavLoader";
 import { getDeviceProfile } from "./lib/deviceProfile";
 
 // 2027 home (R1): Prompt to Product replaces the old Hero + Interludes and
-// the always-animating background blobs. Sections below the sequence are
-// still the old ones until R2 rebuilds them.
+// the always-animating background blobs. R2: every section below the
+// sequence lives in components/home (Work, Services, RAL HR, Process,
+// Clients, Closing); the index.html preloader is gone so the h1 paints first.
 
 function App() {
   const lenisRef = useRef<Lenis | null>(null);
@@ -88,17 +82,16 @@ function App() {
 
   return (
     <>
-      <Preloader />
       {chromeReady && !profile.coarse && profile.ptier === 3 && <CursorFollower />}
       <Navbar onContactClick={openContact} scrollToSection={scrollToSection} />
       <main>
         <PromptToProduct onContactClick={openContact} onWatch={() => scrollToSection("#p2p-run")} />
+        <Work />
         <Services />
-        <About />
+        <RalHrBlock />
+        <Process />
         <Clients />
-        <Portfolio />
-        <RalHrHome />
-        <CTA onContactClick={openContact} />
+        <Closing onContactClick={openContact} />
       </main>
       <Footer onContactClick={openContact} />
       <Contact isOpen={isContactOpen} onClose={() => setIsContactOpen(false)} />

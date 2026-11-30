@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef } from "react";
+import { useRef } from "react";
+import { useIsoLayoutEffect } from "../../isoLayoutEffect";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useLang, localePath } from "../../i18n";
@@ -88,7 +89,7 @@ export default function PromptToProduct({ onContactClick, onWatch }: Props) {
   const t = T[lang];
   const root = useRef<HTMLElement>(null);
 
-  useLayoutEffect(() => {
+  useIsoLayoutEffect(() => {
     const el = root.current;
     if (!el) return;
     // Pause the caret blink while the section is off screen.
