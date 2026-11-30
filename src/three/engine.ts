@@ -1,0 +1,304 @@
+/**
+ * v2 journey engine (lazy chunk). One renderer, one camera on a CatmullRom
+ * rail, one world. Journey.tsx owns the loop (gsap.ticker) and calls frame();
+ * this file never reads layout per frame (PLAYBOOK 2b-2d, LAG-REAL).
+ */
+import * as THREE from "three";
+import type { Lang } from "../i18n";
+import { buildWorld, KEYS } from "./world";
+import { clamp01 } from "./bus";
+
+export interface EngineStats { calls: number; tris: number; dpr: number; scale: number; hz: number; tier: number; drops: number }
+export interface Engine {
+  frame(p: number, vel: number, dt: number, time: number, px: number, py: number): void;
+  resize(): void;
+  dispose(): void;
+  still(w: number, h: number): string | null;
+  stats(): EngineStats;
+}
+export interface EngineOpts { host: HTMLElement; lang: Lang; tier: number; coarse: boolean }
+
+interface ShotVar { format: string; w: number; h: number; path: string }
+interface Shot { id: string; kind: string; w: number; h: number; variants: ShotVar[] }
+
+const DPR_CAP = (t: number) => (t >= 3 ? 1.5 : t === 2 ? 1.25 : 1);
+const idle = () => new Promise<void>((r) => {
+  if ("requestIdleCallback" in window) window.requestIdleCallback(() => r(), { timeout: 600 });
+  else setTimeout(r, 32);
+});
+
+export async function createEngine(o: EngineOpts): Promise<Engine> {
+  const { host, lang, coarse } = o;
+  let tier = o.tier;
+  let dead = false, lost = false, dirty = true;
+
+  const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, stencil: false, depth: true, powerPreference: "high-performance" });
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.localClippingEnabled = true;
+  renderer.setClearColor(0x0c0715, 1);
+  renderer.info.autoReset = false;
+  const canvas = renderer.domElement;
+  host.appendChild(canvas);
+  const onLost = (e: Event) => { e.preventDefault(); lost = true; };
+  const onRestored = () => { lost = false; dirty = true; };
+  canvas.addEventListener("webglcontextlost", onLost);
+  canvas.addEventListener("webglcontextrestored", onRestored);
+
+  const aniso = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+  const world = buildWorld({ tier, lang, coarse, aniso });
+  const { scene } = world;
+  const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 400);
+
+  // ---- composite (T2+): vignette, dither/grain, velocity chroma, portal flash ----
+  let useComp = tier >= 2;
+  const rt = new THREE.WebGLRenderTarget(2, 2, { samples: tier >= 3 ? 4 : 2, colorSpace: THREE.SRGBColorSpace, depthBuffer: true });
+  const compU = { tDiffuse: { value: rt.texture }, uTime: { value: 0 }, uVel: { value: 0 }, uFlash: { value: 0 } };
+  const compMat = new THREE.ShaderMaterial({
+    uniforms: compU, depthTest: false, depthWrite: false,
+    vertexShader: /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+    fragmentShader: /* glsl */ `
+      uniform sampler2D tDiffuse; uniform float uTime, uVel, uFlash; varying vec2 vUv;
+      float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+      void main() {
+        vec2 d = vUv - 0.5;
+        vec2 off = d * uVel * 0.012;
+        vec3 c = vec3(texture2D(tDiffuse, vUv - off).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv + off).b);
+        c *= mix(0.5, 1.0, smoothstep(0.95, 0.28, length(d * vec2(1.0, 1.2))));
+        c = mix(c, vec3(0.93, 0.88, 1.0), uFlash * (0.55 + 0.45 * smoothstep(0.7, 0.0, length(d))));
+        gl_FragColor = vec4(c, 1.0);
+        #include <colorspace_fragment>
+        gl_FragColor.rgb += (h(gl_FragCoord.xy + fract(uTime) * 61.0) - 0.5) * (2.5 / 255.0);
+      }`,
+  });
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), compMat);
+  quad.frustumCulled = false;
+  const compScene = new THREE.Scene();
+  compScene.add(quad);
+  const compCam = new THREE.Camera();
+
+  // ---- camera rail ----
+  const n = KEYS.length;
+  const posC = new THREE.CatmullRomCurve3(KEYS.map((k) => new THREE.Vector3(...k[1])), false, "centripetal");
+  const lookC = new THREE.CatmullRomCurve3(KEYS.map((k) => new THREE.Vector3(...k[2])), false, "centripetal");
+  const P = new THREE.Vector3(), L = new THREE.Vector3();
+  let mx = 0, my = 0;
+  const place = (pRaw: number) => {
+    const p = clamp01(pRaw);
+    let i = 0;
+    while (i < n - 2 && p > KEYS[i + 1][0]) i++;
+    const t = clamp01((p - KEYS[i][0]) / (KEYS[i + 1][0] - KEYS[i][0]));
+    const te = t + (t * t * (3 - 2 * t) - t) * 0.5;
+    const u = (i + te) / (n - 1);
+    posC.getPoint(u, P);
+    lookC.getPoint(u, L);
+    let fov = KEYS[i][3] + (KEYS[i + 1][3] - KEYS[i][3]) * te;
+    // portrait screens: widen and step back, but only near devices (not in the tunnel)
+    const portrait = Math.min(1.5, Math.max(0, 1.25 / camera.aspect - 1));
+    if (portrait > 0) {
+      fov *= 1 + 0.25 * portrait;
+      const dist = P.distanceTo(L);
+      const near = dist >= 10 ? 0 : dist <= 6 ? 1 : (10 - dist) / 4;
+      P.sub(L).multiplyScalar(1 + 0.55 * portrait * near).add(L);
+    }
+    camera.position.copy(P);
+    camera.lookAt(L);
+    if (mx !== 0 || my !== 0) { camera.translateX(mx * 0.2); camera.translateY(-my * 0.11); }
+    if (Math.abs(camera.fov - fov) > 1e-4) { camera.fov = fov; camera.updateProjectionMatrix(); }
+  };
+
+  // ---- sizing + adaptive resolution ----
+  let scale = 1, dpr = 1, w = 1, h = 1;
+  const applySize = () => {
+    dpr = Math.min(window.devicePixelRatio || 1, DPR_CAP(tier)) * scale;
+    renderer.setPixelRatio(dpr);
+    renderer.setSize(w, h, false);
+    rt.setSize(Math.round(w * dpr), Math.round(h * dpr));
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    dirty = true;
+  };
+  const resize = () => {
+    w = Math.max(1, host.clientWidth); h = Math.max(1, host.clientHeight);
+    applySize();
+  };
+
+  let lastP = 0, lastVel = 0, lastTime = 0;
+  const draw = (p: number, time: number, vel: number) => {
+    place(p);
+    world.update(p, time, vel, camera);
+    renderer.info.reset();
+    if (useComp) {
+      renderer.setRenderTarget(rt);
+      renderer.render(scene, camera);
+      renderer.setRenderTarget(null);
+      compU.uTime.value = time;
+      compU.uVel.value = Math.min(1, vel * 1.5);
+      compU.uFlash.value = world.flash;
+      renderer.render(compScene, compCam);
+    } else renderer.render(scene, camera);
+  };
+  const compileAll = () => {
+    world.showAll(true);
+    world.update(lastP, lastTime, 0, camera);
+    const a = renderer.compileAsync(scene, camera);
+    world.showAll(false);
+    world.update(lastP, lastTime, 0, camera);
+    return Promise.all([a, renderer.compileAsync(compScene, compCam)]);
+  };
+
+  // frame pacing: refresh estimate + drop rate over 2 s windows of active scrolling
+  let lastNow = performance.now(), frameNo = 0, idleFrames = 0;
+  let base = 1000 / 60, win: number[] = [], winStart = 0, good = 0, flips = 0, dropRate = 0;
+  const sample = (iv: number, now: number) => {
+    if (iv <= 0 || iv > 250) return;
+    win.push(iv);
+    if (!winStart) winStart = now;
+    if (now - winStart < 2000 || win.length < 60) return;
+    const s = [...win].sort((a, b) => a - b);
+    base = Math.max(4, Math.min(base === 1000 / 60 ? 1e9 : base, s[Math.floor(s.length * 0.2)]));
+    dropRate = win.filter((x) => x > base * 1.5).length / win.length;
+    win = []; winStart = 0;
+    if (dropRate > 0.08 && scale > 0.6 && flips < 4) { scale = Math.max(0.6, +(scale - 0.1).toFixed(2)); flips++; good = 0; applySize(); }
+    else if (dropRate < 0.01) { if (++good >= 3 && scale < 1 && flips < 4) { scale = Math.min(1, +(scale + 0.1).toFixed(2)); flips++; good = 0; applySize(); } }
+    else good = 0;
+  };
+
+  const onTier = (e: Event) => {
+    const t = (e as CustomEvent<{ tier: number }>).detail?.tier;
+    if (typeof t !== "number" || t >= tier) return;
+    tier = t;
+    if (tier <= 1) useComp = false;
+    world.setTier(tier);
+    applySize();
+  };
+  window.addEventListener("ral:tier", onTier);
+
+  // ---- real screenshots on every screen (never blank: skeleton until loaded) ----
+  const maxTex = renderer.capabilities.maxTextureSize;
+  const decode = async (shot: Shot) => {
+    const webp = shot.variants.filter((v) => v.format === "webp").sort((a, b) => a.w - b.w);
+    if (!webp.length) return null;
+    const big = tier >= 3 && !coarse;
+    const target = shot.kind === "full" ? (tier >= 3 ? 1152 : tier === 2 ? 900 : 720) : shot.kind === "mobile" ? (big ? 780 : 390) : big ? 1600 : 1024;
+    const v = webp.find((x) => x.w >= target) ?? webp[webp.length - 1];
+    let dw = Math.min(target, v.w), dh = Math.round((v.h * dw) / v.w);
+    if (dh > maxTex) { dh = maxTex; dw = Math.round((v.w * maxTex) / v.h); }
+    const blob = await (await fetch(v.path)).blob();
+    let bmp: ImageBitmap;
+    try {
+      bmp = await createImageBitmap(blob, { resizeWidth: dw, resizeHeight: dh, resizeQuality: "high", premultiplyAlpha: "none", colorSpaceConversion: "none" });
+    } catch { bmp = await createImageBitmap(blob); }
+    const tex = new THREE.Texture(bmp as unknown as HTMLImageElement);
+    tex.flipY = false;
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = aniso;
+    tex.needsUpdate = true;
+    return { tex, w: bmp.width, h: bmp.height };
+  };
+  const loadShots = async () => {
+    const man = await fetch("/shots/manifest.json").then((r) => (r.ok ? r.json() : null)).catch(() => null) as { images: Shot[] } | null;
+    if (!man || dead) return;
+    const byId = new Map(man.images.map((i) => [i.id, i]));
+    for (const slot of new Set(world.screens.map((s) => s.slot))) {
+      const shot = byId.get(slot);
+      if (!shot || dead) continue;
+      try {
+        const r = await decode(shot);
+        if (!r || dead) { r?.tex.dispose(); continue; }
+        await idle();
+        if (dead) return;
+        renderer.initTexture(r.tex);
+        world.setShot(slot, r.tex, r.w, r.h);
+        dirty = true;
+      } catch (e) { console.warn("[journey] shot", slot, e); }
+    }
+  };
+
+  // ---- Blender GLBs (T2+) replace the procedural bodies ----
+  const loadGLBs = async () => {
+    if (tier < 2 || dead) return;
+    const man = await fetch("/3d/manifest.json").then((r) => (r.ok ? r.json() : null)).catch(() => null) as Record<string, Record<string, { file: string }>> | null;
+    if (!man || dead) return;
+    const [{ GLTFLoader }, { KTX2Loader }, { MeshoptDecoder }] = await Promise.all([
+      import("three/examples/jsm/loaders/GLTFLoader.js"),
+      import("three/examples/jsm/loaders/KTX2Loader.js"),
+      import("three/examples/jsm/libs/meshopt_decoder.module.js"),
+    ]);
+    const ktx2 = new KTX2Loader().setTranscoderPath("/3d/basis/").detectSupport(renderer);
+    const loader = new GLTFLoader().setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder);
+    const variant = tier >= 3 && !coarse ? "desktop" : "mobile";
+    for (const kind of ["laptop", "phone", "logo"]) {
+      const f = man[kind]?.[variant]?.file;
+      if (!f || dead) continue;
+      try {
+        const g = await loader.loadAsync(f.startsWith("/") ? f : `/3d/${f}`);
+        if (dead) break;
+        await idle();
+        g.scene.traverse((ob) => {
+          const m = (ob as THREE.Mesh).material as THREE.MeshBasicMaterial | undefined;
+          if (m && !Array.isArray(m) && m.map) renderer.initTexture(m.map);
+        });
+        world.attachGLB(kind, g.scene);
+        await compileAll();
+        dirty = true;
+      } catch (e) { console.warn("[journey] glb", kind, e); }
+    }
+    ktx2.dispose();
+  };
+
+  // ---- boot: size, compile everything, warm one frame, then reveal ----
+  resize();
+  place(0);
+  await compileAll();
+  draw(0, 0, 0);
+  void loadShots().then(loadGLBs);
+
+  return {
+    frame(p, vel, dt, time, px, py) {
+      if (dead || lost) return;
+      const now = performance.now();
+      const iv = now - lastNow;
+      lastNow = now;
+      const kp = 1 - Math.exp(-3.2 * Math.min(dt, 0.05));
+      const nx = mx + (px - mx) * kp, ny = my + (py - my) * kp;
+      const moved = dirty || Math.abs(p - lastP) > 1e-6 || Math.abs(nx - mx) > 1e-4 || Math.abs(ny - my) > 1e-4;
+      mx = nx; my = ny;
+      idleFrames = moved ? 0 : idleFrames + 1;
+      frameNo++;
+      // settled: ambient motion at half rate; T1 on 100 Hz+ screens: every other frame
+      const half = idleFrames > 30 || (tier <= 1 && 1000 / base >= 100);
+      if (half && frameNo % 2) return;
+      if (moved && idleFrames === 0) sample(iv, now);
+      lastP = p; lastVel = vel; lastTime = time; dirty = false;
+      draw(p, time, vel);
+    },
+    resize,
+    still(sw, sh) {
+      if (dead || lost) return null;
+      const keep = { w, h, scale };
+      w = sw; h = sh; scale = 1;
+      renderer.setPixelRatio(1); renderer.setSize(sw, sh, false); rt.setSize(sw, sh);
+      camera.aspect = sw / sh; camera.updateProjectionMatrix();
+      draw(lastP, lastTime, 0);
+      const url = canvas.toDataURL("image/webp", 0.82);
+      ({ w, h, scale } = keep);
+      applySize();
+      draw(lastP, lastTime, lastVel);
+      return url;
+    },
+    stats: () => ({
+      calls: renderer.info.render.calls, tris: renderer.info.render.triangles, dpr: +dpr.toFixed(2), scale,
+      hz: Math.round(1000 / base), tier, drops: +dropRate.toFixed(3),
+    }),
+    dispose() {
+      dead = true;
+      window.removeEventListener("ral:tier", onTier);
+      canvas.removeEventListener("webglcontextlost", onLost);
+      canvas.removeEventListener("webglcontextrestored", onRestored);
+      world.dispose();
+      rt.dispose(); compMat.dispose(); quad.geometry.dispose();
+      renderer.dispose();
+      canvas.remove();
+    },
+  };
+}
