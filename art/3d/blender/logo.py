@@ -12,7 +12,7 @@ SIZE = int(A.get("size", 2048))
 reset()
 setup_cycles(int(A.get("samples", 256)))
 
-m = principled("LogoGlass", (0.3, 0.07, 0.8), rough=0.1, coat=1.0)
+m = principled("LogoGlass", (0.12, 0.02, 0.35), rough=0.1, coat=1.0)
 nt = m.node_tree
 N, L, p = nt.nodes, nt.links.new, bsdf(m)
 geo, sep = N.new("ShaderNodeNewGeometry"), N.new("ShaderNodeSeparateXYZ")
@@ -22,9 +22,9 @@ L(geo.outputs["Normal"], sep.inputs[0])
 L(sep.outputs["Y"], ab.inputs[0])  # |Ny|: 1 on the front/back faces, 0 on the extruded walls
 ramp = N.new("ShaderNodeValToRGB")
 e = ramp.color_ramp.elements
-e[0].position, e[0].color = 0.0, (0.86, 0.72, 1.0, 1)   # walls: bright lavender
-e[1].position, e[1].color = 1.0, (0.33, 0.07, 0.85, 1)  # face: vivid purple
-e.new(0.55).color = (0.62, 0.24, 1.0, 1)
+e[0].position, e[0].color = 0.0, (0.97, 0.88, 1.0, 1)   # walls: near-white lavender
+e[1].position, e[1].color = 1.0, (0.16, 0.025, 0.5, 1)  # face: deep violet
+e.new(0.45).color = (0.6, 0.22, 1.0, 1)
 L(ab.outputs[0], ramp.inputs["Fac"])
 tc, wave = N.new("ShaderNodeTexCoord"), N.new("ShaderNodeTexWave")
 wave.wave_type, wave.bands_direction = "BANDS", "DIAGONAL"
@@ -33,8 +33,8 @@ wave.inputs["Distortion"].default_value = 0.0
 L(tc.outputs["Object"], wave.inputs["Vector"])
 sramp = N.new("ShaderNodeValToRGB")
 se = sramp.color_ramp.elements
-se[0].position, se[0].color = 0.78, (0, 0, 0, 1)
-se[1].position, se[1].color = 1.0, (0.55, 0.45, 0.7, 1)
+se[0].position, se[0].color = 0.82, (0, 0, 0, 1)
+se[1].position, se[1].color = 1.0, (0.8, 0.65, 1.0, 1)
 L(wave.outputs["Fac"], sramp.inputs["Fac"])
 add = N.new("ShaderNodeMix")
 add.data_type, add.blend_type = "RGBA", "ADD"

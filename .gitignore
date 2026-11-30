@@ -70,3 +70,4 @@ art/3d/out/
 
 # Raw screenshot originals (web versions live in public/shots/)
 art/shots/raw/
+__pycache__/
