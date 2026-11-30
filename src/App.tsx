@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import { useIsoLayoutEffect } from "./isoLayoutEffect";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
@@ -69,7 +70,7 @@ function App() {
   // useLayoutEffect runs synchronously before paint - ensures ScrollTrigger
   // has read element positions BEFORE the first paint, so initial entrance
   // triggers fire on the right frame instead of one frame late.
-  useLayoutEffect(() => {
+  useIsoLayoutEffect(() => {
     // ── ScrollTrigger global perf tuning ─────────────────────────
     // limitCallbacks: throttle onEnter/onLeave to rAF (biggest single win)
     // ignoreMobileResize: ignore iOS Safari URL-bar resize storms

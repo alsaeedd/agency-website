@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef } from "react";
+import { useRef } from "react";
+import { useIsoLayoutEffect } from "../isoLayoutEffect";
 import { gsap } from "gsap";
 import { revealUp } from "../lib/reveal";
 import "./Services.css";
@@ -158,7 +159,7 @@ export default function Services() {
   const headerRef = useRef<HTMLDivElement>(null);
   const cardsRef = useRef<(HTMLDivElement | null)[]>([]);
 
-  useLayoutEffect(() => {
+  useIsoLayoutEffect(() => {
     if (!sectionRef.current) return;
 
     const ctx = gsap.context(() => {

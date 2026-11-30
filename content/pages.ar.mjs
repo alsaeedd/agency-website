@@ -5,6 +5,7 @@
 
 import { hrArticlesAr } from './articles-hr.ar.mjs'
 import { guideCardsAr } from './guides/index.mjs'
+import { complianceCardAr } from './compliance.mjs'
 
 const arHref = (p) => (p.startsWith('/ar/') ? p : `/ar${p}`)
 
@@ -49,6 +50,7 @@ ${hrCards}
 </ul>
 <h2 class="guides-head">أدلة مرجعية</h2>
 <ul class="cards">
+${complianceCardAr}
 ${guideCardsAr}
 </ul>
 <p>هل تودّ أن نتحدث عن أي من هذه المواضيع لشركتك؟ <a href="/ar/contact/">تواصل معنا</a>.</p>

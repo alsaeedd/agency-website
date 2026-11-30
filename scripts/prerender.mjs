@@ -11,6 +11,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL, fileURLToPath } from 'node:url'
 import { pages } from '../content/pages.mjs'
+import { extras, COMPLIANCE_BASE, GUIDE_LINKS } from '../content/geo-extras.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const dist = path.join(root, 'dist')
@@ -150,6 +151,10 @@ function footer(ar, lp) {
       <p class="foot-label">${L.pages}</p>
       <a href="${lp('/')}">${L.home}</a>${NAV.map(([h, l]) => `<a href="${lp(h)}">${ar ? NAV_AR[l] : l}</a>`).join('')}<a href="${lp('/work/letterlock/')}">${L.ll}</a><a href="${lp('/ral-hr/')}">RAL HR</a><a href="${lp('/privacy/')}">${L.privacy}</a><a href="${lp('/terms/')}">${L.terms}</a>
     </nav>
+    <nav aria-label="${GEO_L[ar ? 'ar' : 'en'].guides}">
+      <p class="foot-label">${GEO_L[ar ? 'ar' : 'en'].guides}</p>
+      ${GUIDE_LINKS.map(([h, en, a]) => `<a href="${lp(h)}">${ar ? a : en}</a>`).join('')}
+    </nav>
     <div>
       <p class="foot-label">${L.touch}</p>
       <a href="mailto:info@raltech.dev">info@raltech.dev</a>
@@ -161,9 +166,39 @@ function footer(ar, lp) {
 </footer>`
 }
 
+// GEO helpers: answer-first box, FAQ, sources, breadcrumbs, per-section OG image.
+const strip = (h) => h.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim()
+const FAQ_HEAD = /<h2[^>]*>(Frequently asked questions|الأسئلة الشائعة|أسئلة شائعة)<\/h2>([\s\S]*?)(?=<h2|$)/
+const faqFromBody = (body) => {
+  const m = body.match(FAQ_HEAD)
+  return m ? [...m[2].matchAll(/<h3[^>]*>([\s\S]*?)<\/h3>\s*<p>([\s\S]*?)<\/p>/g)].map((x) => ({ q: x[1], a: x[2] })) : []
+}
+const ogImage = (enPath) => SITE + '/og/' + (enPath.startsWith(COMPLIANCE_BASE) ? 'compliance' : enPath.startsWith('/insights/') ? 'insights' : 'home') + '.png'
+const GEO_L = {
+  en: { answer: 'Quick answer', faq: 'Frequently asked questions', sources: 'Sources', home: 'Home', insights: 'Insights', compliance: 'Bahrain HR compliance', guides: 'Guides' },
+  ar: { answer: 'الإجابة المختصرة', faq: 'الأسئلة الشائعة', sources: 'المصادر', home: 'الرئيسية', insights: 'مقالات', compliance: 'الامتثال في الموارد البشرية بالبحرين', guides: 'أدلة' },
+}
+function breadcrumbs(enPath, ar, name) {
+  const G = GEO_L[ar ? 'ar' : 'en']
+  const pre = ar ? '/ar' : ''
+  const trail = [[G.home, pre + '/']]
+  if (enPath.startsWith('/insights/') && enPath !== '/insights/') trail.push([G.insights, pre + '/insights/'])
+  if (enPath.startsWith(COMPLIANCE_BASE) && enPath !== COMPLIANCE_BASE) trail.push([G.compliance, pre + COMPLIANCE_BASE])
+  trail.push([name, pre + enPath])
+  return { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: trail.map(([n, u], i) => ({ '@type': 'ListItem', position: i + 1, name: strip(n), item: SITE + u })) }
+}
+
 function template(p, lang = 'en') {
   const ar = lang === 'ar'
   const enPath = ar ? p.path.replace(/^\/ar/, '') : p.path
+  p = { ...p, ...(extras[enPath]?.[lang] || {}) }
+  const G = GEO_L[lang]
+  const faq = p.faq || faqFromBody(p.body)
+  const faqHtml = p.faq ? `\n<h2>${G.faq}</h2>\n${p.faq.map((f) => `<h3>${f.q}</h3>\n<p>${f.a}</p>`).join('\n')}` : ''
+  const sourcesHtml = p.sources ? `\n<h2>${G.sources}</h2>\n<ul class="sources">\n${p.sources.map(([n, u]) => `  <li><a href="${u}" rel="noopener">${n}</a></li>`).join('\n')}\n</ul>` : ''
+  const reviewedHtml = p.reviewed ? `\n<p class="reviewed">${p.reviewed}</p>` : ''
+  const answerHtml = p.answer ? `<div class="answer">\n      <p class="answer-label">${G.answer}</p>\n      ${p.answer}\n    </div>` : ''
+  const og = ogImage(enPath)
   const hasPair = AR_SET.has(enPath)
   const lp = (h) => (ar && AR_SET.has(h) ? '/ar' + h : h)
   const toggleHref = hasPair ? (ar ? enPath : '/ar' + enPath) : ar ? '/' : '/ar/'
@@ -172,9 +207,12 @@ function template(p, lang = 'en') {
   const title = `${p.title} | RAL Technologies`
   const nav = NAV.map(([href, label]) => `<a href="${lp(href)}"${enPath.startsWith(href) ? ' aria-current="page"' : ''}>${ar ? NAV_AR[label] : label}</a>`).join('') + toggle
   const org = { '@type': 'Organization', name: 'RAL Technologies', url: SITE + '/' }
-  const ld = p.type === 'article'
-    ? { '@context': 'https://schema.org', '@type': 'Article', headline: p.title, description: p.description, datePublished: p.published, dateModified: p.updated, mainEntityOfPage: url, author: org, publisher: { ...org, logo: { '@type': 'ImageObject', url: SITE + '/apple-touch-icon.png' } } }
-    : { '@context': 'https://schema.org', '@type': 'WebPage', name: p.title, description: p.description, url, isPartOf: { '@type': 'WebSite', name: 'RAL Technologies', url: SITE + '/' } }
+  const main = p.type === 'article'
+    ? { '@context': 'https://schema.org', '@type': 'Article', headline: p.title, description: p.description, image: og, inLanguage: lang, datePublished: p.published, dateModified: p.updated, mainEntityOfPage: url, author: org, publisher: { ...org, logo: { '@type': 'ImageObject', url: SITE + '/android-chrome-512x512.png' } } }
+    : { '@context': 'https://schema.org', '@type': 'WebPage', name: p.title, description: p.description, url, inLanguage: lang, ...(p.updated ? { dateModified: p.updated } : {}), isPartOf: { '@type': 'WebSite', name: 'RAL Technologies', url: SITE + '/' } }
+  const lds = [main]
+  if (enPath !== '/') lds.push(breadcrumbs(enPath, ar, p.title))
+  if (faq.length) lds.push({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map((f) => ({ '@type': 'Question', name: strip(f.q), acceptedAnswer: { '@type': 'Answer', text: strip(f.a) } })) })
   const byline = p.type !== 'article' ? '' : ar
     ? `<p class="byline">بقلم فريق RAL Technologies · نُشر في <time datetime="${p.published}" dir="ltr">${p.published}</time> · ${p.readMinutes} دقائق قراءة</p>`
     : `<p class="byline">By the RAL Technologies team · Published <time datetime="${p.published}">${p.published}</time> · ${p.readMinutes} min read</p>`
@@ -185,7 +223,7 @@ function template(p, lang = 'en') {
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <meta name="theme-color" content="#0c0715" />
 <meta name="google-adsense-account" content="ca-pub-7138183978612183" />
-<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7138183978612183" crossorigin="anonymous"></script>
+<script src="/ads-loader.js" defer></script>
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(p.description)}" />
 <meta name="robots" content="index, follow" />
@@ -199,13 +237,16 @@ function template(p, lang = 'en') {
 <meta property="og:title" content="${esc(p.title)}" />
 <meta property="og:description" content="${esc(p.description)}" />
 <meta property="og:url" content="${url}" />
-<meta property="og:image" content="${SITE}/apple-touch-icon.png" />
+<meta property="og:image" content="${og}" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
 <meta property="og:locale" content="${ar ? 'ar_AR' : 'en_US'}" />${hasPair ? '\n' + alternates(enPath) : ''}
-<meta name="twitter:card" content="summary" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:image" content="${og}" />
 <meta name="twitter:title" content="${esc(p.title)}" />
 <meta name="twitter:description" content="${esc(p.description)}" />
 <link rel="stylesheet" href="/pages.css" />${ar ? '\n<link rel="preload" href="/fonts/plex-arabic-600.woff2" as="font" type="font/woff2" crossorigin />' : ''}
-<script type="application/ld+json">${JSON.stringify(ld)}</script>
+${lds.map((l) => `<script type="application/ld+json">${JSON.stringify(l).replace(/</g, '\\u003c')}</script>`).join('\n')}
 </head>
 <body>
 <header class="site-head">
@@ -220,8 +261,9 @@ function template(p, lang = 'en') {
     <h1>${p.h1}</h1>
     ${p.lead ? `<p class="lead">${p.lead}</p>` : ''}
     ${byline}
+    ${answerHtml}
     <div class="prose">
-${p.body}
+${p.body}${p.more || ''}${faqHtml}${sourcesHtml}${reviewedHtml}
     </div>
   </article>
 </main>
@@ -252,8 +294,48 @@ for (const p of arPages) urls.push({ loc: SITE + p.path, lastmod: p.updated, pri
 for (const p of pages) urls.push({ loc: SITE + p.path, lastmod: p.updated, pri: (p.path === '/privacy/' || p.path === '/terms/') ? '0.3' : p.type === 'article' ? '0.7' : '0.8' })
 fs.writeFileSync(
   path.join(dist, 'sitemap.xml'),
-  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
-    .map((u) => `  <url>\n    <loc>${u.loc}</loc>\n    <lastmod>${u.lastmod}</lastmod>\n    <priority>${u.pri}</priority>\n  </url>`)
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls
+    .map((u) => { const en = u.loc.slice(SITE.length).replace(/^\/ar\//, '/'); const alt = AR_SET.has(en) ? ['en', 'ar', 'x-default'].map((h) => `\n    <xhtml:link rel="alternate" hreflang="${h}" href="${SITE}${h === 'ar' ? '/ar' + en : en}" />`).join('') : ''; return `  <url>\n    <loc>${u.loc}</loc>${alt}\n    <lastmod>${u.lastmod}</lastmod>\n    <priority>${u.pri}</priority>\n  </url>` })
     .join('\n')}\n</urlset>\n`,
 )
+// 4. llms.txt + llms-full.txt (GEO: a plain map of the site for AI answer engines)
+{
+  const line = (p) => `- [${strip(p.title)}](${SITE}${p.path}): ${strip(p.description)}`
+  const comp = pages.filter((p) => p.path.startsWith(COMPLIANCE_BASE))
+  const arts = pages.filter((p) => p.type === 'article' && !p.path.startsWith(COMPLIANCE_BASE))
+  const rest = pages.filter((p) => !comp.includes(p) && !arts.includes(p) && !['/privacy/', '/terms/'].includes(p.path))
+  const intro = `# RAL Technologies
+
+> RAL Technologies (legal name RAL SOFTWARE SERVICES) is a founder-led software company in the Kingdom of Bahrain. It builds custom software and AI automation for founders, SMEs and enterprise teams across the GCC, and makes RAL HR, an HR and payroll system built for Bahrain: WPS salary files, SIO contributions for Bahraini and non-Bahraini staff, end of service gratuity, LMRA work permit and Bahrainisation tracking, leave, attendance and an AI assistant, in Arabic and English.
+
+Contact: info@raltech.dev, WhatsApp +973 3821 8181. Every page has an Arabic version under /ar/ (for example ${SITE}/ar/ral-hr/).
+`
+  const llms = `${intro}
+## Products
+- [RAL HR](${SITE}/ral-hr/): HR and payroll for Bahrain. WPS files, SIO, end of service, LMRA and document expiries, leave, attendance, payslips and Ask RAL, in Arabic and English. From BD 1 per employee a month.
+- [Book a RAL HR demo](${SITE}/ral-hr/inquire/): ask for a walkthrough or a quote.
+
+## Bahrain HR compliance
+${comp.map(line).join('\n')}
+
+## Company
+${rest.map(line).join('\n')}
+
+## Guides and articles
+${arts.map(line).join('\n')}
+
+## Optional
+- [Privacy policy](${SITE}/privacy/)
+- [Terms](${SITE}/terms/)
+- [Full text of the guides](${SITE}/llms-full.txt)
+`
+  fs.writeFileSync(path.join(dist, 'llms.txt'), llms)
+  const text = (h) => h.replace(/<h2[^>]*>/g, '\n## ').replace(/<h3[^>]*>/g, '\n### ').replace(/<li[^>]*>/g, '\n- ').replace(/<\/(p|h2|h3|tr)>/g, '\n').replace(/<\/t[dh]>/g, ' | ').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/[ \t]+/g, ' ').replace(/\n\s*\n\s*\n+/g, '\n\n').trim()
+  const full = [...comp, ...arts].map((p0) => {
+    const p = { ...p0, ...(extras[p0.path]?.en || {}) }
+    const faq = (p.faq || []).map((f) => `\n### ${strip(f.q)}\n${strip(f.a)}`).join('\n')
+    return `# ${strip(p.title)}\nURL: ${SITE}${p.path}\nUpdated: ${p.updated}\n\n${p.answer ? strip(p.answer) + '\n\n' : ''}${text(p.body)}${faq ? '\n\n## Frequently asked questions' + faq : ''}${p.sources ? '\n\nSources: ' + p.sources.map((x) => x[1]).join(', ') : ''}`
+  })
+  fs.writeFileSync(path.join(dist, 'llms-full.txt'), intro + '\n' + full.join('\n\n---\n\n') + '\n')
+}
 console.log(`prerender: EN homepage ${words(appHtml)} words + ${pages.length} pages; AR homepage ${words(arAppHtml)} words + ${arPages.length} pages + 404; ${urls.length} sitemap URLs`)

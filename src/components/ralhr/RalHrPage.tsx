@@ -241,6 +241,7 @@ function Faq() {
           </details>
         ))}
       </div>
+      <p className="hp-close-alt">{t("Want the rules behind it?")} <a href={localePath(lg(), '/bahrain-hr-compliance/')}>{t("Read our Bahrain HR compliance guides")}</a>: {t("WPS, SIO, end of service and LMRA.")}</p>
     </section>
   )
 }
