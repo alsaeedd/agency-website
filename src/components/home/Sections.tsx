@@ -1,151 +1,345 @@
-// 2027 home (R2): the sections after the Prompt to Product sequence.
-// Motion rules (docs/redesign/SPEC.md §4): fire-once entrances only, start
-// "top 80%", expo.out, stagger 0.1 to 0.15, transform / opacity / clip-path.
+// v2 home: the sections below the hero / journey.
+// Scroll storytelling (docs/redesign/v2/PLAYBOOK.md §4): every scrubbed
+// section is a CSS `position: sticky` stage driven by ONE damped progress
+// value from scrollStage.ts. Only transform, opacity and one SVG stroke move.
+// Entrances are fire-once GSAP (ScrollTrigger once, top 82%, expo.out).
 // Static mode (html[data-motion="static"]) gets the finished layout.
 import { useEffect, useRef } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useIsoLayoutEffect } from "../../isoLayoutEffect";
 import { useLang, localePath } from "../../i18n";
-import { WORK, SERVICES, PROCESS, CLIENTS, T, bookingLabel } from "./copy";
+import { SITES, SERVICES, FLOW, PROCESS, HR_FACTS, HR_SCREENS, CLIENTS, T } from "./copy";
+import type { ArtKind } from "./copy";
+import { addScene, absTop, clamp01, isStatic, isWeak, writer } from "./scrollStage";
 import "./home.css";
 
 gsap.registerPlugin(ScrollTrigger);
 
 const WA = "https://wa.me/97338218181";
 
-/** Run `build` inside a gsap.context bound to `ref`, unless the page is static. */
-function useEntrance(ref: React.RefObject<HTMLElement | null>, build: (el: HTMLElement) => void) {
+/* ── shared bits ─────────────────────────────────────────────────────── */
+
+/** Fire-once entrance for every [data-rv] inside each [data-rv-group]. */
+function useReveal(ref: React.RefObject<HTMLElement | null>) {
   useEffect(() => {
     const el = ref.current;
-    if (!el || document.documentElement.dataset.motion === "static") return;
-    const ctx = gsap.context(() => build(el), el);
+    if (!el || isStatic()) return;
+    const ctx = gsap.context(() => {
+      el.querySelectorAll<HTMLElement>("[data-rv-group]").forEach((g) => {
+        const items = g.querySelectorAll("[data-rv]");
+        if (!items.length) return;
+        gsap.from(items, {
+          y: 28,
+          autoAlpha: 0,
+          duration: 1.1,
+          ease: "expo.out",
+          stagger: 0.12,
+          scrollTrigger: { trigger: g, start: "top 82%", once: true },
+        });
+      });
+    }, el);
     return () => ctx.revert();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [ref]);
 }
 
-/** A paused-until-visible timeline that plays once. */
-const onceTl = (trigger: Element, start = "top 80%") =>
-  gsap.timeline({
-    defaults: { ease: "expo.out", duration: 1.1 },
-    scrollTrigger: { trigger, start, once: true },
-  });
+const IcoArrow = () => (
+  <svg className="hm-flip" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M3 8h10M9 4l4 4-4 4" />
+  </svg>
+);
+const IcoOut = () => (
+  <svg className="hm-flip" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M5 11l6-6M6.5 5H11v4.5" />
+  </svg>
+);
 
-const headIn = (tl: gsap.core.Timeline, head: Element | null) => {
-  if (head) tl.from(head.children, { y: 24, autoAlpha: 0, stagger: 0.1 }, 0);
-};
-
-function Head({ eyebrow, title, intro, center }: { eyebrow: string; title: React.ReactNode; intro?: string; center?: boolean }) {
+function Btn({ kind, href, onClick, out, children }: { kind: "primary" | "ghost"; href?: string; onClick?: () => void; out?: boolean; children: React.ReactNode }) {
+  const inner = (
+    <>
+      <span>{children}</span>
+      <span className="hm-btn-ico">{out ? <IcoOut /> : <IcoArrow />}</span>
+    </>
+  );
+  const cls = `hm-btn hm-btn--${kind}`;
+  if (href) {
+    return (
+      <a className={cls} href={href} {...(out ? { target: "_blank", rel: "noopener" } : {})}>
+        {inner}
+      </a>
+    );
+  }
   return (
-    <header className={center ? "h-head h-head--center" : "h-head"}>
-      <p className="h-eyebrow">{eyebrow}</p>
-      <h2 className="h-h2">{title}</h2>
-      {intro && <p className="h-intro">{intro}</p>}
+    <button type="button" className={cls} onClick={onClick}>
+      {inner}
+    </button>
+  );
+}
+
+/** A real screenshot from public/shots (AVIF + WebP, two widths). */
+function Shot({ id, mobile, sizes, alt = "", className }: { id: string; mobile?: boolean; sizes: string; alt?: string; className?: string }) {
+  const [a, b] = mobile ? [390, 780] : [1024, 2048];
+  const set = (f: string) => `/shots/${id}-${a}.${f} ${a}w, /shots/${id}-${b}.${f} ${b}w`;
+  return (
+    <picture className={className}>
+      <source type="image/avif" srcSet={set("avif")} sizes={sizes} />
+      <img
+        src={`/shots/${id}-${a}.webp`}
+        srcSet={set("webp")}
+        sizes={sizes}
+        width={mobile ? 390 : 1024}
+        height={mobile ? 844 : 640}
+        alt={alt}
+        loading="lazy"
+        decoding="async"
+      />
+    </picture>
+  );
+}
+
+function Head({ eyebrow, children, intro, id, center }: { eyebrow: string; children: React.ReactNode; intro?: string; id?: string; center?: boolean }) {
+  return (
+    <header className={center ? "hm-head is-center" : "hm-head"} data-rv-group>
+      <p className="hm-eyebrow" data-rv>{eyebrow}</p>
+      <h2 className="hm-h2" id={id} data-rv>{children}</h2>
+      {intro && <p className="hm-intro" data-rv>{intro}</p>}
     </header>
   );
 }
 
-/* ── 8. Work ─────────────────────────────────────────────────────────── */
+const pad2 = (n: number) => String(n).padStart(2, "0");
+
+/* ── Work: horizontal gallery of real live sites ─────────────────────── */
 export function Work() {
   const lang = useLang();
   const L = T[lang];
   const ref = useRef<HTMLElement>(null);
+  useReveal(ref);
 
-  useEntrance(ref, (el) => {
-    headIn(onceTl(el), el.querySelector(".h-head"));
-    el.querySelectorAll<HTMLElement>(".wk-card").forEach((card) => {
-      const tl = onceTl(card, "top 78%");
-      tl.fromTo(
-        card.querySelector(".wk-shot"),
-        { clipPath: "inset(8% 6% 8% 6% round 24px)" },
-        { clipPath: "inset(0% 0% 0% 0% round 24px)", duration: 1.3 },
-        0,
-      )
-        .from(card.querySelector(".wk-logo, .wk-img"), { scale: card.querySelector(".wk-img") ? 1.08 : 0.86, autoAlpha: 0, duration: 1.3 }, 0.1)
-        .from(card.querySelectorAll(".wk-body > *"), { y: 26, autoAlpha: 0, stagger: 0.11 }, 0.15);
+  useIsoLayoutEffect(() => {
+    const sec = ref.current;
+    if (!sec || isStatic()) return;
+    const track = sec.querySelector<HTMLElement>(".wk-track")!;
+    const rail = sec.querySelector<HTMLElement>(".wk-rail")!;
+    const cards = Array.from(sec.querySelectorAll<HTMLElement>(".wk-card"));
+    const phones = cards.map((c) => c.querySelector<HTMLElement>(".wk-phone"));
+    const idx = sec.querySelector<HTMLElement>(".wk-idx")!;
+    const meter = sec.querySelector<HTMLElement>(".wk-meter i")!;
+    const w = writer();
+    let rtl = false;
+    let travel = 0;
+    let railW = 1;
+    let centers: number[] = [];
+    let lastIdx = -1;
+    let weak = false;
+    return addScene({
+      warm: sec,
+      measure: () => {
+        // weak tiers: no phone parallax, so a dimmed card stays one layer (no render surface per card)
+        weak = isWeak();
+        rtl = getComputedStyle(sec).direction === "rtl";
+        railW = rail.clientWidth || 1;
+        const tw = track.scrollWidth;
+        travel = Math.max(0, tw - railW);
+        w(sec, "--wk-travel", `${Math.round(travel)}px`);
+        centers = cards.map((c) => {
+          const mid = c.offsetLeft + c.offsetWidth / 2;
+          return rtl ? tw - mid : mid;
+        });
+        const top = absTop(sec);
+        return [top, top + sec.offsetHeight - window.innerHeight];
+      },
+      update: (p) => {
+        const x = p * travel;
+        w(track, "transform", `translate3d(${(rtl ? x : -x).toFixed(1)}px,0,0)`);
+        w(meter, "transform", `scaleX(${p.toFixed(4)})`);
+        let best = 0;
+        let bestD = Infinity;
+        for (let i = 0; i < cards.length; i++) {
+          const rel = (centers[i] - x - railW / 2) / railW;
+          const a = Math.min(Math.abs(rel), 1);
+          if (a < bestD) {
+            bestD = a;
+            best = i;
+          }
+          w(cards[i], "transform", `scale(${(1 - a * 0.07).toFixed(4)})`);
+          w(cards[i], "opacity", (1 - a * 0.5).toFixed(3));
+          if (!weak) w(phones[i], "transform", `translate3d(${((rtl ? 1 : -1) * rel * 36).toFixed(1)}px,0,0)`);
+        }
+        if (best !== lastIdx) {
+          lastIdx = best;
+          idx.textContent = pad2(Math.min(best + 1, SITES.length));
+        }
+      },
     });
-  });
+  }, []);
 
   return (
-    <section className="h-sec wk" id="work" ref={ref} aria-labelledby="wk-h">
-      <div className="h-wrap">
-        <header className="h-head">
-          <p className="h-eyebrow">{L.workEyebrow}</p>
-          <h2 className="h-h2" id="wk-h">{L.workH}</h2>
-          <p className="h-intro">{L.workIntro}</p>
-        </header>
-        <div className="wk-list">
-          {WORK.map((w, i) => (
-            <article
-              key={w.key}
-              className={i % 2 ? "wk-card is-flip" : "wk-card"}
-              style={{ "--wk-bg": w.bg, "--wk-ink": w.ink } as React.CSSProperties}
-            >
-              <a className="wk-shot" href={w.url} target="_blank" rel="noopener" aria-label={`${L.visit}: ${w.host}`}>
-                <span className="wk-bar" aria-hidden="true">
-                  <i /><i /><i />
-                  <span className="wk-url">{w.host}</span>
-                </span>
-                <span className="wk-stage">
-                  {w.shot ? (
-                    <picture>
-                      <source type="image/avif" srcSet={`${w.shot}-800.avif 800w, ${w.shot}.avif 1440w`} sizes="(max-width: 900px) 92vw, 760px" />
-                      <img className="wk-img" src={`${w.shot}-800.webp`} srcSet={`${w.shot}-800.webp 800w, ${w.shot}.webp 1440w`} sizes="(max-width: 900px) 92vw, 760px" width={1440} height={900} alt={`${w.host} home page`} loading="lazy" decoding="async" />
-                    </picture>
-                  ) : (
-                    <img className={`wk-logo ${w.logoClass}`} src={w.logo} alt="" loading="lazy" decoding="async" />
-                  )}
-                </span>
-              </a>
-              <div className="wk-body">
-                <p className="wk-tag">{w.tag[lang]}</p>
-                <h3 className="wk-title">{w.title[lang]}</h3>
-                <p className="wk-line">{w.line[lang]}</p>
-                <ul className="wk-facts">
-                  {w.facts[lang].map((f) => <li key={f}>{f}</li>)}
-                </ul>
-                <div className="wk-links">
-                  <a href={w.url} target="_blank" rel="noopener">{L.visit} <span aria-hidden="true">↗</span></a>
-                  {w.caseStudy && <a href={localePath(lang, w.caseStudy)}>{L.caseStudy}</a>}
-                </div>
-              </div>
-            </article>
-          ))}
+    <section className="hm wk" id="work" ref={ref} aria-labelledby="wk-h">
+      <div className="wk-pin">
+        <div className="hm-wrap wk-head">
+          <Head eyebrow={L.workEyebrow} id="wk-h" intro={L.workIntro}>{L.workH}</Head>
+          <div className="wk-count" aria-hidden="true">
+            <p dir="ltr"><span className="wk-idx">01</span><span className="wk-of"> / {pad2(SITES.length)}</span></p>
+            <span className="wk-meter"><i /></span>
+            <span className="wk-of">{L.workOf}</span>
+          </div>
         </div>
-        <p className="wk-all">
-          <a href={localePath(lang, "/work/")}>{L.allWork} <span aria-hidden="true" className="h-arrow">→</span></a>
-        </p>
+        <div className="wk-rail">
+          <ol className="wk-track">
+            {SITES.map((s) => (
+              <li className="wk-card" key={s.key}>
+                <a className="wk-shell" href={s.url} target="_blank" rel="noopener" aria-label={`${L.visit}: ${s.host}`}>
+                  <span className="wk-core">
+                    <span className="wk-bar" aria-hidden="true">
+                      <i /><i /><i />
+                      <span className="wk-url">{s.host}</span>
+                    </span>
+                    <Shot className="wk-media" id={s.desk} sizes="(max-width: 767px) 80vw, 600px" alt={`${s.host} home page`} />
+                  </span>
+                  <span className="wk-phone" aria-hidden="true">
+                    <Shot id={s.mob} mobile sizes="(max-width: 767px) 22vw, 150px" />
+                  </span>
+                </a>
+                <div className="wk-meta">
+                  <p className="wk-tag">{s.tag[lang]}</p>
+                  <h3 className="wk-name">{s.name[lang]}</h3>
+                  <p className="wk-line">{s.line[lang]}</p>
+                  <p className="wk-links">
+                    <a href={s.url} target="_blank" rel="noopener">{L.visit} <IcoOut /></a>
+                    {s.caseStudy && <a href={localePath(lang, s.caseStudy)}>{L.caseStudy}</a>}
+                  </p>
+                </div>
+              </li>
+            ))}
+            <li className="wk-card wk-end">
+              <p className="wk-end-h">{L.allWorkH}</p>
+              <Btn kind="ghost" href={localePath(lang, "/work/")}>{L.allWork}</Btn>
+            </li>
+          </ol>
+        </div>
       </div>
     </section>
   );
 }
 
-/* ── 9. Services ─────────────────────────────────────────────────────── */
+/* ── Services: sticky card stack, each card a real artifact ──────────── */
+function Art({ kind }: { kind: ArtKind }) {
+  const lang = useLang();
+  if (kind === "web") {
+    return (
+      <div className="sv-art sv-art--web" aria-hidden="true">
+        <span className="sv-win"><span className="sv-winbar"><i /><i /><i /></span><Shot id="knightsgate-desktop-hero" sizes="(max-width: 767px) 80vw, 520px" /></span>
+        <span className="sv-ph"><Shot id="kaakbsemsom-mobile-hero" mobile sizes="140px" /></span>
+      </div>
+    );
+  }
+  if (kind === "apps") {
+    return (
+      <div className="sv-art sv-art--apps" aria-hidden="true">
+        <span className="sv-ph sv-ph--a"><Shot id="hr-mobile-home" mobile sizes="(max-width: 767px) 36vw, 200px" /></span>
+        <span className="sv-ph sv-ph--b"><Shot id="letterlock-mobile-hero" mobile sizes="(max-width: 767px) 36vw, 200px" /></span>
+      </div>
+    );
+  }
+  if (kind === "auto") {
+    return (
+      <ol className="sv-art sv-art--auto">
+        {FLOW[lang].map(([t, d], i) => (
+          <li className="sv-node" key={t} style={{ "--i": i } as React.CSSProperties}>
+            <span className="sv-node-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+                {i === 0 && <path d="M4 18l1.4-3.6A7.5 7.5 0 1 1 9 18.2L4 18z" />}
+                {i === 1 && <><ellipse cx="12" cy="6" rx="7" ry="2.6" /><path d="M5 6v6c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6V6M5 12v6c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6v-6" /></>}
+                {i === 2 && <><path d="M7 3h7l4 4v14H7z" /><path d="M14 3v4h4M10 12h5M10 16h5" /></>}
+                {i === 3 && <><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z" /><path d="M10 20a2 2 0 0 0 4 0" /></>}
+              </svg>
+              {i === 0 && <b className="sv-live" />}
+            </span>
+            <span className="sv-node-t">{t}</span>
+            <span className="sv-node-d">{d}</span>
+          </li>
+        ))}
+      </ol>
+    );
+  }
+  return (
+    <div className="sv-art sv-art--soft" aria-hidden="true">
+      <span className="sv-win"><span className="sv-winbar"><i /><i /><i /></span><Shot id="hr-people" sizes="(max-width: 767px) 80vw, 560px" /></span>
+    </div>
+  );
+}
+
 export function Services() {
   const lang = useLang();
   const L = T[lang];
   const ref = useRef<HTMLElement>(null);
+  useReveal(ref);
 
-  useEntrance(ref, (el) => {
-    headIn(onceTl(el), el.querySelector(".h-head"));
-    const tl = onceTl(el.querySelector(".sv-grid")!, "top 82%");
-    tl.from(el.querySelectorAll(".sv-rule"), { scaleX: 0, stagger: 0.12, duration: 1.2 }, 0)
-      .from(el.querySelectorAll(".sv-in"), { y: 28, autoAlpha: 0, stagger: 0.12 }, 0.08);
-  });
+  useIsoLayoutEffect(() => {
+    const sec = ref.current;
+    if (!sec || isStatic()) return;
+    const stack = sec.querySelector<HTMLElement>(".sv-stack")!;
+    const cards = Array.from(stack.querySelectorAll<HTMLElement>(".sv-card"));
+    const shells = cards.map((c) => c.querySelector<HTMLElement>(".sv-shell"));
+    const dims = cards.map((c) => c.querySelector<HTMLElement>(".sv-dim"));
+    const w = writer();
+    const n = cards.length;
+    let s: number[] = [];
+    let D: number[] = [];
+    let start = 0;
+    let end = 1;
+    return addScene({
+      warm: sec,
+      measure: () => {
+        let acc = absTop(stack);
+        const hs: number[] = [];
+        const st: number[] = [];
+        const tops: number[] = [];
+        cards.forEach((c, i) => {
+          const cs = getComputedStyle(c);
+          tops[i] = acc;
+          hs[i] = c.offsetHeight;
+          st[i] = parseFloat(cs.top) || 0;
+          acc += hs[i] + (parseFloat(cs.marginBottom) || 0);
+        });
+        s = tops.map((t, i) => t - st[i]);
+        D = cards.map((_, i) => (i ? Math.max(1, hs[i - 1] + st[i - 1] - st[i]) : 1));
+        start = s[0];
+        end = s[n - 1];
+        return [start, end];
+      },
+      update: (p) => {
+        const yd = start + p * (end - start);
+        for (let i = 0; i < n - 1; i++) {
+          let depth = 0;
+          for (let k = i + 1; k < n; k++) depth += clamp01((yd - (s[k] - D[k])) / D[k]);
+          w(shells[i], "transform", `scale(${(1 - depth * 0.05).toFixed(4)})`);
+          w(dims[i], "opacity", (Math.min(depth, 1) * 0.62).toFixed(3));
+        }
+      },
+    });
+  }, []);
 
   return (
-    <section className="h-sec sv" id="services" ref={ref}>
-      <div className="h-wrap">
-        <Head eyebrow={L.svcEyebrow} title={L.svcH} intro={L.svcIntro} />
-        <ol className="sv-grid">
+    <section className="hm sv" id="services" ref={ref} aria-labelledby="sv-h">
+      <div className="hm-wrap">
+        <Head eyebrow={L.svcEyebrow} id="sv-h" intro={L.svcIntro}>{L.svcH}</Head>
+        <ol className="sv-stack">
           {SERVICES[lang].map((s, i) => (
-            <li className="sv-item" key={s.t}>
-              <span className="sv-rule" aria-hidden="true" />
-              <div className="sv-in">
-                <span className="sv-num">0{i + 1}</span>
-                <h3 className="sv-t">{s.t}</h3>
-                <p className="sv-d">{s.d}</p>
-                <p className="sv-e">{s.e}</p>
+            <li className={`sv-card sv-card--${s.art}`} key={s.t} style={{ "--i": i } as React.CSSProperties}>
+              <div className="sv-shell">
+                <div className="sv-core">
+                  <div className="sv-text">
+                    <span className="sv-num" dir="ltr">{pad2(i + 1)} <span>/ 04</span></span>
+                    <h3 className="sv-t">{s.t}</h3>
+                    <p className="sv-d">{s.d}</p>
+                    <ul className="sv-e">{s.e.map((e) => <li key={e}>{e}</li>)}</ul>
+                    <p className="sv-cap">{s.cap}</p>
+                  </div>
+                  <Art kind={s.art} />
+                </div>
+                <span className="sv-dim" aria-hidden="true" />
               </div>
             </li>
           ))}
@@ -155,82 +349,141 @@ export function Services() {
   );
 }
 
-/* ── 10. RAL HR teaser ───────────────────────────────────────────────── */
-export function RalHrBlock() {
-  const lang = useLang();
-  const L = T[lang];
-  const ref = useRef<HTMLElement>(null);
-  const poster = lang === "ar" ? "/assets/ral-hr/ralhr-tour-poster-ar.jpg" : "/assets/ral-hr/ralhr-tour-poster.webp";
-
-  useEntrance(ref, (el) => {
-    const tl = onceTl(el, "top 75%");
-    tl.from(el.querySelectorAll(".hr-copy > *"), { y: 26, autoAlpha: 0, stagger: 0.1 }, 0)
-      .from(el.querySelector(".hr-phone"), { y: 70, rotate: lang === "ar" ? 3 : -3, autoAlpha: 0, duration: 1.4 }, 0.1)
-      .from(el.querySelector(".hr-badge"), { y: 16, scale: 0.92, autoAlpha: 0, ease: "power3.out", duration: 0.7 }, 0.75);
-  });
-
-  return (
-    <section className="h-sec hr" id="ralhr" ref={ref} aria-labelledby="hr-h">
-      <div className="h-wrap hr-grid">
-        <div className="hr-copy">
-          <p className="h-eyebrow">{L.hrEyebrow}</p>
-          <h2 className="h-h2" id="hr-h">
-            {L.hrH1} <span className="serif-accent">{L.hrH2}</span>
-          </h2>
-          <p className="h-intro">{L.hrIntro}</p>
-          <ul className="hr-points">
-            {L.hrPoints.map((p) => <li key={p}>{p}</li>)}
-          </ul>
-          <p className="hr-price">{L.hrPrice}</p>
-          <div className="hr-ctas">
-            <a className="p2p-btn p2p-btn--primary" href={localePath(lang, "/ral-hr/")}>
-              {L.hrCta} <span aria-hidden="true" className="h-arrow">→</span>
-            </a>
-          </div>
-        </div>
-        <div className="hr-visual">
-          <div className="hr-phone">
-            <img src={poster} width={720} height={1280} alt={L.hrAlt} loading="lazy" decoding="async" />
-          </div>
-          <p className="hr-badge">
-            <span className="hr-tick" aria-hidden="true">✓</span>
-            {lang === "ar" ? "تم الدفع. ملف WPS جاهز." : "Paid. WPS file ready."}
-          </p>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* ── 11. Process ─────────────────────────────────────────────────────── */
+/* ── Process: the line draws down an S-path, steps light as it passes ── */
 export function Process() {
   const lang = useLang();
   const L = T[lang];
   const ref = useRef<HTMLElement>(null);
+  useReveal(ref);
 
-  useEntrance(ref, (el) => {
-    headIn(onceTl(el), el.querySelector(".h-head"));
-    // The line itself is a CSS scroll-driven animation where supported;
-    // elsewhere it draws once via a class + transition.
-    const tl = onceTl(el.querySelector(".pr-track")!, "top 78%");
-    tl.call(() => el.classList.add("is-in"), [], 0)
-      .from(el.querySelectorAll(".pr-dot"), { scale: 0.4, autoAlpha: 0, stagger: 0.14, ease: "back.out(2)", duration: 0.7 }, 0.1)
-      .from(el.querySelectorAll(".pr-text"), { y: 22, autoAlpha: 0, stagger: 0.14 }, 0.18);
-  });
+  useIsoLayoutEffect(() => {
+    const sec = ref.current;
+    if (!sec) return;
+    const field = sec.querySelector<HTMLElement>(".pr-field")!;
+    const svg = sec.querySelector<SVGSVGElement>(".pr-svg--track")!;
+    const svgD = sec.querySelector<SVGSVGElement>(".pr-svg--draw")!;
+    const reveal = sec.querySelector<HTMLElement>(".pr-reveal")!;
+    const trackP = svg.querySelector<SVGPathElement>(".pr-track")!;
+    const drawP = svgD.querySelector<SVGPathElement>(".pr-draw")!;
+    const head = sec.querySelector<HTMLElement>(".pr-head")!;
+    const steps = Array.from(sec.querySelectorAll<HTMLElement>(".pr-step"));
+    const nodes = steps.map((s) => s.querySelector<HTMLElement>(".pr-node")!);
+    const w = writer();
+    const N = 240;
+    const sx = new Float32Array(N);
+    const sy = new Float32Array(N);
+    let fh = 1;
+    let y0 = 0;
+    let y1 = 1;
+    let nodeY: number[] = [];
+    const lit: boolean[] = [];
+
+    const build = (): [number, number] => {
+      const fr = field.getBoundingClientRect();
+      const pts = nodes.map((n) => {
+        const r = n.getBoundingClientRect();
+        return [r.left + r.width / 2 - fr.left, r.top + r.height / 2 - fr.top];
+      });
+      nodeY = pts.map((p) => p[1]);
+      const lead = Math.min(90, fr.height * 0.06);
+      y0 = pts[0][1] - lead;
+      y1 = pts[pts.length - 1][1] + lead;
+      let d = `M${pts[0][0]},${y0} L${pts[0][0]},${pts[0][1]}`;
+      for (let i = 1; i < pts.length; i++) {
+        const [ax, ay] = pts[i - 1];
+        const [bx, by] = pts[i];
+        const m = (by - ay) / 2;
+        d += ` C${ax},${ay + m} ${bx},${by - m} ${bx},${by}`;
+      }
+      d += ` L${pts[pts.length - 1][0]},${y1}`;
+      fh = fr.height;
+      svg.setAttribute("viewBox", `0 0 ${fr.width} ${fr.height}`);
+      svgD.setAttribute("viewBox", `0 0 ${fr.width} ${fr.height}`);
+      trackP.setAttribute("d", d);
+      drawP.setAttribute("d", d);
+      const len = drawP.getTotalLength() || 1;
+      for (let j = 0; j < N; j++) {
+        const pt = drawP.getPointAtLength((len * j) / (N - 1));
+        sx[j] = pt.x;
+        sy[j] = pt.y;
+      }
+      const top = absTop(field);
+      const line = window.innerHeight * 0.62;
+      return [top + y0 - line, top + y1 - line];
+    };
+
+    const update = (p: number) => {
+      const yt = y0 + p * (y1 - y0);
+      let lo = 0;
+      let hi = N - 1;
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (sy[mid] < yt) lo = mid + 1;
+        else hi = mid;
+      }
+      const j = lo;
+      const jp = Math.max(0, j - 1);
+      const span = sy[j] - sy[jp];
+      const f = span > 0.01 ? clamp01((yt - sy[jp]) / span) : 1;
+      const x = sx[jp] + (sx[j] - sx[jp]) * f;
+      const y = sy[jp] + (sy[j] - sy[jp]) * f;
+      // The path only ever runs downward, so "drawn up to yt" is a horizontal cut.
+      // Two counter-moving transforms (clip box up, line back down) reveal it on the
+      // compositor: the line is rastered once instead of repainting the SVG per frame.
+      const cut = Math.max(0, fh - yt).toFixed(1);
+      w(reveal, "transform", `translate3d(0,-${cut}px,0)`);
+      w(svgD, "transform", `translate3d(0,${cut}px,0)`);
+      w(head, "transform", `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`);
+      w(head, "opacity", p > 0.001 && p < 0.999 ? "1" : "0");
+      steps.forEach((s, i) => {
+        const on = yt >= nodeY[i] - 2;
+        if (on !== lit[i]) {
+          lit[i] = on;
+          s.classList.toggle("is-lit", on);
+        }
+      });
+    };
+
+    if (isStatic()) {
+      build();
+      update(1);
+      return;
+    }
+    return addScene({ measure: build, update });
+  }, [lang]);
 
   return (
-    <section className="h-sec pr" id="process" ref={ref}>
-      <div className="h-wrap">
-        <Head eyebrow={L.procEyebrow} title={L.procH} />
-        <div className="pr-track">
-          <span className="pr-line" aria-hidden="true" />
+    <section className="hm pr" id="process" ref={ref} aria-labelledby="pr-h">
+      <div className="hm-wrap">
+        <Head eyebrow={L.procEyebrow} id="pr-h" intro={L.procIntro}>{L.procH}</Head>
+        <div className="pr-field">
+          <svg className="pr-svg pr-svg--track" aria-hidden="true" preserveAspectRatio="none">
+            <path className="pr-track" />
+          </svg>
+          <div className="pr-reveal" aria-hidden="true">
+            <svg className="pr-svg pr-svg--draw" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="pr-grad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stopColor="#d1c4e9" />
+                  <stop offset="1" stopColor="#a78bfa" />
+                </linearGradient>
+              </defs>
+              <path className="pr-draw" stroke="url(#pr-grad)" />
+            </svg>
+          </div>
+          <span className="pr-head" aria-hidden="true" />
           <ol className="pr-steps">
             {PROCESS[lang].map((s, i) => (
               <li className="pr-step" key={s.t}>
-                <span className="pr-dot" aria-hidden="true">{i + 1}</span>
-                <div className="pr-text">
+                <span className="pr-node" aria-hidden="true">{pad2(i + 1)}</span>
+                <div className="pr-card">
+                  <span className="pr-num" aria-hidden="true">{pad2(i + 1)}</span>
                   <h3 className="pr-t">{s.t}</h3>
                   <p className="pr-d">{s.d}</p>
+                  <p className="pr-get">
+                    <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" /></svg>
+                    {s.get}
+                  </p>
                 </div>
               </li>
             ))}
@@ -241,81 +494,222 @@ export function Process() {
   );
 }
 
-/* ── 12. Clients ─────────────────────────────────────────────────────── */
-export function Clients() {
+/* ── RAL HR: prod's layout, now a sticky tour of the real product ────── */
+export function RalHrBlock() {
   const lang = useLang();
   const L = T[lang];
+  const facts = HR_FACTS[lang];
   const ref = useRef<HTMLElement>(null);
+  useReveal(ref);
 
-  // The marquee (T2+ only, CSS) runs only while the strip is on screen.
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver(([e]) => el.classList.toggle("is-on", e.isIntersecting), { rootMargin: "80px 0px" });
-    io.observe(el);
-    return () => io.disconnect();
+  useIsoLayoutEffect(() => {
+    const sec = ref.current;
+    if (!sec || isStatic()) return;
+    const tour = sec.querySelector<HTMLElement>(".hr-tour")!;
+    const screens = Array.from(sec.querySelectorAll<HTMLElement>(".hr-screen"));
+    const caps = Array.from(sec.querySelectorAll<HTMLElement>(".hr-cap-i"));
+    const factEls = Array.from(sec.querySelectorAll<HTMLElement>(".hr-fact"));
+    const bars = factEls.map((f) => f.querySelector<HTMLElement>(".hr-meter i"));
+    const win = sec.querySelector<HTMLElement>(".hr-win");
+    const back = sec.querySelector<HTMLElement>(".hr-back");
+    const slip = sec.querySelector<HTMLElement>(".hr-slip");
+    const phone = sec.querySelector<HTMLElement>(".hr-phone");
+    const w = writer();
+    const steps = screens.length - 1;
+    let active = -1;
+    return addScene({
+      warm: sec,
+      measure: () => {
+        const top = absTop(tour);
+        return [top, top + tour.offsetHeight - window.innerHeight];
+      },
+      update: (p) => {
+        const s = p * steps;
+        // o[k]: how far screen k has faded in over the one below it.
+        const o = screens.map((_, k) => (k ? clamp01((s - (k - 1) - 0.3) / 0.4) : 1));
+        for (let k = 0; k < screens.length; k++) {
+          if (k) w(screens[k], "opacity", o[k].toFixed(3));
+          w(caps[k], "opacity", (o[k] * (1 - (o[k + 1] ?? 0))).toFixed(3));
+        }
+        const intro = clamp01(s * 2.5);
+        w(win, "transform", `scale(${(0.94 + 0.06 * intro).toFixed(4)})`);
+        w(back, "transform", `translate3d(0,${(-s * 14).toFixed(1)}px,0)`);
+        // entrance offsets stay inside the pin on short screens (1366x657): slip 40px, phone 28px + a small scale
+        w(slip, "transform", `translate3d(0,${((1 - intro) * 40 - s * 10).toFixed(1)}px,0)`);
+        w(slip, "opacity", intro.toFixed(3));
+        const ph = clamp01((s - (steps - 1) - 0.2) / 0.6);
+        w(phone, "transform", `translate3d(0,${((1 - ph) * 28).toFixed(1)}px,0) scale(${(0.94 + 0.06 * ph).toFixed(4)})`);
+        w(phone, "opacity", ph.toFixed(3));
+        bars.forEach((b, i) => w(b, "transform", `scaleX(${clamp01(s - i - 0.3).toFixed(4)})`));
+        const a = Math.min(factEls.length - 1, Math.max(0, Math.floor(s - 0.5)));
+        if (a !== active) {
+          active = a;
+          factEls.forEach((f, i) => f.classList.toggle("is-on", i === a));
+        }
+      },
+    });
   }, []);
 
-  useEntrance(ref, (el) => {
-    const tl = onceTl(el, "top 82%");
-    headIn(tl, el.querySelector(".h-head"));
-    tl.from(el.querySelector(".cl-viewport"), { autoAlpha: 0, y: 20 }, 0.2);
-  });
-
-  const logo = (c: (typeof CLIENTS)[number], dup: boolean, i: number) => {
-    const img = <img src={c.src} alt={dup ? "" : c.name} loading="lazy" decoding="async" />;
-    const cls = `cl-logo is-${c.tone}${dup ? " is-dup" : ""}`;
-    return c.href ? (
-      <a key={i} className={cls} href={c.href} target="_blank" rel="noopener" aria-hidden={dup || undefined} tabIndex={dup ? -1 : undefined}>{img}</a>
-    ) : (
-      <span key={i} className={cls} aria-hidden={dup || undefined}>{img}</span>
-    );
-  };
-
   return (
-    <section className="h-sec cl" id="clients" ref={ref}>
-      <div className="h-wrap">
-        <Head eyebrow={L.cliEyebrow} title={L.cliH} center />
+    <section className="hm hr" id="ralhr" ref={ref} aria-labelledby="hr-h">
+      <div className="hm-wrap hr-head" data-rv-group>
+        <p className="hm-eyebrow" data-rv>{L.hrEyebrow}</p>
+        <h2 className="hr-title" id="hr-h" data-rv>
+          <span className="hr-name">RAL HR</span>
+          <span className="hr-sub">{L.hrSub}<span className="serif-accent">{L.hrAccent}</span></span>
+        </h2>
+        <p className="hm-intro" data-rv>{L.hrIntro}</p>
       </div>
-      <div className="cl-viewport">
-        <div className="cl-track">
-          {CLIENTS.map((c, i) => logo(c, false, i))}
-          {CLIENTS.map((c, i) => logo(c, true, i + CLIENTS.length))}
+
+      <div className="hr-tour">
+        <div className="hr-pin">
+          <div className="hm-wrap hr-grid">
+            <figure className="hr-stage">
+              <span className="hr-back" aria-hidden="true"><Shot id="hr-dashboard" sizes="(max-width: 899px) 60vw, 520px" /></span>
+              <div className="hr-win">
+                <div className="hr-win-core">
+                  <div className="hr-bar">
+                    <i /><i /><i />
+                    <span className="hr-url">hr.raltech.dev</span>
+                    <span className="hr-cap" aria-live="off">
+                      {HR_SCREENS.map((sc, i) => (
+                        <span className="hr-cap-i" key={sc.id} style={i ? { opacity: 0 } : undefined}>{sc.cap[lang]}</span>
+                      ))}
+                    </span>
+                  </div>
+                  <div className="hr-screens">
+                    {HR_SCREENS.map((sc) => (
+                      <Shot key={sc.id} className="hr-screen" id={sc.id} sizes="(max-width: 899px) 94vw, 780px" alt={L.hrAlt + sc.cap[lang]} />
+                    ))}
+                  </div>
+                  <span className="hr-tint" aria-hidden="true" />
+                </div>
+              </div>
+              <span className="hr-slip" aria-hidden="true"><Shot id="hr-payslip" sizes="(max-width: 899px) 40vw, 320px" /></span>
+              <span className="hr-phone" aria-hidden="true"><Shot id="hr-mobile-pay" mobile sizes="(max-width: 899px) 24vw, 170px" /></span>
+            </figure>
+            <ol className="hr-facts">
+              {facts.map((f, i) => (
+                <li className={i ? "hr-fact" : "hr-fact is-on"} key={f.t}>
+                  <span className="hr-fig">{f.fig}</span>
+                  <span className="hr-fact-t">{f.t}</span>
+                  <span className="hr-fact-d">{f.d}</span>
+                  <span className="hr-meter" aria-hidden="true"><i /></span>
+                </li>
+              ))}
+            </ol>
+          </div>
         </div>
+      </div>
+
+      <div className="hm-wrap hr-offer" data-rv-group>
+        <p className="hr-price" data-rv>
+          <span className="hr-price-from">{L.hrFrom}</span>
+          <span className="hr-price-num">{L.hrPrice}</span>
+          <span className="hr-price-per">{L.hrPer}</span>
+        </p>
+        <div className="hm-ctas" data-rv>
+          <Btn kind="primary" href={localePath(lang, "/ral-hr/")}>{L.hrExplore}</Btn>
+          <Btn kind="ghost" href={localePath(lang, "/ral-hr/") + "#demo"} out>{L.hrDemo}</Btn>
+        </div>
+        <p className="hr-candid" data-rv>{L.hrCandid}</p>
       </div>
     </section>
   );
 }
 
-/* ── 13. Closing CTA ─────────────────────────────────────────────────── */
+/* ── Clients: prod's two rows of free-floating logos, scroll-linked drift ─ */
+export function Clients() {
+  const lang = useLang();
+  const L = T[lang];
+  const ref = useRef<HTMLElement>(null);
+  useReveal(ref);
+
+  useIsoLayoutEffect(() => {
+    const sec = ref.current;
+    if (!sec || isStatic()) return;
+    const tracks = Array.from(sec.querySelectorAll<HTMLElement>(".cl-track"));
+    const w = writer();
+    let range = 0;
+    return addScene({
+      measure: () => {
+        const vw = window.innerWidth;
+        range = vw * (vw < 768 ? 0.55 : 0.24);
+        const top = absTop(sec);
+        return [top - window.innerHeight, top + sec.offsetHeight];
+      },
+      update: (p) => {
+        const x = (p - 0.5) * range;
+        tracks.forEach((t, i) => w(t, "transform", `translate3d(calc(-50% + ${(i ? -x : x).toFixed(1)}px),0,0)`));
+      },
+    });
+  }, []);
+
+  const half = Math.ceil(CLIENTS.length / 2);
+  const rows = [CLIENTS.slice(0, half), CLIENTS.slice(half)];
+
+  return (
+    <section className="hm cl" id="clients" ref={ref} aria-labelledby="cl-h">
+      <div className="hm-wrap">
+        <Head eyebrow={L.cliEyebrow} id="cl-h" intro={L.cliIntro} center>
+          {L.cliH}<span className="serif-accent">{L.cliAccent}</span>
+        </Head>
+      </div>
+      <div className="cl-rows" data-rv-group>
+        {rows.map((row, r) => (
+          <div className="cl-row" key={r} data-rv>
+            <div className="cl-track">
+              {[0, 1, 2].flatMap((copy) =>
+                row.map((c) => {
+                  const dup = copy !== 1;
+                  const img = <img src={`/assets/clients/${c.key}.webp`} alt={dup ? "" : c.name} loading="lazy" decoding="async" />;
+                  const cls = `cl-logo cl-logo--${c.key}${c.href ? " is-linked" : ""}`;
+                  return c.href ? (
+                    <a
+                      key={`${copy}-${c.key}`}
+                      className={cls}
+                      href={c.href}
+                      target="_blank"
+                      rel="noopener"
+                      aria-label={`${L.cliVisit} ${c.name}`}
+                      aria-hidden={dup || undefined}
+                      tabIndex={dup ? -1 : undefined}
+                    >
+                      {img}
+                      <span className="cl-cue" aria-hidden="true"><IcoOut /></span>
+                      <span className="cl-label" aria-hidden="true">{L.cliVisit} {c.name}</span>
+                    </a>
+                  ) : (
+                    <span key={`${copy}-${c.key}`} className={cls} aria-hidden={dup || undefined}>{img}</span>
+                  );
+                }),
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/* ── Closing CTA ─────────────────────────────────────────────────────── */
 export function Closing({ onContactClick }: { onContactClick: () => void }) {
   const lang = useLang();
   const L = T[lang];
   const ref = useRef<HTMLElement>(null);
-
-  useEntrance(ref, (el) => {
-    const tl = onceTl(el, "top 72%");
-    tl.from(el.querySelectorAll(".end-line > span"), { yPercent: 110, stagger: 0.13, duration: 1.2 }, 0)
-      .from(el.querySelectorAll(".end-fade"), { y: 20, autoAlpha: 0, stagger: 0.1 }, 0.25);
-  });
+  useReveal(ref);
 
   return (
-    <section className="h-sec end" id="start" ref={ref} aria-labelledby="end-h">
-      <div className="h-wrap end-inner">
-        <p className="h-eyebrow end-fade">
-          <span className="end-dot" aria-hidden="true" />
-          {L.endEyebrow} · {bookingLabel(lang)}
-        </p>
-        <h2 className="end-h" id="end-h">
-          <span className="end-line"><span>{L.endH1}</span></span>
-          <span className="end-line"><span className="serif-accent">{L.endH2}</span></span>
-        </h2>
-        <p className="end-sub end-fade">{L.endSub}</p>
-        <div className="end-ctas end-fade">
-          <button type="button" className="p2p-btn p2p-btn--primary" onClick={onContactClick}>{L.endCta}</button>
-          <a className="p2p-btn p2p-btn--ghost" href={WA} target="_blank" rel="noopener">{L.endWa}</a>
+    <section className="hm end" id="start" ref={ref} aria-labelledby="end-h">
+      <div className="hm-wrap end-inner" data-rv-group>
+        <p className="hm-eyebrow" data-rv>{L.endEyebrow}</p>
+        <h2 className="end-h" id="end-h" data-rv>{L.endH}</h2>
+        <p className="end-sub" data-rv>{L.endSub}</p>
+        <div className="hm-ctas" data-rv>
+          <Btn kind="primary" onClick={onContactClick}>{L.endCta}</Btn>
+          <Btn kind="ghost" href={WA} out>{L.endWa}</Btn>
         </div>
-        <p className="end-mail end-fade">
+        <p className="end-mail" data-rv>
           <a href="mailto:info@raltech.dev">info@raltech.dev</a>
           <span aria-hidden="true"> · </span>
           <a href={WA} target="_blank" rel="noopener" dir="ltr">+973 3821 8181</a>

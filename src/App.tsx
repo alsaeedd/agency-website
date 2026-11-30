@@ -88,8 +88,8 @@ function App() {
         <PromptToProduct onContactClick={openContact} onWatch={() => scrollToSection("#p2p-run")} />
         <Work />
         <Services />
-        <RalHrBlock />
         <Process />
+        <RalHrBlock />
         <Clients />
         <Closing onContactClick={openContact} />
       </main>
