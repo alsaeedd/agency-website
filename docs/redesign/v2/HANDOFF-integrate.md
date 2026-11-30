@@ -24,7 +24,7 @@ Branch `v2-integrate` = `origin/redesign-2027` + `--no-ff` merges of `v2-assets`
 | `npm run build` | pass, 66 sitemap URLs |
 | `check-seo.mjs` | OK |
 | `layout-audit.mjs` (pages, 144 jobs) | 0 issues (61 overlap-deco, known) |
-| `perf/layout-audit.mjs` (home) | LA2_RESULT |
+| `perf/layout-audit.mjs` (home) | 12 viewports x EN/AR: 0 issues |
 | em dash grep over `dist` | empty |
 | Headed Edge smoke (real `_headers`) | home EN/AR, `?tier=0`, RAL HR EN/AR, article, 404, reduced motion: 0 console errors, 0 CSP |
 
