@@ -1,33 +1,30 @@
-# HANDOFF: v2 3D journey engine (branch `v2-engine`, round 5 checkpoint: composition)
+# HANDOFF: v2 3D journey engine (branch `v2-engine`, round 6 checkpoint: last composition fixes)
 
-## Done in r5
-- `engine.ts` composition: off-axis lens shift (projection e[8]/e[9], no perspective change). Desktop (aspect >= 1.3) puts the subject at ~65% x (35% in AR); portrait puts it ~35% from top; `end` lifts it over the centred CTA. Blends by `OVERLAYS` windows. Portrait pull-back now reaches dist 9 to 14.
-- Hero: new `.jr-slot` row under the buttons (Journey.tsx + CSS); engine measures it (offsetTop, on resize + fonts.ready) and lens-shifts the 3D slab onto it. No more slab/button overlap at 1440 or 390.
-- Mood per scene in the composite: screen-space key wash (direction + strength) + warm/cool tint, blended at `SCENE_STARTS` (`MOOD` table in engine.ts).
-- S2: camera closer, slow orbit at the rest (`orb`), kit wires stay on at 0.42 as an edge glow after the sweep.
-- S3: rests pulled back (rest 1 = 0.432 shows the wall). S3 group hidden after 0.535 (it leaked into S4 at 390).
-- S4: camera pulled back, fan fits the right side. S5: node mat x1.9 lighter, glyphs flat bright lavender, deeper copy scrim (`.jr-line--auto::before`).
-- S6: payslip fan recomposed upper-left inside frame, monitor + phone fully in frame. S7: logo 0.85 scale, floats at y 12, big flat/large logo parts become faint additive glass; city keeps 1 block in 3; floor city glow x0.55; kit city x0.5.
-- `journey-shots.mjs`: args `<out> <base> <points> <WxH> [ar]`, writes `sheet.jpg` (4-col, 1/3 size, 1/2 for phones).
+## Done in r6 (only `src/three/**`)
+- S7 end stage rebuilt: `b/system` diorama dropped from `KITS` (its ground disc was the puck), path/mark code removed. New calm skyline past the city (z -197 to -238) made of the journey's objects (laptop, phones, RAL HR monitor, side monitor, graph nodes + tubes) as one merged dark-glass mesh: fresnel lavender rims, dim violet screens, depth haze, fades in with `skyU`. Additive mirror copy on a separate end floor plane (no depth write) = subtle reflective floor; grid and city pulse fade out past z -160.
+- S7 logo kit: one mesh scaled to 6.4 wide, centred, plain cloned materials (the old flat-base test made the whole mark 22% additive). Centre-right on desktop, centred on phones, mirrored for AR about x 0.55. New frontal end camera keys (0.93/0.975/1.0) + slow settle (engine `ew`).
+- S3: monitor arc `MON3` (side screens turned 0.5 rad), laptop front-left, phone propped front-right, desk narrowed: one set inside the right 60%. New rest keys; portrait gets extra pull-back at the middle rest (engine `web`).
+- S5: nodes re-laid so the left 40% stays clear (AR mirrors around the rest axis). Main tube E[0] (node 2 into central node 4) carries one mint pulse (shader head + trail, core/halo sprites, flash at node 4); other pulses are now lavender.
+- S0: mirrored slab removed, soft vivid glow under the bar. S6: portrait fans the payslips above the monitor (`pt6` blend).
+- Skyline geos go non-indexed before `mergeGeometries` (RoundedBox is non-indexed).
 
-## Rubric (eyeball, final sheets 1440x900 + 390x844, 0 console errors)
+## Rubric (eyeball, final sheets, 0 console errors, tsc + build pass)
 | scene | 1440 | 390 | note |
 |---|---|---|---|
-| 0 prompt | pass | pass | 390: mirror box under slab reads as an empty second box |
+| 0 prompt | pass | pass | glow, no empty box |
 | 1 idea | pass | pass | |
-| 2 scope | pass | pass | wire glow subtle |
-| 3 web | FAIL | weak | 3rd monitor cut at right, laptop + phone not in the set |
+| 2 scope | pass | pass | |
+| 3 web | pass | pass | full set in frame; sites small but legible at 1440 |
 | 4 apps | pass | pass | |
-| 5 auto | weak | pass | glyphs legible now; mint pulse along one tube NOT done |
-| 6 hr | pass | weak | 390: payslips cut at the left edge |
-| 7 end | FAIL | weak | the dark disc is the KIT DIORAMA GROUND (not the logo): still a puck; landmarks too dark after x0.5 |
-768x1024 and AR 390 sheets captured, not scored.
+| 5 auto | pass | pass | mint pulse clear at 768; 390 edge nodes touch the frame |
+| 6 hr | pass | pass | |
+| 7 end | pass | pass | skyline reads as objects; could still be calmer |
+768x1024 and AR 390 checked: pass. AR 390 S6 shows a thin diagonal light streak bottom-right (not from r6 edits, check).
 
-## Next (r6), in order
-1. S3: compose wall + laptop + phone as one set (receding 3/4 view from left-front or move kit laptop/phone in front of the wall), legible sites.
-2. S7: hide or glass the diorama ground disc, re-light landmark islands (exclude Laptop/Phone/HR parts from the x0.5), consider lower crane angle.
-3. S5 one clear mint pulse on a tube; S6 card fan inside frame at 390; S0 mirror box at 390.
-4. Then T1 stills mode + re-render `public/journey/*.webp`, feel.mjs boot stalls.
+## Next (r7), in order
+1. T1 stills mode lands (parallel agent), then re-render `public/journey/*.webp` from the new frames.
+2. S7 polish: logo halo stronger, maybe fewer far skyline pieces; S3 a touch closer on desktop.
+3. feel.mjs headed run, boot stalls.
 
 ## Gotchas
-CRLF in world/engine/Journey (scripted edits normalise). Worktree now has its own `npm ci` node_modules (junction lacked @types/three and Vite blocked fonts outside root). meshopt workers stay off. Push: `git push origin HEAD:v2-engine`.
+CRLF in world/engine/Journey (scripted edits normalise to LF). Worktree has its own `npm ci`. meshopt workers stay off. Bash heredoc + `cd` is refused in worktrees: write scripts with the Write tool. Shots: pass the base URL WITHOUT a trailing slash or `ar` loads `//ar/` (English). Push: `git push origin HEAD:v2-engine`.

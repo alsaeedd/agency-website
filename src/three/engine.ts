@@ -130,11 +130,20 @@ export async function createEngine(o: EngineOpts): Promise<Engine> {
       fov *= 1 + 0.25 * portrait;
       const dist = P.distanceTo(L);
       const near = dist >= 14 ? 0 : dist <= 9 ? 1 : (14 - dist) / 5;
-      P.sub(L).multiplyScalar(1 + 0.55 * portrait * near).add(L);
+      // the middle web rest frames the whole monitor set: step back a little further
+      const web = sm(0.405, 0.425, p) * (1 - sm(0.439, 0.459, p));
+      P.sub(L).multiplyScalar((1 + 0.55 * portrait * near) * (1 + 0.2 * portrait * web)).add(L);
     }
     // scope rest: the camera slowly orbits the blueprint laptop
     const orb = sm(0.255, 0.285, p) * (1 - sm(0.296, 0.33, p));
     if (orb > 0) P.sub(L).applyAxisAngle(UP, Math.sin((performance.now() / 1000) * 0.22) * 0.2 * orb).add(L);
+    // end: a slow settle, the camera breathes around the mark
+    const ew = sm(0.94, 0.975, p);
+    if (ew > 0) {
+      const tt = performance.now() / 1000;
+      P.sub(L).applyAxisAngle(UP, Math.sin(tt * 0.11) * 0.045 * ew).add(L);
+      P.y += Math.sin(tt * 0.083) * 0.12 * ew;
+    }
     camera.position.copy(P);
     camera.lookAt(L);
     if (mx !== 0 || my !== 0) { camera.translateX(mx * 0.2); camera.translateY(-my * 0.11); }
@@ -301,7 +310,7 @@ export async function createEngine(o: EngineOpts): Promise<Engine> {
   };
 
   // ---- Blender kits (T2+) replace the procedural stand-ins, in path order ----
-  const KITS = ["a/slab", "a/tunnel", "a/blueprint", "a/laptop", "a/monitor", "a/desk", "a/phone", "b/phones", "b/graph", "b/ralhr", "b/system", "a/logo"];
+  const KITS = ["a/slab", "a/tunnel", "a/blueprint", "a/laptop", "a/monitor", "a/desk", "a/phone", "b/phones", "b/graph", "b/ralhr", "a/logo"];
   const loadGLBs = async () => {
     if (tier < 2 || dead) return;
     const man = await fetch("/3d/manifest.json").then((r) => (r.ok ? r.json() : null)).catch(() => null) as Record<string, Record<string, { file: string }>> | null;
