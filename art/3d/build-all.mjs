@@ -1,5 +1,5 @@
 /**
- * npm run build:3d: shared assets (art/3d/build.mjs), kit A (scenes 0-3 + logo), kit B (scenes 4-7), then
+ * npm run build:3d: kit A (scenes 0-3 + logo), kit B (scenes 4-7), then
  * merge public/3d/a/assets.json + public/3d/b/assets.json into public/3d/manifest.json as "a/<name>" and
  * "b/<name>" entries (existing keys are kept; same { desktop|mobile: { file, bytes, tris, texture, nodes } } shape).
  *
@@ -17,7 +17,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const PUB = path.join(ROOT, 'public/3d');
 const argv = process.argv.slice(2);
 const kitArg = (argv.find((a) => a.startsWith('--kit=')) || '').split('=')[1];
-const kits = kitArg ? kitArg.split(',') : ['shared', 'a', 'b'];
+// 'shared' (art/3d/build.mjs: root laptop/logo/phone.glb) is no longer used by the site; run it with --kit=shared
+const kits = kitArg ? kitArg.split(',') : ['a', 'b'];
 const pass = argv.filter((a) => !a.startsWith('--kit=') && a !== '--manifest-only');
 const SCRIPTS = { shared: 'art/3d/build.mjs', a: 'art/3d/scenes/a/build.mjs', b: 'art/3d/scenes/b/build.mjs' };
 

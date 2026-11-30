@@ -1,35 +1,32 @@
-# HANDOFF: v2-integrate (2026-11-30)
+# HANDOFF: v2-integrate (2026-11-30, round f)
 
-Branch `v2-integrate` = `origin/redesign-2027` + `--no-ff` merges, in order:
-`origin/v2-assets` -> `origin/v2-pages` -> `origin/v2-home` -> `origin/v2-engine` (engine at its current state; re-merge after its composition round).
+Branch `v2-integrate` = `origin/redesign-2027` + `--no-ff` merges of `v2-assets`, `v2-pages`, `v2-home`, `v2-engine` (re-merged this round: scene fixes + stills mode, no conflicts) + this round's finish. Perf/feel not run (next round, quiet machine).
 
-## Conflicts
-None. Git auto-merged `src/App.tsx` (engine hero slot + home section list are separate hunks). Result: `Journey` hero, then Work, Services, Process, RalHrBlock, Clients, Closing.
+## CSP: `'unsafe-eval'` removed from the site policy
+- Cause: three's `basis_transcoder.js` (Emscripten embind) calls `new Function`; stock `KTX2Loader.init()` runs it in a blob: worker, which inherits the page CSP.
+- Fix: `scripts/build-ktx2-worker.mjs` (runs first in `npm run build`) writes `public/3d/basis/ktx2-worker.js` (three r170's own assembly: constants + transcoder + `BasisWorker`) and copies the wasm. `engine.ts` `StaticKTX2Loader.init()` fetches the wasm and starts that same-origin worker. Root `basis_transcoder.js` deleted (inlined).
+- `public/_headers`: site `script-src 'self' 'wasm-unsafe-eval' ...` (no `'unsafe-eval'`), `worker-src 'self'` (no blob:). New rule below `/*`: `/3d/basis/*` with `! Content-Security-Policy` then `default-src 'none'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval'`.
+- Verified with `wrangler pages dev dist` (real Pages `_headers` engine): `/` has the site policy only, the worker has only its own policy. Headed Edge: home EN + AR 11/11 kit GLBs 200 (KITS has 11 since `b/system` was dropped), 0 CSP violations, 0 EvalError, 0 glb warnings.
+- Still to do on UAT: confirm on the real edge in a browser (Cloudflare-injected scripts, see memory).
 
-## Dead code
-- `src/components/p2p/*` already deleted by engine; ralhr `Demo`, `Payday`, `screens` (old mocks) already deleted by pages.
-- Import scan over `src/` + `scripts/`: no unreferenced files left (only entry points: `main.tsx`, `ralhr/main.tsx`, `entry-server.tsx`, `vite-env.d.ts`). Nothing deleted this round.
-- Not touched (assets boundary): `public/3d/{laptop,logo,phone}*.glb` at the root are still listed in `public/3d/manifest.json`; the engine loads only `a/*` and `b/*` kits. Assets agent to confirm and prune.
+## Stills
+- 8 `public/journey/*.webp` re-rendered from the final scenes (`__journey.still(1280,720)` at each overlay rest, 16-43 KB each). Sheet checked.
+- Overlay `.jr-still` imgs now use `data-src`; only reduced motion (`.jr--static`) sets `src`. Measured: 3D tier 0 webp requests; `?tier=0` stills mode 5 (current + ahead); reduced motion 8; no-JS/prerender markup has none.
 
-## CSP (`public/_headers`, line 33)
-- `script-src`: added `'unsafe-eval' 'wasm-unsafe-eval'`
-- `worker-src 'self' blob:` (new directive)
-- `connect-src`: added `blob:` (GLTFLoader fetches embedded KTX2 images via blob: URLs)
-- `img-src`: added `blob:`
-- WHY `'unsafe-eval'`: three's `basis_transcoder.js` (Emscripten embind) calls `new Function` inside the KTX2 blob worker. With only `'wasm-unsafe-eval'`, every KTX2 kit failed (EvalError x4). All 24 kit GLBs use `KHR_texture_basisu`.
-- DECISION FOR OWNER before prod: `'unsafe-eval'` weakens the CSP (mkcyber may flag it). Clean alternative (engine round): after `await ktx2.init()`, set `ktx2.workerSourceURL` to a static same-origin worker file under `/3d/basis/`, and give that path its own CSP in `_headers` (`! Content-Security-Policy` then a worker-only policy with `'unsafe-eval'`), then drop `'unsafe-eval'` from the site policy.
+## Cleanup + S7
+- Deleted root `public/3d/{laptop,logo,phone}{,-mobile}.glb` + their manifest keys (no code refs). `build:3d` default kits now `a,b` (`--kit=shared` still rebuilds them). `b/system` is still in the manifest/public but unused (assets agent to prune).
+- S7: logo halo 17x8.5 at 0.5 to 20x10 at 0.72; far skyline drops two phones (4 to 2 far objects).
 
-## Gates (merged branch)
+## Gates (merged branch, final dist)
 | Gate | Result |
 |---|---|
 | `npx tsc --noEmit` | pass |
-| `npm run build` (SSR + prerender) | pass, 66 sitemap URLs |
-| `node scripts/check-seo.mjs` | OK (sitemap 66, xhtml:link 198, llms.txt no em dash) |
-| `scripts/layout-audit.mjs` (pages) | 0 layout issues; 61 overlap-deco (known decorative), 2 console + 2 request = Google AdSense report-only frame-ancestors / ORB (external, known) |
-| `scripts/perf/layout-audit.mjs` (home) | 12 viewports x EN/AR: 0 issues |
-| `grep -rI "—" dist` | empty |
-| Headed Edge smoke, real CSP injected | home EN+AR, RAL HR EN+AR, article, 404: 0 console errors, 0 CSP violations; home: 12 GLBs 200, basis wasm 200, 26 shots loaded, real screenshots on monitors |
+| `npm run build` | pass, 66 sitemap URLs |
+| `check-seo.mjs` | OK |
+| `layout-audit.mjs` (pages, 144 jobs) | 0 issues (61 overlap-deco, known) |
+| `perf/layout-audit.mjs` (home) | LA2_RESULT |
+| em dash grep over `dist` | empty |
+| Headed Edge smoke (real `_headers`) | home EN/AR, `?tier=0`, RAL HR EN/AR, article, 404, reduced motion: 0 console errors, 0 CSP |
 
-## Setup notes
-- Worktree `node_modules` is a junction to another worktree with the same lockfile (main checkout lacks `@types/three`, so `tsc` fails there). Main checkout needs `npm i` before building v2.
-- Perf/feel not run (by instruction). Next: quiet-machine perf pass, then UAT check of the CSP in a real browser (Cloudflare edge-injected scripts).
+## Next
+1. Perf/feel pass on a quiet machine. 2. UAT browser check of the CSP on the real edge (mkcyber should no longer see `'unsafe-eval'`).

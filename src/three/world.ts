@@ -1001,8 +1001,6 @@ export function buildWorld(ctx: WorldCtx): World {
     // far
     mon(7.5, -238, 16, 9.5, -0.05);
     lap(-19, -234, 12, 0.25);
-    phn(-6.5, -236, 11, 0.1);
-    phn(25, -232, 9, -0.2);
     const skyGeo = mergeGeometries(sky)!;
     sky.forEach((g) => g.dispose());
     const skyMat = (mirror: boolean) => shader({
@@ -1060,7 +1058,7 @@ export function buildWorld(ctx: WorldCtx): World {
     logoProc.add(word);
     logoProc.scale.setScalar(0.9);
     logoHolder.add(logoProc);
-    logoGlow = sprite(logoHolder, COL.vivid, 0, 0, -1.5, 17, 8.5, 0);
+    logoGlow = sprite(logoHolder, COL.vivid, 0, 0, -1.5, 20, 10, 0);
   }
 
   // ---- per-device layout state for S4/S6 ----
@@ -1194,7 +1192,7 @@ export function buildWorld(ctx: WorldCtx): World {
     logoHolder.position.y = 1.9 + Math.sin(time * 0.5) * 0.06;
     pools[7].x = logoHolder.position.x;
     logoHolder.scale.setScalar(lerp(0.66, 1, land7) * lerp(0.85, 1, lg));
-    logoGlow.material.opacity = lg * 0.5;
+    logoGlow.material.opacity = lg * 0.72;
     logoMats.forEach((mm) => { mm.opacity = lg * ((mm.userData.op as number) ?? 1); mm.color.setScalar(lerp(0.2, 1, lg)); });
     logoHolder.rotation.y = Math.sin(time * 0.3) * 0.08;
     for (const a of ambient) a(time);

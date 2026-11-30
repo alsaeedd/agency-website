@@ -92,6 +92,8 @@ export default function Journey({ onContactClick, onWork }: Props) {
     const profile = getDeviceProfile();
     if (profile.reducedMotion) {
       root.classList.add("jr--static");
+      // the stacked stills load only here (3D and stills modes never fetch these)
+      root.querySelectorAll<HTMLImageElement>(".jr-still[data-src]").forEach((im) => { im.src = im.dataset.src!; });
       return;
     }
     // T0/T1 (low phones, weak GPUs, no WebGL) get the stills mode: no three.js request at all.
@@ -307,7 +309,7 @@ export default function Journey({ onContactClick, onWork }: Props) {
 
         {LINE_KEYS.map((k, i) => (
           <div key={k} className={`jr-ov jr-line jr-line--${k}`} data-ov={k}>
-            <img className="jr-still" src={stillUrl(k)} alt="" loading="lazy" decoding="async" width={1280} height={720} />
+            <img className="jr-still" data-src={stillUrl(k)} alt="" loading="lazy" decoding="async" width={1280} height={720} />
             <div className="jr-copy">
               <p className="jr-tag"><span>{String(i + 1).padStart(2, "0")}</span>{L.lines[k].tag}</p>
               <p className="jr-text">{L.lines[k].line}</p>

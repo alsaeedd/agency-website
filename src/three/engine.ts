@@ -320,7 +320,26 @@ export async function createEngine(o: EngineOpts): Promise<Engine> {
       import("three/examples/jsm/loaders/KTX2Loader.js"),
       import("three/examples/jsm/libs/meshopt_decoder.module.js"),
     ]);
-    const ktx2 = new KTX2Loader().setTranscoderPath("/3d/basis/").detectSupport(renderer);
+    // The Basis transcoder (Emscripten) calls `new Function`. Stock init() runs it in a blob: worker, which
+    // inherits the page CSP and would need 'unsafe-eval' site-wide. This one starts the static same-origin
+    // worker built by scripts/build-ktx2-worker.mjs, which has its own worker-only CSP (public/_headers).
+    class StaticKTX2Loader extends KTX2Loader {
+      init() {
+        this.transcoderPending ??= fetch("/3d/basis/basis_transcoder.wasm")
+          .then((r) => { if (!r.ok) throw new Error(`basis wasm ${r.status}`); return r.arrayBuffer(); })
+          .then((bin) => {
+            this.transcoderBinary = bin;
+            this.workerPool.setWorkerCreator(() => {
+              const wk = new Worker("/3d/basis/ktx2-worker.js");
+              const b = bin.slice(0);
+              wk.postMessage({ type: "init", config: this.workerConfig, transcoderBinary: b }, [b]);
+              return wk;
+            });
+          });
+        return this.transcoderPending;
+      }
+    }
+    const ktx2 = new StaticKTX2Loader().detectSupport(renderer);
     const loader = new GLTFLoader().setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder);
     const variant = tier >= 3 && !coarse ? "desktop" : "mobile";
     // fetch + decode run ahead (workers); attach, upload and compile stay one kit at a time, in path order
