@@ -515,14 +515,14 @@
    "files": {
     "desktop": {
      "file": "3d/b/system.glb",
-     "bytes": 766452,
+     "bytes": 765708,
      "texture": 2048,
      "codec": "etc1s",
      "tris": 20876
     },
     "mobile": {
      "file": "3d/b/system-mobile.glb",
-     "bytes": 472076,
+     "bytes": 472332,
      "texture": 1024,
      "codec": "etc1s",
      "tris": 20876
@@ -735,12 +735,12 @@
  },
  "totals": {
   "desktop": {
-   "bytes": 1525612,
+   "bytes": 1524868,
    "budget": 2500000,
    "ok": true
   },
   "mobile": {
-   "bytes": 799008,
+   "bytes": 799264,
    "budget": 1000000,
    "ok": true
   }

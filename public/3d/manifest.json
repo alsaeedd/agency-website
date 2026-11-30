@@ -306,7 +306,7 @@
     "meta": "b/assets.json",
     "desktop": {
       "file": "b/system.glb",
-      "bytes": 766452,
+      "bytes": 765708,
       "tris": 20876,
       "texture": "2048px etc1s",
       "nodes": [
@@ -323,7 +323,7 @@
     },
     "mobile": {
       "file": "b/system-mobile.glb",
-      "bytes": 472076,
+      "bytes": 472332,
       "tris": 20876,
       "texture": "1024px etc1s",
       "nodes": [

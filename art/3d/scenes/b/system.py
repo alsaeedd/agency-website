@@ -26,7 +26,7 @@ def H(x, y):
 
 _rb = C.rounded_box
 C.rounded_box = lambda *a, **k: _rb(*a, **{"seg_c": 4, "seg_e": 1, **k})  # ponytail: minis are ~60px wide, low segments
-ground_m = premium("Ground", (0.007, 0.0045, 0.013), metallic=0.0, rough=0.6, grain=0.25, scale=2.5, edge_k=0, bump=0.1)
+ground_m = premium("Ground", (0.0035, 0.0022, 0.0065), metallic=0.0, rough=0.6, grain=0.25, scale=2.5, edge_k=0, bump=0.1)
 plinth_m = premium("Plinth", (0.045, 0.03, 0.075), 0.85, 0.3, scale=12, edge_k=9.0, radius=0.04)
 anod = premium("Anod", (0.07, 0.05, 0.10), 0.9, 0.28, scale=40, edge_k=7.0, radius=0.01)
 glass = premium("Glass7", (0.02, 0.012, 0.04), 0.1, 0.05, grain=0.02, coat=1.0, edge_k=12.0, radius=0.006, bump=0)
