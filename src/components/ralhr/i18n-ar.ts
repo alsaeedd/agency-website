@@ -5,6 +5,11 @@
 // The demo's employee data and the Payday T table are already bilingual.
 
 export const AR: Record<string, string> = {
+  // ---------- R3 (6-section page) ----------
+  'One month, three moments.': 'شهر واحد، ثلاث لحظات.',
+  'SIO, Bahraini staff': 'التأمينات، للموظفين البحرينيين',
+  'SIO, expat staff and you': 'التأمينات، للموظف الأجنبي ولك',
+  'Your SIO share for Bahraini staff, 2026': 'حصتك في التأمينات عن البحرينيين، 2026',
   // ---------- RalHrPage: section index + chrome ----------
   'Payday': 'يوم الرواتب',
   'A month': 'شهر كامل',

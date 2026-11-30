@@ -3,7 +3,7 @@ import { t } from './t'
 import { calm, money } from './charts'
 import { EMPLOYER_LADDER } from './data'
 
-// "A month at a Bahrain company": five chapters, each with a small live UI.
+// "One month, three moments": a starter, payday with the WPS file, and a leaver, each with a small live UI.
 
 function useOnView(cb: () => void) {
   const ref = useRef<HTMLDivElement>(null)
@@ -51,73 +51,6 @@ function Onboard() {
         <li className="ok">{bh ? t('SIO set: 8% from her salary, 18% from you') : t('SIO set: 1% from her salary, 3% from you')}</li>
         <li className="ok">{t("30 days annual leave, from her contract")}</li>
       </ul>
-    </div>
-  )
-}
-
-function Leave() {
-  const [st, setSt] = useState<'wait' | 'ok' | 'no'>('wait')
-  const left = st === 'ok' ? 18 : 21
-  return (
-    <div className="mu mu-phone">
-      <p className="mu-ph-top" aria-hidden="true"><span>09:12</span><i /></p>
-      <div className="mu-card">
-        <p className="mu-k">{t("Leave request")}</p>
-        <div className="mu-person"><span className="mu-av">NA</span><span><b>{t("Noor Al Sayed")}</b><small>{t("Site Supervisor, Sitra")}</small></span></div>
-        <p className="mu-what"><b>{t("Annual leave, 3 days")}</b><span>{t("Sunday 15 to Tuesday 17 November")}</span></p>
-        <div className="mu-bal"><span>{t("Balance after this")}</span><b className="tnum">{t('{0} of 30 days', left)}</b><em><i style={{ width: (left / 30) * 100 + '%' }} /></em></div>
-        {st === 'wait' ? (
-          <div className="mu-acts"><button type="button" className="mu-no" onClick={() => setSt('no')}>{t("Decline")}</button><button type="button" className="mu-yes" onClick={() => setSt('ok')}>{t("Approve")}</button></div>
-        ) : (
-          <div className={'mu-done ' + st} aria-live="polite">
-            <b>{st === 'ok' ? t('Approved') : t('Declined')}</b>
-            <span>{st === 'ok' ? t('Noor gets a notification. HR sees it next.') : t('Noor gets a notification with your reason.')}</span>
-            <button type="button" onClick={() => setSt('wait')}>{t("Undo")}</button>
-          </div>
-        )}
-      </div>
-    </div>
-  )
-}
-
-const QA = [
-  { q: t('When does my work permit expire?'), a: t('On 20 November, 12 days from now. HR already has a reminder, so you do not need to do anything yet.'), src: t('Your documents') },
-  { q: 'كم يوم إجازة باقي لي؟', a: 'باقي لك 18 يوم إجازة سنوية. آخر إجازة أخذتها كانت في أغسطس.', src: t('Leave balance') },
-  { q: 'abi shahadat ratib lil bank', a: 'تم. طلبت لك شهادة راتب بالإنجليزي للبنك، وبتوصلك في التطبيق خلال يوم عمل.', src: t('Letter requests') },
-]
-const isAr = (s: string) => /[؀-ۿ]/.test(s)
-type Msg = { me: boolean; t: string; src?: string }
-// Seeded with one full exchange so the card never sits empty before a visitor taps.
-const SEED: Msg[] = [
-  { me: false, t: 'هلا! اسألني عن إجازتك أو راتبك أو أي ورقة تحتاجها.' },
-  { me: true, t: QA[0].q },
-  { me: false, t: QA[0].a, src: QA[0].src },
-]
-
-function Ask() {
-  const [log, setLog] = useState<Msg[]>(SEED)
-  const [busy, setBusy] = useState(false)
-  const [asked, setAsked] = useState<number[]>([0])
-  const ask = (i: number) => {
-    if (busy) return
-    setAsked((a) => (a.includes(i) ? a : [...a, i]))
-    setLog((l) => [...l.slice(-2), { me: true, t: QA[i].q }])
-    setBusy(true)
-    window.setTimeout(() => { setLog((l) => [...l, { me: false, t: QA[i].a, src: QA[i].src }]); setBusy(false) }, calm() ? 0 : 900)
-  }
-  return (
-    <div className="mu mu-chat">
-      <div className="mu-bar"><b>{t("Ask RAL")}</b><span>{t("Demo answers")}</span></div>
-      <div className="mu-log" aria-live="polite">
-        {log.map((m, i) => (
-          <p key={i + m.t} className={'mu-msg' + (m.me ? ' me' : '')} dir={isAr(m.t) ? 'rtl' : 'ltr'} lang={isAr(m.t) ? 'ar' : 'en'}>
-            {m.t}{m.src && <small className="mu-src">{t('From')}: <span dir="ltr" lang="en">{m.src}</span></small>}
-          </p>
-        ))}
-        {busy && <p className="mu-msg typing" aria-label={t("Ask RAL is typing")}><i /><i /><i /></p>}
-      </div>
-      <p className="mu-try">{t("Try one, in any language:")}</p>
-      <div className="mu-chips">{QA.map((x, i) => <button key={x.q} type="button" dir="auto" className={asked.includes(i) ? 'done' : undefined} onClick={() => ask(i)} disabled={busy}>{x.q}</button>)}</div>
     </div>
   )
 }
@@ -175,25 +108,6 @@ function Eos() {
   )
 }
 
-const EVENTS: Record<number, string> = { 1: 'Starts', 9: 'Leave', 14: 'Ask RAL', 25: 'Payday', 31: 'Leaves' }
-// October 2026 at a glance: the five chapter days are lit and jump to their chapter.
-function Cal() {
-  return (
-    <ol className="hp-cal hp-in" aria-label={t("October 2026")}>
-      {Array.from({ length: 31 }, (_, i) => {
-        const d = i + 1, ev = EVENTS[d], wd = (d + 3) % 7
-        return (
-          <li key={d} className={wd >= 5 ? 'we' : undefined}>
-            {ev
-              ? <a href={'#oct-' + String(d).padStart(2, '0')} className={d === 25 ? 'pay' : undefined} aria-label={d + ' ' + t('October') + ': ' + t(ev)}>{d}<small>{t(ev)}</small></a>
-              : <span aria-hidden="true">{d}</span>}
-          </li>
-        )
-      })}
-    </ol>
-  )
-}
-
 function Ch({ n, day, title, children, ui }: { n: string; day: string; title: string; children: ReactNode; ui: ReactNode }) {
   return (
     <article className="hp-ch hp-rv" id={'oct-' + n}>
@@ -209,23 +123,23 @@ function Ch({ n, day, title, children, ui }: { n: string; day: string; title: st
 }
 
 export function Month() {
+  const now = EMPLOYER_LADDER.find((l) => l.y === '2026')
   return (
     <section id="month" className="hp-sec hp-month">
       <div className="hp-head hp-rv">
         <p className="hp-eyebrow hp-in">{t("A month with RAL HR")}</p>
-        <h2 className="hp-in">{t("October at a Bahrain company.")} <span className="serif">{t("Every chore, handled.")}</span></h2>
+        <h2 className="hp-in">{t("One month, three moments.")} <span className="serif">{t("Every chore, handled.")}</span></h2>
         <p className="hp-in">{t("Follow one month at our demo company: 98 people across Seef, Sitra and Juffair. Everything below is live. Type in it, tap it, slide it.")}</p>
       </div>
-      <div className="hp-rv"><Cal /></div>
+      <ul className="hp-rulechips hp-rv" aria-label={t("The rules, built in")}>
+        <li className="hp-in"><b className="tnum">8%</b><span>{t("SIO, Bahraini staff")}</span></li>
+        <li className="hp-in"><b className="tnum">1% + 3%</b><span>{t("SIO, expat staff and you")}</span></li>
+        <li className="hp-in"><b className="tnum">{now ? now.r : 18}%</b><span>{t("Your SIO share for Bahraini staff, 2026")}</span></li>
+        <li className="hp-in"><b className="tnum">10/10</b><span>{t("WPS columns checked")}</span></li>
+      </ul>
       <div className="hp-chs">
         <Ch n="01" day={t("Thursday 1 October")} title={t("Fatima starts today.")} ui={<Onboard />}>
           {t("Add a new starter with her CPR and IBAN. RAL HR checks both as you type, sets up her leave, SIO and WPS details, and her app invite is on her phone before lunch.")}
-        </Ch>
-        <Ch n="09" day={t("Friday 9 October")} title={t("Leave, approved from the car park.")} ui={<Leave />}>
-          {t("Noor asks for three days off in the app. Her manager taps approve on his phone, HR sees it next, and her balance updates on its own. No forms, no chasing.")}
-        </Ch>
-        <Ch n="14" day={t("Wednesday 14 October")} title={t("Questions, answered in Arabic.")} ui={<Ask />}>
-          {t("Staff ask the way they talk: Gulf Arabic, English, even Arabizi. Ask RAL answers from your policies and their own records, so HR stops answering the same question ten times a week.")}
         </Ch>
         <Ch n="25" day={t("Sunday 25 October")} title={t("Payday, and a WPS file your bank accepts.")} ui={<Wps />}>
           {t("Payroll runs with SIO worked out for every Bahraini and expat. Then RAL HR builds the LMRA salary file and checks all 10 columns on every row. You upload it to your bank as usual. We never touch the money.")}
@@ -233,30 +147,6 @@ export function Month() {
         <Ch n="31" day={t("Saturday 31 October")} title={t("Mahmoud leaves. His gratuity is ready.")} ui={<Eos />}>
           {t("End of service is worked out for you, split between the old rules and the monthly SIO payments that started in March 2024. Slide the years and watch it update.")}
         </Ch>
-      </div>
-    </section>
-  )
-}
-
-export function Rules() {
-  return (
-    <section id="rules" className="hp-sec hp-rv">
-      <div className="hp-head">
-        <p className="hp-eyebrow hp-in">{t("The rules, built in")}</p>
-        <h2 className="hp-in">{t("The numbers Bahrain payroll")} <span className="serif">{t("runs on.")}</span></h2>
-        <p className="hp-in">{t("Every one of these is in the product and checked on every run. When a rate changes, we update it. You do not have to.")}</p>
-      </div>
-      <div className="hp-rules">
-        <div className="hp-rule hp-in"><b className="hp-rule-n tnum">8<small>%</small></b><p>{t("Bahraini staff pay into SIO from their salary, every month.")}</p></div>
-        <div className="hp-rule hp-in"><b className="hp-rule-n tnum">1<small>%</small><em>+</em>3<small>%</small></b><p>{t("SIO for expat staff, from them and from you.")}</p></div>
-        <div className="hp-rule hp-rule-wide hp-in">
-          <div><b className="hp-rule-n tnum">18<small>%</small></b><p>{t("Your share for Bahraini staff in 2026, going up one point a year until 2028.")}</p></div>
-          <div className="hp-ladder">
-            {EMPLOYER_LADDER.map((l) => <span key={l.y} className={l.y === '2026' ? 'now' : ''}><b className="tnum">{l.r}%</b><i style={{ height: ((l.r - 14) / 6) * 100 + '%' }} /><small>{l.y}</small></span>)}
-          </div>
-        </div>
-        <div className="hp-rule hp-in"><b className="hp-rule-n tnum">10<small>/10</small></b><p>{t("WPS columns checked on every row, before your bank ever sees the file.")}</p></div>
-        <div className="hp-rule hp-in"><b className="hp-rule-n ar" lang="ar">عربي</b><p>{t("Arabic and English on every screen, payslip and report, with right to left done properly.")}</p></div>
       </div>
     </section>
   )
