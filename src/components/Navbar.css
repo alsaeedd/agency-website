@@ -149,3 +149,9 @@ html[dir="rtl"] .navbar-progress { transform-origin: right center; }
 @media (max-width: 360px) {
   .navbar-actions .lang-toggle { display: none; }
 }
+
+/* layout audit: tap targets >= 40px */
+.navbar-logo { min-height: 40px; min-width: 40px; }
+.navbar-nav a { display: inline-flex; align-items: center; min-height: 40px; }
+.navbar-contact-btn { min-height: 40px; }
+.navbar .lang-toggle { min-height: 40px; }

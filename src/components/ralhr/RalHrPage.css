@@ -556,3 +556,10 @@ html[dir="rtl"] .hp-fine.open .hp-fine-chev { transform: rotate(-135deg) transla
   .hp-rulechips li { padding: 14px 16px; }
 }
 html[lang="ar"] .hp-rulechips b { letter-spacing: 0; direction: ltr; unicode-bidi: isolate; justify-self: start; }
+
+/* layout audit: keep descenders inside the word masks; tap targets >= 40px */
+.hp-w { padding-bottom: .2em; margin-bottom: -.2em; }
+.mu-seg button, .hp-presets button, .hp-wa-topics button, .hp-plan-pick { min-height: 40px; }
+.hp-close-sum a { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; min-height: 40px; }
+.hp-bookrow small a { display: inline-flex; align-items: center; min-height: 40px; }
+.hp-index a { display: flex; align-items: center; min-height: 40px; }

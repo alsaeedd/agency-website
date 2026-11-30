@@ -290,3 +290,8 @@ html[dir="rtl"] .card-art img { object-position: 100% 0; }
 @media (min-width: 900px) { .hub .cards li:first-child { grid-column: span 2; } .hub .cards li:first-child .card-art { aspect-ratio: 21 / 9; } }
 .rel-grid a { overflow: hidden; padding-top: 0; }
 .rel-grid a > .card-art { margin: 0 -1.35rem .55rem; }
+
+/* layout audit: tap targets >= 40px without changing the visual rhythm */
+.crumbs a { display: inline-flex; align-items: center; min-height: 40px; min-width: 40px; margin-block: -9px; }
+.toc a { display: flex; align-items: center; min-height: 40px; }
+.prose li > a:only-child { display: inline-block; padding-block: 10px; margin-block: -10px; }

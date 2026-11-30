@@ -56,3 +56,7 @@ html[dir="rtl"] .fx-col > a:hover, html[dir="rtl"] .fx-col > button:hover { tran
 .fx-legal-links { display: flex; flex-wrap: wrap; gap: 0 1.25rem; }
 .fx-bar a { display: inline-flex; align-items: center; min-height: 40px; color: rgba(209, 196, 233, .8); text-decoration: none; }
 .fx-bar a:hover { color: #f8f8f8; }
+
+/* layout audit: short labels still get a 40px target */
+.fx-col > a, .fx-col > button, .fx-legal-links a { min-width: 40px; }
+.fx-legal-links a { display: inline-flex; align-items: center; min-height: 40px; }
