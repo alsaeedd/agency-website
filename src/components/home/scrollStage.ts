@@ -42,7 +42,7 @@ export function warmImages(sec: Element, margin = "250% 0px") {
   let dead = false;
   // one image per idle slot: starting them all in one callback cost 29 ms on the 4x mid phone
   const idle = (cb: () => void) =>
-    "requestIdleCallback" in window ? window.requestIdleCallback(cb, { timeout: 250 }) : window.setTimeout(cb, 16);
+    typeof window.requestIdleCallback === "function" ? window.requestIdleCallback(cb, { timeout: 250 }) : setTimeout(cb, 16);
   const io = new IntersectionObserver((es) => {
     if (!es.some((e) => e.isIntersecting)) return;
     io.disconnect();
