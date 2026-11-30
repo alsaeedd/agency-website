@@ -62,3 +62,11 @@ coverage/
 .agents/
 dist-ssr/
 .dev.vars
+
+# 3D pipeline: no binary Blender files, build intermediates stay local
+*.blend
+*.blend[0-9]
+art/3d/out/
+
+# Raw screenshot originals (web versions live in public/shots/)
+art/shots/raw/

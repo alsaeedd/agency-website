@@ -1,0 +1,68 @@
+{
+  "logo": {
+    "desktop": {
+      "file": "logo.glb",
+      "bytes": 795708,
+      "tris": 17636,
+      "texture": "1024px uastc",
+      "nodes": [
+        "RAL_Logo"
+      ]
+    },
+    "mobile": {
+      "file": "logo-mobile.glb",
+      "bytes": 174488,
+      "tris": 17636,
+      "texture": "512px etc1s",
+      "nodes": [
+        "RAL_Logo"
+      ]
+    }
+  },
+  "laptop": {
+    "desktop": {
+      "file": "laptop.glb",
+      "bytes": 391836,
+      "tris": 9468,
+      "texture": "2048px etc1s",
+      "nodes": [
+        "Laptop_Screen",
+        "",
+        ""
+      ]
+    },
+    "mobile": {
+      "file": "laptop-mobile.glb",
+      "bytes": 184440,
+      "tris": 9468,
+      "texture": "1024px etc1s",
+      "nodes": [
+        "Laptop_Screen",
+        "",
+        ""
+      ]
+    }
+  },
+  "phone": {
+    "desktop": {
+      "file": "phone.glb",
+      "bytes": 81296,
+      "tris": 2260,
+      "texture": "1024px etc1s",
+      "nodes": [
+        "Phone_Screen",
+        ""
+      ]
+    },
+    "mobile": {
+      "file": "phone-mobile.glb",
+      "bytes": 41904,
+      "tris": 2260,
+      "texture": "512px etc1s",
+      "nodes": [
+        "Phone_Screen",
+        ""
+      ]
+    }
+  }
+}
