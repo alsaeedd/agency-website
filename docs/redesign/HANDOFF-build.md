@@ -1,23 +1,30 @@
-# Handoff: build track (R4 checkpoint, part 1 of 2)
+# Handoff: build track (R5 checkpoint, part 1 of 2)
 
-## Done in R4 (branch redesign-2027)
-- Merged `origin/redesign-ralhr` (no conflicts). `src/App.css` was only the RAL HR bg blobs: moved to `src/ralhr/bg-blobs.css` (imported by `src/ralhr/main.tsx`), App.css gone. Build green.
-- Work cards: real live-site screenshots (all 3 sites up, captured 1440x900 by scratchpad `pw/shots.mjs`), in `public/assets/work/{palmnplate,knightsgate,letterlock}{,-800}.{avif,webp}` (11 to 51 KB each). `WorkItem.shot` in `copy.ts`; `<picture>` with AVIF + WebP srcset, width/height 1440x900, lazy; logo frame stays as fallback when `shot` is missing. GSAP entrance: img scales 1.08 to 1.
-- Footer rebuilt (`Footer.tsx` / `Footer.css`, `ft-*` classes, new tokens): brand (40px logo `public/assets/opt/logo-main-160.webp`, 5 KB, was a 78 KB 1000px PNG), Studio links (+ RAL HR, Start a project button), Guides group (same 6 links as `GUIDE_LINKS` in `content/geo-extras.mjs`), Get in touch (email, WhatsApp, 4 socials), bar with copyright + Privacy/Terms, legal name line. EN + AR. Dead `.footer-*` rules removed from `src/i18n/rtl.css`.
+## Done in R5 (branch redesign-2027)
+- Full 13-run perf matrix (scratchpad `pw/perf.mjs`) run twice. First run missed: RAL HR mobile CLS 0.164 + 1 long task (84 ms), WPS guide desktop CLS 0.148.
+- Fix 1, RAL HR CLS: the Payday demo button swaps "Run payday again" / "Take the controls"; the width change re-wrapped `.pd-tools` (112 px vs 52 px tall on 390 px), so the client render shifted the whole demo vs the prerender and shifted it again on every swap. Both labels now sit stacked in one grid cell (`.pd-ctl-l`, inactive one `visibility:hidden`, `aria-hidden`), so the button keeps one width. `Payday.tsx` / `Payday.css`.
+- Fix 2, content pages CLS: Inter swap reflowed the article H1 (3 lines to 2, `68ch` column width also changed). `scripts/prerender.mjs` now preloads Inter 400/600 on EN pages and adds a metric-matched `"Inter Fallback"` (local Arial, size-adjust 107.06%) used in `content/pages.css` body font stack.
+- `color-scheme: dark` on `html` (web-design-guidelines).
+- dist grep: em dash only in a `public/404.html` comment, fixed. No HR/accounting vendor names in dist.
 
-## Numbers (not measured yet)
+## Numbers (final full matrix, preview build)
 | Run | p95 ms | long tasks | LCP ms | CLS | errors | overflow |
 |---|---|---|---|---|---|---|
-| all 13 matrix runs | - | - | - | - | - | - |
-Targets: desktop p95 < 20, mobile 6x p95 < 34, 0 long tasks in scroll, CLS < 0.05, 0 errors, 0 overflow.
+| home EN/AR desk 4x | 7.1 | 0 | 1468 / 1372 | 0 | 0 | 0 |
+| home EN mob 4x / 6x | 7.0 / 7.1 | 0 | 848 / 840 | 0 | 0 | 0 |
+| home AR mob 4x / 6x | 7.1 / 7.1 | 0 | 1272 / 2260 | 0 | 0 | 0 |
+| home tier 0 / tier 1 mob 6x | 7.0 / 7.1 | 0 | 1260 / 1552 | 0 | 0 | 0 |
+| home tier 1 desk 4x | 7.0 | 0 | 852 | 0 | 0 | 0 |
+| RAL HR desk 4x / mob 6x | 13.9 / 14.0 | 0 | 1352 / 1132 | 0.005 / 0.001 (was 0.164) | 0 | 0 |
+| WPS guide desk 4x / mob 6x | 7.1 / 7.0 | 0 | 240 / 352 | 0.003 (was 0.148) / 0 | 0 | 0 |
+Targets: desktop p95 < 20, mobile 6x p95 < 34, 0 long tasks, CLS < 0.05, LCP < 2.5 s, 0 errors, 0 overflow. ALL PASS.
+Lighthouse mobile (home, simulated slow 4G): Perf 91, A11y 100, Best Practices 77, SEO 100; LCP 3.0 s, TBT 204 ms, CLS 0.001. BP 77 = AdSense third-party cookies (doubleclick test_cookie) + cookie inspector issue (ads, mkcyber monitor): business choice, not a code bug. Lighthouse LCP 3.0 s misses 2.5 s: profile the LCP element + font/JS chain next.
 
 ## Next (part 2)
 1. `npx vite preview --port 4173 --strictPort` in background (kill stale 4173 first).
-2. Perf script is FIXED: scratchpad `pw/perf.mjs` (hard cap 1500 frames, 40 s timeout per run, 13-run matrix incl. home EN/AR desk 4x + mob 4x/6x, `?tier=0`, `?tier=1`, RAL HR, `/bahrain-hr-compliance/wps/`; records p50/p95, long tasks, LCP, CLS, errors, overflow). Run `node perf.mjs > perf.out 2>&1` in background, read only lines after `SUMMARY`. Optional arg = name filter.
-3. Fix misses, re-measure, fill the table above (before / after).
-4. Lighthouse mobile once on home: `npx lighthouse http://localhost:4173/ --quiet --output=json --output-path=<scratch>/lh.json --chrome-flags=--headless`, extract category scores only.
-5. Max 6 small screenshots: hero, mid-sequence, work (check screenshot cards crop well at 390 and 1440), footer (EN + AR, 3 breakpoints: 4/2/1 columns), mobile hero, AR hero. Fix anything ugly.
-6. Commit + push `redesign-2027`.
+2. Visual + UX review, max 8 small screenshots: desktop hero, mid Prompt to Product sequence, work, RAL HR teaser, footer; mobile hero, mobile sequence, AR hero. Check readability, hierarchy, text over visuals, RTL mirroring, broken images; tier 0/1 must look complete (`?tier=0`, `?tier=1`).
+3. web-design-guidelines already skimmed via greps (no `transition: all`, outlines OK, imgs mostly sized). Left: `Sections.tsx` `.wk-logo` and client-logo `<img>` lack width/height (CLS is 0, low priority).
+4. Commit + push `redesign-2027`.
 
 ## Older open items
 - Reduced motion check for the new sections; RAL HR demo caption spacing on small phones; native AR review of new strings (footer: "الاستوديو", "ابدأ مشروعك").

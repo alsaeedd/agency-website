@@ -66,6 +66,7 @@
 
 html {
   font-size: 16px;
+  color-scheme: dark;
   scroll-behavior: smooth;
   /* Clip (NOT hidden) horizontal overflow at the root. This is the guard
      against mobile "shrink-to-fit" page-zoom: if ANY descendant ever exceeds

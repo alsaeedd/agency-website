@@ -8,6 +8,9 @@
 .pd-seg button[aria-pressed="true"] { background: #f8f8f8; color: #160e27; }
 .pd-seg button[lang="ar"] { font-family: "Segoe UI", Tahoma, "Noto Sans Arabic", sans-serif; font-size: 14px; }
 .pd-ctl { border: 1px solid var(--line2); background: rgba(167, 139, 250, .12); padding: 12px 18px; border-radius: 999px; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 8px; transition: background .3s; }
+.pd-ctl { display: inline-grid; }
+.pd-ctl-l { grid-area: 1 / 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.pd-ctl:not(.run) .pd-ctl-take, .pd-ctl.run .pd-ctl-again { visibility: hidden; }
 .pd-ctl:hover { background: rgba(167, 139, 250, .22); }
 .pd-ctl.run i { width: 8px; height: 8px; border-radius: 50%; background: var(--v); box-shadow: 0 0 0 0 var(--glow); animation: pd-pulse 1.4s infinite; }
 @keyframes pd-pulse { 70% { box-shadow: 0 0 0 8px rgba(180, 80, 255, 0); } }

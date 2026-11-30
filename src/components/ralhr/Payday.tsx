@@ -138,7 +138,9 @@ export default function Payday({ compact = false, waitForView = false, lite = fa
           <button type="button" lang="ar" aria-pressed={lang === 'ar'} onClick={() => setLang('ar')}>عربي</button>
         </div>
         <button type="button" className={'pd-ctl' + (live ? '' : ' run')} onClick={live ? play : take}>
-          {live ? <><span aria-hidden="true">↻</span> {tr('Run payday again')}</> : <><i aria-hidden="true" /> {tr('Take the controls')}</>}
+          {/* Both labels stay in the box (stacked) so the button never changes width and the toolbar never re-wraps (CLS) */}
+          <span className="pd-ctl-l pd-ctl-again" aria-hidden={!live}><span aria-hidden="true">↻</span> {tr('Run payday again')}</span>
+          <span className="pd-ctl-l pd-ctl-take" aria-hidden={live}><i aria-hidden="true" /> {tr('Take the controls')}</span>
         </button>
       </div>
 

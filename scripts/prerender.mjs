@@ -119,6 +119,11 @@ const fontCss = [
   ['Newsreader', 500, 'italic', /^newsreader-latin-500-italic-.*\.woff2$/],
 ]
   .map(([fam, w, st, rx]) => `@font-face{font-family:${fam};font-style:${st};font-weight:${w};font-display:swap;src:url(${font(rx)}) format("woff2")}`)
+  .join('\n') +
+  // Metric-matched Arial stand-in so the Inter swap does not reflow headings (CLS)
+  '\n@font-face{font-family:"Inter Fallback";src:local("Arial");size-adjust:107.06%;ascent-override:90.49%;descent-override:22.56%;line-gap-override:0%}'
+const interPreload = [/^inter-latin-400-normal-.*\.woff2$/, /^inter-latin-600-normal-.*\.woff2$/]
+  .map((rx) => `<link rel="preload" href="${font(rx)}" as="font" type="font/woff2" crossorigin />`)
   .join('\n')
 fs.writeFileSync(path.join(dist, 'pages.css'), fontCss + '\n' + fs.readFileSync(path.join(root, 'content', 'pages.css'), 'utf8'))
 
@@ -324,7 +329,7 @@ function template(p, lang = 'en') {
 <meta name="twitter:image" content="${og}" />
 <meta name="twitter:title" content="${esc(p.title)}" />
 <meta name="twitter:description" content="${esc(p.description)}" />
-<link rel="stylesheet" href="/pages.css" />${ar ? '\n<link rel="preload" href="/fonts/plex-arabic-600.woff2" as="font" type="font/woff2" crossorigin />' : ''}
+${ar ? '' : interPreload + '\n'}<link rel="stylesheet" href="/pages.css" />${ar ? '\n<link rel="preload" href="/fonts/plex-arabic-600.woff2" as="font" type="font/woff2" crossorigin />' : ''}
 ${lds.map((l) => `<script type="application/ld+json">${JSON.stringify(l).replace(/</g, '\\u003c')}</script>`).join('\n')}
 </head>
 <body>${read ? '\n<div class="read-progress" aria-hidden="true"></div>' : ''}
