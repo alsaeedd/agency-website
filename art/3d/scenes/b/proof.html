@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Scenes 4-7 proof</title>
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: radial-gradient(120% 90% at 60% 55%, #2b1b3d 0%, #160e27 38%, #0c0715 72%); color: #f8f8f8; font-family: Inter, system-ui, sans-serif; }
+    canvas { position: fixed; inset: 0; }
+    .copy { position: fixed; top: 50%; transform: translateY(-50%); max-width: 30%; pointer-events: none; }
+    .copy.left { left: 5%; } .copy.right { right: 5%; text-align: left; }
+    .copy h2 { margin: 0 0 .5em; font-size: clamp(28px, 4vw, 56px); letter-spacing: -0.03em; font-weight: 600; line-height: 1.02; }
+    .copy p { margin: 0; color: #d1c4e9; font-size: clamp(14px, 1.2vw, 18px); line-height: 1.45; }
+    #hud { position: fixed; left: 8px; bottom: 6px; font: 11px/1.3 ui-monospace, monospace; color: #d1c4e980; }
+    @media (max-width: 600px) { .copy { top: auto; bottom: 7%; transform: none; max-width: 86%; left: 7% !important; right: auto; } }
+  </style>
+</head>
+<body>
+  <div id="copy" class="copy"></div>
+  <div id="hud"></div>
+  <script type="module" src="./proof.mjs"></script>
+</body>
+</html>
