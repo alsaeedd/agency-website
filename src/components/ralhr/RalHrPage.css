@@ -55,7 +55,6 @@
 .hp-proof li + li { border-inline-start: 1px solid var(--line); }
 .hp-proof b { font-size: 18px; font-weight: 600; color: var(--color-text); letter-spacing: -.01em; }
 
-/* Payday app styles live in Payday.css (shared with the home page). */
 
 /* ---------- Month chapters ---------- */
 .hp-chs { display: grid; gap: clamp(72px, 10vw, 140px); }

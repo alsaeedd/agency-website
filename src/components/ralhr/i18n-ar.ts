@@ -1,5 +1,5 @@
 // Arabic dictionary for the RAL HR product pages (RalHrPage, Inquire, Month,
-// SiteChrome, data.ts page copy, Payday controls, RalHrHome).
+// SiteChrome, data.ts page copy, RalHrHome).
 // Keys are the exact English user-facing strings. Template parts are written
 // as {0}, {1}, ... placeholders in the order they appear in the English.
 // The demo's employee data and the Payday T table are already bilingual.
@@ -323,7 +323,6 @@ export const AR: Record<string, string> = {
     'أضف موظفة جديدة برقمها الشخصي ورقم IBAN. يتحقق RAL HR من الاثنين أثناء الكتابة، ويجهّز إجازاتها وبيانات التأمينات وWPS، وتصل دعوة التطبيق إلى هاتفها قبل الغداء.',
   'New starter': 'موظف جديد',
   'Step 2 of 3': 'الخطوة 2 من 3',
-  'Fatima Janahi': 'فاطمة جناحي',
   'HR Officer · starts Thursday 1 October': 'موظفة موارد بشرية · تبدأ الخميس 1 أكتوبر',
   'CPR number': 'الرقم الشخصي (CPR)',
   'CPR looks right': 'الرقم الشخصي يبدو صحيحًا',
