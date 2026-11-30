@@ -1,36 +1,41 @@
-# PERF-FINAL: quiet-machine feel pass (checkpoint 6, 2026-12-01)
+# PERF-FINAL: quiet-machine feel pass (checkpoint 7, 2026-12-01)
 
-Prod build, static server with real `_headers` and `/x` to `/x/` 308 (:4507), headed Edge, RTX 5060, 145 Hz. oldlap = 1366x768, DPR 1, 4x CPU. Cells: drop% / d60% / worst frame after 1 s (ms). Fresh = new profile. Returning = persistent profile primed by one en.wikipedia.org visit, browser closed, HTTP cache deleted, relaunched. Cmd: `node scripts/perf/feel.mjs <urls> --profiles desktop,oldlap --patterns wheel --warm --modes fresh,returning`.
+Prod build, static server with real `_headers` + `/x` to `/x/` 308, headed Edge, RTX 5060, 145 Hz. Cells: drop% / d60% / worst frame after 1 s (ms).
+Cold jank = Edge Skia Graphite on Dawn D3D11 compiling about 35 GPU pipelines (FXC, 650-700 ms) inside the first scroll (r6). Returning browser that saw our page: 0%.
 
-| Page x profile | fresh cold | returning cold | warm | tier |
-|---|---|---|---|---|
-| home desk | 2.2 / 1.5 / 90 | 2.5 / 1.9 / 139 | 0 / 0 / 8 | 3>3 |
-| home oldlap | 4.2 / 2.5 / 132 | 6.1 / 2.8 / 174 | 0.5 / 0 / 14 (R: 4.8 / 0.4 / 77) | 2>2 cpu |
-| /ral-hr/ oldlap | 4.4 / 1.8 / 132 | 5.0 / 1.7 / 132 | 0.1 / 0 / 14 | 2>2 cpu |
-| /ral-hr/ oldlap forced T2 vs T1 | 5.6/2.1/132 vs 2.0/1.2/146 | - | 0/0/7 vs 0/0/7 | forced |
-CLS 0-0.008, settle 318-319 ms. Not run this round: home AR, article, /ral-hr/ desktop, mid, low, wheel feel by eye.
+## r6 table (unchanged code paths this round)
+| Page x profile | fresh cold | returning cold | warm |
+|---|---|---|---|
+| home desk | 2.2 / 1.5 / 90 | 2.5 / 1.9 / 139 | 0 / 0 / 8 |
+| home oldlap | 4.2 / 2.5 / 132 | 6.1 / 2.8 / 174 | 0.5 / 0 / 14 |
+| /ral-hr/ oldlap | 4.4 / 1.8 / 132 | 5.0 / 1.7 / 132 | 0.1 / 0 / 14 |
+Not run since r3: mid, low, home AR, article.
 
-## Hypothesis: confirmed (GPU pipeline compile, not one CSS property)
-- Edge here rasters with Skia Graphite on Dawn D3D11. Desktop home cold pass trace: about 620-685 ms of FXC compile (`CreatePipelineAsyncEvent::InitializeImpl` x34-36, `CompileShaderFXC` x35-37), all inside the scroll. Every long frame (63-104 ms at journey y56/y980/y8142, work y13371, services y17335) overlaps 190-310 ms of compile.
-- Self-primed returning (profile primed by scrolling our own home, then HTTP cache deleted): cold 0 / 0 / 14. With the GPU disk cache warm the first scroll is smooth; HTTP, decode and first raster are not the problem.
-- Wikipedia-primed returning is no better than fresh: normal browsing does not warm our pipelines (blur, gradients, masks, big type).
-
-## Shader warm-up: tried twice, reverted (no effect)
-1. Style strip: deduped computed paint styles (gradients, filters, shadows, masks, blend, rounded clips) as 3 px boxes in a 4x4 fixed strip at opacity 0.01. In-scroll compile 624 ms, long frames unchanged.
-2. Section clones: each top-level section cloned into a will-change layer in the same 4x4 box for 12 frames (8 clones over 584 ms, corner pixel delta 3/255, 0 console errors). In-scroll compile 618 ms, long frames unchanged. Raster is culled to the 4x4 clip, so the clone pipelines never compile.
-Not shipped. `feel.mjs --nosw` (pre-sets the `ral:sw1:<path>` key) stays for the next attempt.
+## r7 compile bisect (fresh cold, home desktop, in-scroll pipeline compile ms / pipelines)
+Cmd: `feel.mjs http://localhost:4508/ --profiles desktop --patterns wheel --trace [--nofx X | --no3d]`. Noise floor: base 685 / 35, 698 / 36.
+| variant | ms | pipelines | drop / worst |
+|---|---|---|---|
+| shadow | 659 | 31 | 2.3 / 90 |
+| mask (none on site) | 666 | 36 | 2.4 / 90 |
+| willchange | 684 | 42 | 2.6 / 104 |
+| filter | 686 | 36 | 2.4 / 90 |
+| no3d (Journey stills) | 687 | 35 | 2.6 / 104 |
+| all (every type at once) | 696 | 29 | 2.8 / 132 |
+| gradient | 700 | 36 | 2.6 / 97 |
+| backdrop (none on site) | 704 | 37 | 2.5 / 104 |
+| blend (none on site) | 711 | 36 | 2.6 / 97 |
+Verdict: no CSS effect type is a real contributor (best: shadow, -4 pipelines, -27 ms, inside noise; `all` 0 ms). Baking glows/gradients into images would not help.
+Pipeline labels (trace `DeviceBase::APICreateShaderModule` args.label) show what compiles: images (HWYUVImageNoSwizzle = lossy WebP/JPEG as YUV, HardwareImage, ImageShaderClamp, alpha-only images tinted) under 3 render steps (CoverBounds NonAAFill, PerEdgeAAQuad, AnalyticRRect) x clip (AnalyticClip = rounded overflow clip) x blend (Src, SrcOver); LCD and mask bitmap text; solid rects; 2 box-shadow blurs; RadialGradient4 / LinearGradient4; tessellated strokes (SVG).
 
 ## Changes this round
-- `deviceProfile.ts`: one tier step per page load. The startup CPU check now counts as the step and stops the sampler. /ral-hr/ oldlap was 2>1 (cpu, then stall); now 2>2, warm 0.1% (r5: 22.7% at T1).
-- /ral-hr/ lower tier: forced T1 warm equals T2 (0/0/7), so T1 is not slower. The r5 regression came from the second step restyling mid-session.
-- `feel.mjs`: `--modes fresh,returning`, `--prime <url>`, `--trace-load`, `--cap-min`, `--nosw`; traces count shader/pipeline compiles (n, ms, pre-scroll vs in-scroll, top events) with `disabled-by-default-skia.shaders`, `gpu.dawn`, `gpu.angle`; one `S` summary line per run. Returning runs cannot trace (Playwright 1.49 persistent context has no Browser). `--trace-load` with skia.gpu overflowed the 512 MB string cap, so skia.gpu is out.
+- `feel.mjs`: `--nofx all`, `--no3d` (webgl2 getContext returns null, tier unchanged), both documented in the header.
+- `src/lib/shaderWarmup.ts` (NOT wired, NOT measured): real-size warm-up v3. After load, in idle slots, each top-level section is cloned at real size into a fixed, inert, aria-hidden, `contain:strict` box at opacity .01 (forced opacity 1 inside), slid one screen per 3 frames (max 8 per section), stops at first input, T2+, once per browser+path (`ral:sw1:<path>`, `?nosw` or `feel.mjs --nosw` skips).
 
 ## Gates
-tsc 0 and build 0 (with the warm-up in; tsc rerun after revert: exit 0). check-seo OK. Em dash in dist: 0 files. Console/CSP on /, /ar/, /ral-hr/, /insights/ai-assistant-for-hr/ (headed Edge, real `_headers`): 0 errors, 0 violations. Layout audits: `layout-audit.mjs` exit 0 but counts crash 12 / request 12 (6 pages, 144 jobs); `perf/layout-audit.mjs` threw an Error (exit 1). Not triaged yet: first item next round.
+tsc 0. No shipped src change, so build/seo/em dash unchanged from r6.
 
-## Targets (returning cold)
-desk drop < 2%: no (2.5). Worst < 50 ms after 1 s: no (desk 139, oldlap 132-174, all pipeline compiles). oldlap d60 < 5%: yes (2.8, 1.7). One tier step per load: yes. Lower tier never slower: yes. Settle < 350, CLS < 0.1: yes. mid/low: not run.
-
-## Next (fresh agent, ~1.5 hr)
-1. Warm-up v3 that really rasters: no clip culling. Try the clone full size behind the opaque page (z-index -1; check cc still rasters occluded tiles) or one off-screen-to-on-screen frame inside a `contain:strict` box. Keep only if `--trace --nosw` A/B drops in-scroll compile from about 620 ms and long frames go away.
-2. Full table: mid, low, home AR, article, /ral-hr/ desktop with `--modes fresh,returning --warm --cap-min 45`; wheel feel by eye.
+## Next (fresh agent, ~1 hr, start here)
+1. Wire it: `import { shaderWarmup } from './lib/shaderWarmup'` + `shaderWarmup()` at the end of `src/main.tsx` and `src/ralhr/main.tsx`; build; serve dist on :4508 (scratch server: real `_headers`, 308 slash).
+2. A/B 3 runs each: `feel.mjs <home> --profiles desktop --patterns wheel --trace` vs same with `--nosw`. Keep only if in-scroll compile drops well below 650 ms and worst frame < 50 ms. Check the 1% overlay is invisible (screenshot diff at 1440 and 390 during warm-up) and CLS stays 0.
+3. Full table: `--profiles desktop,oldlap --warm --modes fresh,returning` and `--profiles mid,low --warm` on /, /ar/, /ral-hr/, /insights/ai-assistant-for-hr/; wheel feel by eye.
+4. Gates: tsc, build, check-seo, no em dash in dist.

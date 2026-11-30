@@ -25,6 +25,8 @@
  *                               profile primed by one neutral-site visit (--prime <url>, default en.wikipedia.org), browser
  *                               closed, HTTP cache deleted, relaunched: a real Edge user's first visit (r6). Label suffix R.
  *   --trace-load                with --trace: trace from navigation start through the cold pass (shader compiles at load)
+ *   --nofx <list|all>           A/B: strip filter,backdrop,shadow,mask,blend,gradient,willchange page-wide (r5/r7 compile bisect)
+ *   --no3d                      A/B: getContext("webgl2") returns null, so the Journey serves its stills (tier unchanged)
  *   --nosw                      A/B: pre-set the shader warm-up's done key so src/lib/shaderWarmup.ts skips (harness only)
  *   --cap-min 20                global time cap in minutes
  *   --max-s 20                  cap seconds per pattern (every pattern also stops at the page bottom)
@@ -72,7 +74,7 @@ const opt = { profiles: "desktop,mid,low", monitors: "0", window: "1920x1080", p
 const urls = [];
 for (let i = 0; i < argv.length; i++) {
   const a = argv[i];
-  if (a === "--trace" || a === "--warm" || a === "--trace-load" || a === "--nosw") opt[a.slice(2)] = true;
+  if (a === "--trace" || a === "--warm" || a === "--trace-load" || a === "--nosw" || a === "--no3d") opt[a.slice(2)] = true;
   else if (a.startsWith("--")) { const [k, v] = a.slice(2).split("="); opt[k] = v ?? argv[++i]; }
   else urls.push(normUrl(a));
 }
@@ -318,6 +320,7 @@ async function measure(browser, url, prof, label, doTrace, pctx) {
   await ctx.addInitScript(probe, P.dev || null);
   if (opt.nosw) await ctx.addInitScript(() => { try { localStorage.setItem("ral:sw1:" + location.pathname, "1"); } catch { /* opaque origin */ } });
   if (opt.nofx) await ctx.addInitScript((css) => document.addEventListener("DOMContentLoaded", () => { const s = document.createElement("style"); s.id = "feel-nofx"; s.textContent = css; document.head.appendChild(s); }), nofxCss(opt.nofx));
+  if (opt.no3d) await ctx.addInitScript(() => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { return t === "webgl2" ? null : g.call(this, t, ...a); }; });
   const page = (pctx && ctx.pages()[0]) || await ctx.newPage();
   page.setDefaultTimeout(20000);
   let errors = 0;
@@ -459,5 +462,6 @@ function normUrl(u) { try { const x = new URL(u); if (!/\.[a-z0-9]+$/i.test(x.pa
 /** --nofx filter,backdrop,shadow,mask,blend,willchange,gradient: strip those CSS props page-wide (cold raster bisect, r5) */
 function nofxCss(list) {
   const M = { filter: "filter:none", backdrop: "backdrop-filter:none;-webkit-backdrop-filter:none", shadow: "box-shadow:none;text-shadow:none", mask: "mask-image:none;-webkit-mask-image:none", blend: "mix-blend-mode:normal", willchange: "will-change:auto", gradient: "background-image:none" };
+  if (list === "all") list = Object.keys(M).join(",");
   return "*,*::before,*::after{" + String(list).split(",").map((k) => M[k] || "").join(";").split(";").filter(Boolean).map((d) => d + "!important").join(";") + "}";
 }
