@@ -1,0 +1,30 @@
+# RAL v2 revamp: master plan
+
+Started 2026-11-30 ~20:50. The owner rejected v1 (on UAT): laggy, not smooth, not igloo, no real 3D, fake demo data, worse clients section, bad copy ("usually the same day").
+
+## Owner asks for v2
+- A true igloo.inc-class experience: real 3D made in Blender, a continuous camera journey on scroll, graphical, flexing our skills.
+- Buttery smooth on EVERY device. Test like a human in real Edge on the real GPU, not just synthetic metrics.
+- Real content only: real project screenshots, the real RAL HR UI, no invented data. Brand voice from `repos/ral-workspace`.
+- Keep and improve the home RAL HR section from prod (the image one). Fix the Clients section. Lots more scroll storytelling like "How we work".
+- Use multiple agents, the frontend stack and full testing.
+- Footer: proper full redesign (not a restyle). EVERY page gets a full UI/UX overhaul too (RAL HR, Insights hub, articles, guides, compliance pages, 404, any other route), not just home.
+- Every device size must be flawless: 320, 360, 375, 390, 414, 768 (portrait + landscape), 1024, 1280, 1440, 1920, 2560, in EN and AR (RTL). QA screenshots at each width, with fixes.
+- Owner answers (2026-11-30): of Do Feng Shui / Al Jawhara / MakeMine / Shfeek, ONLY Al Jawhara may be shown as public work (the client logo strip stays as prod has it). "For banks" is TRUE, keep it. Letterlock "40,000+ questions" and Palm & Plate "members use it every week" are TRUE, keep them. RAL HR visuals: log into the BFH or BFD DEMO tenant on hr.raltech.dev (demo logins are in `C:\Users\Suhaib\Desktop\RAL\ralhr logins.txt`; read only the BFH/BFD demo entry, never copy credentials into chat, commits or files) and screenshot the real UI with its demo data. Owner wants everything shown visually.
+- AI-generated imagery is allowed where it looks great (owner 2026-11-30): textures, environment/sky maps, abstract backdrops, material detail, hero art. Tool: Cloudflare Workers AI image models (e.g. `@cf/black-forest-labs/flux-1-schnell`) via REST on the RAL account e403f22187e5205e7168efc70a31f4a3 with the wrangler OAuth token (or a scoped API token). Never fake client work or fake RAL HR UI with AI: those stay real screenshots.
+- Still apply: no competitor names, RAL HR tab and URLs unchanged, no em dashes, UAT first, then open in Edge and send the "WEBSITE UAT IS LIVE PLS CHECK" email.
+
+## Quality bar + pacing (owner, 2026-11-30)
+- "If you think it's good, it's not. Do it 10x better." Every round ends with a harsh self-review against igloo.inc / Lusion screenshots side by side, and a second polish pass before it counts as done.
+- If close to the 5-hour session limit: stop starting rounds, commit, update this file, and continue after the reset. Never get cut off mid-round.
+
+## Phases
+| # | Phase | Agents | Output | Status |
+|---|---|---|---|---|
+| 1a | igloo-class playbook + 3D storyboard | 1 | v2/PLAYBOOK.md | running |
+| 1b | Real-device lag diagnosis + human-feel harness | 1 | v2/LAG-REAL.md, scripts/perf/feel.mjs | running |
+| 1c | Brand voice, real assets, regressions, copy deck | 1 | v2/BRAND-CONTENT.md | running |
+| 1d | Blender pipeline + 3 proof assets | 1 | v2/PIPELINE.md, art/3d, public/3d | running |
+| 2 | Build: Blender scene assets / three.js scroll engine / scroll-story sections + clients + RAL HR home / RAL HR page demo | 3-4 | branch redesign-v2 | todo |
+| 3 | Test: human-feel harness all pages + visual QA vs prod + fixes | 2 | report | todo |
+| 4 | UAT deploy, Edge, email | 1 | live | todo |
