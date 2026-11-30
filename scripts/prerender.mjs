@@ -1,3 +1,4 @@
+import { footerV2, coverArt, cardArt, relArt, NF_AR } from './pages-v2.mjs'
 // Post-build step (see package.json "build"). Three jobs, all so crawlers and
 // no-JS visitors see real content instead of an empty <div id="root">:
 //   1. Homepage: render <App /> with react-dom/server (dist-ssr, built by the
@@ -72,11 +73,9 @@ fs.writeFileSync(path.join(dist, 'ar', 'index.html'), arIndex)
 const nf = fs.readFileSync(path.join(dist, '404.html'), 'utf8')
 fs.writeFileSync(
   path.join(dist, 'ar', '404.html'),
-  must(nf, 'That page does not exist.', 'dist/404.html')
+  NF_AR.reduce((s, [a, b]) => s.split(a).join(b), must(nf, 'That page does not exist.', 'dist/404.html')
     .replace(/<html[^>]*>/, '<html lang="ar" dir="rtl">')
-    .replace(/<title>[^<]*<\/title>/, '<title>الصفحة غير موجودة · RAL Technologies</title>')
-    .replace('That page does not exist.', 'هذه الصفحة غير موجودة.')
-    .replace('<a href="/">Back to raltech.dev</a>', '<a href="/ar/">العودة إلى الصفحة الرئيسية</a>'),
+    .replace(/<title>[^<]*<\/title>/, '<title>الصفحة غير موجودة · RAL Technologies</title>')),
 )
 
 // 1b. RAL HR product pages (own Vite entries, rendered the same way) ---------
@@ -125,7 +124,7 @@ const fontCss = [
 const interPreload = [/^inter-latin-400-normal-.*\.woff2$/, /^inter-latin-600-normal-.*\.woff2$/]
   .map((rx) => `<link rel="preload" href="${font(rx)}" as="font" type="font/woff2" crossorigin />`)
   .join('\n')
-fs.writeFileSync(path.join(dist, 'pages.css'), fontCss + '\n' + fs.readFileSync(path.join(root, 'content', 'pages.css'), 'utf8'))
+fs.writeFileSync(path.join(dist, 'pages.css'), fontCss + '\n' + fs.readFileSync(path.join(root, 'content', 'pages.css'), 'utf8') + '\n' + fs.readFileSync(path.join(root, 'src', 'components', 'Footer.css'), 'utf8'))
 
 const NAV = [
   ['/services/', 'Services'],
@@ -144,31 +143,7 @@ const FOOT = {
   ar: { blurb: 'فريق صغير بقيادة مؤسسيه في البحرين، يبني برمجيات جاهزة للإنتاج لمؤسسي الخليج والشركات الصغيرة والمتوسطة وفرق المؤسسات الكبرى.', pages: 'الصفحات', home: 'الرئيسية', ll: 'دراسة حالة LetterLock', privacy: 'الخصوصية', terms: 'الشروط', touch: 'تواصل معنا', wa: 'واتساب', play: 'العب LetterLock', rights: 'جميع الحقوق محفوظة.' },
 }
 function footer(ar, lp) {
-  const L = FOOT[ar ? 'ar' : 'en']
-  return `<footer class="site-foot">
-  <div class="wrap foot-grid">
-    <div>
-      <p class="foot-brand">RAL Technologies</p>
-      <p>${L.blurb}</p>
-      <p>RAL SOFTWARE SERVICES, ${ar ? 'مملكة البحرين' : 'Kingdom of Bahrain'}</p>
-    </div>
-    <nav aria-label="${L.pages}">
-      <p class="foot-label">${L.pages}</p>
-      <a href="${lp('/')}">${L.home}</a>${NAV.map(([h, l]) => `<a href="${lp(h)}">${ar ? NAV_AR[l] : l}</a>`).join('')}<a href="${lp('/work/letterlock/')}">${L.ll}</a><a href="${lp('/ral-hr/')}">RAL HR</a><a href="${lp('/privacy/')}">${L.privacy}</a><a href="${lp('/terms/')}">${L.terms}</a>
-    </nav>
-    <nav aria-label="${GEO_L[ar ? 'ar' : 'en'].guides}">
-      <p class="foot-label">${GEO_L[ar ? 'ar' : 'en'].guides}</p>
-      ${GUIDE_LINKS.map(([h, en, a]) => `<a href="${lp(h)}">${ar ? a : en}</a>`).join('')}
-    </nav>
-    <div>
-      <p class="foot-label">${L.touch}</p>
-      <a href="mailto:info@raltech.dev">info@raltech.dev</a>
-      <a href="https://wa.me/97338218181">${L.wa} <span dir="ltr">+973 3821 8181</span></a>
-      <a href="https://letterlock.raltech.dev/">${L.play}</a>
-    </div>
-  </div>
-  <p class="wrap copy">© 2026 RAL Technologies. ${L.rights}</p>
-</footer>`
+  return footerV2(ar, lp, { NAV, NAV_AR, GUIDE_LINKS, guides: GEO_L[ar ? 'ar' : 'en'].guides })
 }
 
 // GEO helpers: answer-first box, FAQ, sources, breadcrumbs, per-section OG image.
@@ -226,6 +201,7 @@ function anchorize(html) {
 }
 function readMain(p, { enPath, ar, lang, lp, byline, answerHtml, prose }) {
   const R = READ_L[lang], G = GEO_L[lang]
+  const fig = coverArt(enPath, lang)
   const { out, toc } = anchorize(prose)
   const hasToc = toc.length >= 3
   const list = toc.map(([id, t]) => `<li><a href="#${id}">${esc(t)}</a></li>`).join('')
@@ -237,15 +213,16 @@ function readMain(p, { enPath, ar, lang, lp, byline, answerHtml, prose }) {
   const cta = hr
     ? `<p class="eyebrow">${R.hrK}</p><h2>${R.hrH}</h2><p>${R.hrP}</p><div class="art-cta-row"><a class="btn btn-p" href="${ar ? '/ar/ral-hr/' : '/ral-hr/'}#demo">${R.hrA}</a><a class="btn btn-g" href="${wa}" target="_blank" rel="noopener">${R.wa}</a></div>`
     : `<p class="eyebrow">${R.genK}</p><h2>${R.genH}</h2><p>${R.genP}</p><div class="art-cta-row"><a class="btn btn-p" href="${lp('/contact/')}">${R.genA}</a><a class="btn btn-g" href="${wa}" target="_blank" rel="noopener">${R.genWa}</a></div>`
-  const rel = related(p, enPath, lang).map((x) => `<li><a href="${x.path}"><span class="rel-k">${strip(x.eyebrow || x.tag || '')}</span><span class="rel-t">${esc(strip(x.title))}</span><span class="rel-d">${esc(x.description)}</span>${x.readMinutes ? `<span class="rel-m">${x.readMinutes} ${R.min}</span>` : ''}</a></li>`).join('\n')
+  const rel = related(p, enPath, lang).map((x) => `<li><a href="${x.path}">${relArt(x.path, lang)}<span class="rel-k">${strip(x.eyebrow || x.tag || '')}</span><span class="rel-t">${esc(strip(x.title))}</span><span class="rel-d">${esc(x.description)}</span>${x.readMinutes ? `<span class="rel-m">${x.readMinutes} ${R.min}</span>` : ''}</a></li>`).join('\n')
   return `<main class="art-main">
   <article class="art${hasToc ? ' has-toc' : ''}">
-    <header class="art-cover">
+    <header class="art-cover has-fig"><div class="art-cover-t">
       <nav class="crumbs" aria-label="${R.crumbs}">${trail.map(([n, u]) => `<a href="${u}">${n}</a>`).join('')}</nav>
       <p class="eyebrow">${p.eyebrow}</p>
       <h1>${p.h1}</h1>
       ${p.lead ? `<p class="lead">${p.lead}</p>` : ''}
       ${byline}
+    </div>${fig}
     </header>${hasToc ? `
     <aside class="toc" aria-label="${R.toc}"><p class="toc-label">${R.toc}</p><ol>${list}</ol></aside>` : ''}
     <div class="art-body">
@@ -347,7 +324,7 @@ ${read ? readMain(p, { enPath, ar, lang, lp, byline, answerHtml, prose: `${p.bod
     ${byline}
     ${answerHtml}${hub ? featured(lang) : ''}
     <div class="prose">
-${p.body}${p.more || ''}${faqHtml}${sourcesHtml}${reviewedHtml}
+${hub ? cardArt(p.body, lang) : p.body}${p.more || ''}${faqHtml}${sourcesHtml}${reviewedHtml}
     </div>
   </article>
 </main>`}

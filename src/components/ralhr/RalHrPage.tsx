@@ -1,11 +1,11 @@
-import { lazy, startTransition, Suspense, useEffect, useRef, useState } from 'react'
+import { startTransition, useEffect, useRef, useState } from 'react'
 import { localePath } from '../../i18n'
 import { ralHrLang as lg } from './t'
 import { t } from './t'
 import { gsap } from 'gsap'
 import { calm, money, useIsoLayoutEffect } from './charts'
 import { FAQ, PRICING } from './data'
-import Payday from './Payday'
+import { HeroStage, ScreenTour, Pocket } from './RealScreens'
 import { Month } from './Month'
 import './RalHrPage.css'
 import ModulePicker from './ModulePicker'
@@ -24,7 +24,6 @@ function waText(plan: number, team: number, mods: string[]) {
   return lines.join('\n')
 }
 
-const Demo = lazy(() => import('./Demo'))
 const INQUIRE = '/ral-hr/inquire/'
 const inquireHref = () => localePath(lg(), INQUIRE)
 const WA = 'https://wa.me/97338218181?text='
@@ -48,20 +47,6 @@ function SectionIndex({ ready }: { ready: boolean }) {
       {INDEX.map(([id, l]) => <a key={id} href={'#' + id} className={on === id ? 'on' : ''} aria-current={on === id ? 'true' : undefined}><i />{t(l)}</a>)}
     </nav>
   )
-}
-
-function DemoSlot() {
-  const ref = useRef<HTMLDivElement>(null)
-  const [show, setShow] = useState(false)
-  useEffect(() => {
-    const el = ref.current
-    if (!el || !('IntersectionObserver' in window)) { setShow(true); return }
-    const io = new IntersectionObserver((e) => { if (e[0].isIntersecting) { startTransition(() => setShow(true)); io.disconnect() } }, { rootMargin: '600px 0px' })
-    io.observe(el)
-    return () => io.disconnect()
-  }, [])
-  const fallback = <div className="hp-demo-fallback">{t("Loading the full demo")}</div>
-  return <div ref={ref}>{show ? <Suspense fallback={fallback}><Demo lang={lg()} /></Suspense> : fallback}</div>
 }
 
 const DIGITS = '0123456789'.split('').map((d) => <span key={d}>{d}</span>)
@@ -355,7 +340,7 @@ export default function RalHrPage() {
               <a className="rh-ghost" href="#pricing">{t("See pricing")}</a>
             </div>
           </div>
-          <Payday />
+          <HeroStage />
           <ul className="hp-proof hp-fade">
             <li><b className="tnum">10/10</b>{t("WPS columns checked")}</li>
             <li><b className="tnum">8% · 1% · 3%</b>{t("SIO, worked out")}</li>
@@ -368,14 +353,16 @@ export default function RalHrPage() {
             <Month />
             <section id="demo" className="hp-sec hp-rv hp-demo">
               <div className="hp-head">
-                <p className="hp-eyebrow hp-in">{t("The full demo")}</p>
-                <h2 className="hp-in">{t("Now try the whole app.")} <span className="serif">{t("Nothing to install.")}</span></h2>
-                <p className="hp-in">{t("Dashboard, payroll, leave, attendance, end of service and Ask RAL, with a full demo company inside. Switch between web, tablet and phone.")}</p>
+                <p className="hp-eyebrow hp-in">{t("The real app")}</p>
+                <h2 className="hp-in">{t("This is the real app.")} <span className="serif">{t("Screen by screen.")}</span></h2>
+                <p className="hp-in">{t("Payroll, the WPS file, SIO, end of service, people and leave, straight from RAL HR. Pick a screen and look closer.")}</p>
               </div>
-              <div className="hp-in"><DemoSlot /></div>
+              <ScreenTour />
+              <div className="hp-ctas rs-ctas hp-in"><a className="rh-cta" href="#talk">{t("Book a demo")}<span className="rh-cta-i" aria-hidden="true">↗</span></a><a className="rh-ghost" href="#pricing">{t("See pricing")}</a></div>
               <div className="hp-app-cap hp-in" id="app">
                 <p><b>{t("In every pocket.")}</b> <span className="serif">{t("iOS & Android.")}</span> {t("Staff check in, ask for leave and open payslips in Arabic or English. Managers approve from the same app. No training day needed.")}</p>
               </div>
+              <Pocket />
               <ul className="hp-app-notes hp-in" aria-label={t("App at a glance")}>
                 <li><b>{t("Check-in that counts")}</b>{t("Only inside your site radius, with the time on record.")}</li>
                 <li><b>{t("Arabic or English")}</b>{t("Each person picks their language. Payslips follow.")}</li>

@@ -53,6 +53,10 @@ export const AR: Record<string, string> = {
 
   // ---------- RalHrPage: full demo ----------
   'The full demo': 'العرض الكامل',
+  'The real app': 'التطبيق الفعلي',
+  'This is the real app.': 'هذا هو التطبيق الفعلي.',
+  'Screen by screen.': 'شاشة بشاشة.',
+  'Payroll, the WPS file, SIO, end of service, people and leave, straight from RAL HR. Pick a screen and look closer.': 'الرواتب وملف WPS والتأمين الاجتماعي ونهاية الخدمة والموظفون والإجازات، مباشرة من RAL HR. اختر شاشة وانظر عن قرب.',
   'Now try the whole app.': 'جرّب التطبيق كاملًا الآن.',
   'Nothing to install.': 'بدون أي تثبيت.',
   'Dashboard, payroll, leave, attendance, end of service and Ask RAL, with a full demo company inside. Switch between web, tablet and phone.':
