@@ -4,7 +4,8 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
 import Navbar from "./components/Navbar";
-import PromptToProduct from "./components/p2p/PromptToProduct";
+import Journey from "./components/Journey/Journey";
+import { setLenis } from "./three/bus";
 import { Work, Services, RalHrBlock, Process, Clients, Closing } from "./components/home/Sections";
 import Footer from "./components/Footer";
 import CursorFollower from "./components/CursorFollower";
@@ -43,8 +44,8 @@ function App() {
     ScrollTrigger.config({ limitCallbacks: true, ignoreMobileResize: true });
     ScrollTrigger.defaults({ fastScrollEnd: true, preventOverlaps: true });
 
-    // Lenis only for T2+ desktop pointers without reduced motion. Touch
-    // keeps native momentum; T0/T1 keep native scroll (cheaper).
+    // Lenis on every desktop pointer (v2 journey: snappy, ~250 ms settle).
+    // Touch keeps native momentum; the journey camera damps either way.
     let lenis: Lenis | null = null;
     const tick = (time: number) => lenis?.raf(time * 1000);
     const stopLenis = () => {
@@ -53,18 +54,16 @@ function App() {
       lenis.destroy();
       lenis = null;
       lenisRef.current = null;
+      setLenis(null);
     };
-    if (!profile.reducedMotion && !profile.coarse && profile.ptier >= 2) {
-      lenis = new Lenis({ lerp: 0.1, smoothWheel: true, syncTouch: false });
+    if (!profile.reducedMotion && !profile.coarse) {
+      lenis = new Lenis({ lerp: 0.2, smoothWheel: true, syncTouch: false, autoRaf: false });
       lenisRef.current = lenis;
-      // Only tick GSAP for Lenis when Lenis exists (AUDIT A2 #8).
-      gsap.ticker.add(tick);
+      setLenis(lenis);
+      // One loop: Lenis ticks first (prioritized), the journey reads it after.
+      gsap.ticker.add(tick, false, true);
+      gsap.ticker.lagSmoothing(0);
     }
-    // The FPS sampler may downgrade at runtime: drop Lenis below T2.
-    const onTier = (e: Event) => {
-      if ((e as CustomEvent<{ tier: number }>).detail.tier <= 1) stopLenis();
-    };
-    window.addEventListener("ral:tier", onTier);
 
     const refreshTimer = window.setTimeout(() => requestAnimationFrame(() => ScrollTrigger.refresh()), 120);
     const ric = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
@@ -75,7 +74,6 @@ function App() {
       const cic = (window as Window & { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback;
       if (cic) cic(idleId);
       else window.clearTimeout(idleId);
-      window.removeEventListener("ral:tier", onTier);
       stopLenis();
     };
   }, [profile]);
@@ -85,7 +83,7 @@ function App() {
       {chromeReady && !profile.coarse && profile.ptier === 3 && <CursorFollower />}
       <Navbar onContactClick={openContact} scrollToSection={scrollToSection} />
       <main>
-        <PromptToProduct onContactClick={openContact} onWatch={() => scrollToSection("#p2p-run")} />
+        <Journey onContactClick={openContact} onWork={() => scrollToSection("#work")} />
         <Work />
         <Services />
         <Process />
