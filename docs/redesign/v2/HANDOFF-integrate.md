@@ -26,7 +26,7 @@ None. Git auto-merged `src/App.tsx` (engine hero slot + home section list are se
 | `npm run build` (SSR + prerender) | pass, 66 sitemap URLs |
 | `node scripts/check-seo.mjs` | OK (sitemap 66, xhtml:link 198, llms.txt no em dash) |
 | `scripts/layout-audit.mjs` (pages) | 0 layout issues; 61 overlap-deco (known decorative), 2 console + 2 request = Google AdSense report-only frame-ancestors / ORB (external, known) |
-| `scripts/perf/layout-audit.mjs` (home) | see commit/report below |
+| `scripts/perf/layout-audit.mjs` (home) | 12 viewports x EN/AR: 0 issues |
 | `grep -rI "—" dist` | empty |
 | Headed Edge smoke, real CSP injected | home EN+AR, RAL HR EN+AR, article, 404: 0 console errors, 0 CSP violations; home: 12 GLBs 200, basis wasm 200, 26 shots loaded, real screenshots on monitors |
 
