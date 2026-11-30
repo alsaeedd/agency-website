@@ -233,44 +233,5 @@
         "S6_Card_Screen"
       ]
     }
-  },
-  "b/system": {
-    "kit": "b",
-    "scene": 7,
-    "meta": "b/assets.json",
-    "desktop": {
-      "file": "b/system.glb",
-      "bytes": 765708,
-      "tris": 20876,
-      "texture": "2048px etc1s",
-      "nodes": [
-        "S7_Screen_Laptop",
-        "S7_Screen_Phone0",
-        "S7_Screen_Phone1",
-        "S7_Screen_Phone2",
-        "S7_Screen_Phone3",
-        "S7_Screen_HR",
-        "S7_Screen_Card0",
-        "S7_Screen_Card1",
-        "S7_Screen_Card2"
-      ]
-    },
-    "mobile": {
-      "file": "b/system-mobile.glb",
-      "bytes": 472332,
-      "tris": 20876,
-      "texture": "1024px etc1s",
-      "nodes": [
-        "S7_Screen_Laptop",
-        "S7_Screen_Phone0",
-        "S7_Screen_Phone1",
-        "S7_Screen_Phone2",
-        "S7_Screen_Phone3",
-        "S7_Screen_HR",
-        "S7_Screen_Card0",
-        "S7_Screen_Card1",
-        "S7_Screen_Card2"
-      ]
-    }
   }
 }

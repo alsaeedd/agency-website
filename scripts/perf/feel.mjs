@@ -32,7 +32,11 @@
  *   stall% = frames with no scroll movement inside a gesture (high = steppy, notch-by-notch scroll)
  *   pat! = THROTTLED: the browser stopped producing frames (window hidden/occluded); rerun with the window in front
  *   jump = p95 px moved per frame | loaf = long animation frames n/worst ms | lt = long tasks n/worst ms
- * Pass bar (all rows): drop% < 5, p95 <= 1.5 x (1000/hz), stall% < 15, loaf worst < 100 ms, CLS < 0.05.
+ *   d60% = phones only: expected dropped vsyncs on a real 60 Hz phone (sum of max(0, dt/16.7 - 1) over the window);
+ *          headless phones tick at the host vsync (145 Hz here), which makes raw drop% look worse than a real phone
+ *   max = worst rAF interval in the scroll window (window starts > 4 s after load) | settle = desktop only, median ms
+ *          from one wheel notch until scroll moves < 0.5 px/frame (3 probes at 30/50/70% of the page)
+ * Targets (v2 final): desktop drop% < 2, mid d60% < 8, low d60% < 12, max < 50 ms, settle < 350 ms, CLS < 0.05.
  */
 import { createRequire } from "node:module";
 import { execSync } from "node:child_process";
@@ -105,7 +109,7 @@ function probe(dev) {
       }
     } catch { /* ignore */ }
   }
-  const F = (window.__feel = { rec: false, frames: [], loaf: [], lt: [], cls: 0, lcp: 0, tierEv: [] });
+  const F = (window.__feel = { lastIn: 0, rec: false, frames: [], loaf: [], lt: [], cls: 0, lcp: 0, tierEv: [] });
   const obs = (type, cb) => { try { new PerformanceObserver((l) => l.getEntries().forEach(cb)).observe({ type, buffered: true }); } catch { /* unsupported */ } };
   obs("long-animation-frame", (e) => F.loaf.push({
     t: e.startTime, d: e.duration, b: e.blockingDuration,
@@ -116,6 +120,7 @@ function probe(dev) {
   obs("layout-shift", (e) => { if (!e.hadRecentInput) F.cls += e.value; });
   obs("largest-contentful-paint", (e) => { F.lcp = e.startTime; });
   addEventListener("ral:tier", (e) => F.tierEv.push({ t: Math.round(performance.now()), ...(e.detail || {}) }));
+  for (const ev of ["wheel", "touchend", "keydown"]) addEventListener(ev, () => { F.lastIn = performance.now(); }, { capture: true, passive: true });
   let last = 0;
   const tick = (t) => { if (F.rec && last) F.frames.push([t, t - last, scrollY]); last = t; requestAnimationFrame(tick); };
   requestAnimationFrame(tick);
@@ -183,7 +188,8 @@ const PATTERNS = {
   },
 };
 
-function stats(w, R, env) {
+const d60 = (v) => { const T = 1000 / 60; let m = 0, s = 0; for (const d of v) { m += Math.max(0, d / T - 1); s += d; } return s ? (m / (s / T)) * 100 : 0; };
+function stats(w, R, env, phone) {
   const fr = w.frames, dts = fr.map((f) => f[1]);
   let missed = 0;
   for (const d of dts) missed += Math.max(0, Math.round(d / R) - 1);
@@ -197,13 +203,13 @@ function stats(w, R, env) {
     (bySec[s ? s.id : "?"] ||= []).push(f[1]);
   }
   const sections = Object.entries(bySec).filter(([, v]) => v.length >= 30)
-    .map(([id, v]) => ({ id, n: v.length, p95: pct(v, 0.95), drop: (v.reduce((m, d) => m + Math.max(0, Math.round(d / R) - 1), 0) / v.length) * 100 }))
+    .map(([id, v]) => ({ id, n: v.length, p95: pct(v, 0.95), drop: phone ? d60(v) : (v.reduce((m, d) => m + Math.max(0, Math.round(d / R) - 1), 0) / v.length) * 100 }))
     .sort((p, q) => q.p95 - p.p95);
   const scripts = {};
   for (const l of w.loaf) for (const s of l.s) { const k = `${s.i} ${s.u}`.slice(0, 90); scripts[k] = (scripts[k] || 0) + s.d; }
   return {
     vis: w.vis, throttled: pct(dts, 0.5) > 4 * R,
-    frames: dts.length, drop: dts.length ? (missed / (dts.length + missed)) * 100 : 0,
+    frames: dts.length, drop60: d60(dts), drop: dts.length ? (missed / (dts.length + missed)) * 100 : 0,
     p50: pct(dts, 0.5), p95: pct(dts, 0.95), p99: pct(dts, 0.99), max: dts.length ? Math.max(...dts) : 0,
     stall: act.length ? (act.filter((v) => v <= 0.5).length / act.length) * 100 : 0, jump: pct(act.filter((v) => v > 0.5), 0.95),
     loafWorst: [...w.loaf].sort((p, q) => q.d - p.d).slice(0, 3).map((l) => ({ d: Math.round(l.d), b: Math.round(l.b), sl: Math.round(l.sl), s: l.s.slice(0, 2).map((s) => `${s.i} ${s.u} ${s.f} ${Math.round(s.d)}`) })),
@@ -278,8 +284,20 @@ async function measure(browser, url, prof, label, doTrace) {
     const tracing = doTrace && (name === "wheel" || name === "touch");
     if (tracing) await browser.startTracing(page, { path: tp, screenshots: false, categories: ["devtools.timeline", "disabled-by-default-devtools.timeline", "disabled-by-default-devtools.timeline.frame", "toplevel", "gpu", "v8.execute", "blink.user_timing"] });
     const w = await window_(page, () => PATTERNS[name](page, env, Date.now() + MAX_MS, cdp));
-    res.patterns[name] = stats(w, R, env);
+    res.patterns[name] = stats(w, R, env, !P.headed);
     if (tracing) { await browser.stopTracing(); res.patterns[name].trace = summarizeTrace(tp, env); }
+  }
+  if (P.headed) { // settle: one wheel notch mid-page, time until motion stops
+    const st = [];
+    for (const f of [0.3, 0.5, 0.7]) {
+      await page.evaluate((f) => scrollTo(0, Math.round((document.scrollingElement.scrollHeight - innerHeight) * f)), f); await sleep(900);
+      const w = await window_(page, async () => { await page.mouse.wheel(0, 100); await sleep(1000); });
+      const t0 = await page.evaluate(() => __feel.lastIn);
+      const fr = w.frames.filter((x) => x[0] >= t0); let lastMove = t0;
+      for (let i = 1; i < fr.length; i++) if (Math.abs(fr[i][2] - fr[i - 1][2]) > 0.5) lastMove = fr[i][0];
+      st.push(lastMove - t0);
+    }
+    res.settle = pct(st, 0.5);
   }
   if (P.headed) res.layers = await layerCount(cdp, page, env);
   const end = await page.evaluate(() => ({ cls: __feel.cls, lcp: __feel.lcp, tierEv: __feel.tierEv, ptier: document.documentElement.dataset.ptier ?? "-", lenis: /\blenis\b/.test(document.documentElement.className) }));
@@ -316,16 +334,16 @@ for (const url of urls) {
 }
 
 const short = (u) => { try { const x = new URL(u); return (x.host.split(".")[0] + x.pathname).slice(0, 22); } catch { return u.slice(0, 22); } };
-const cols = ["url", "prof", "hz", "tier", "pat", "drop%", "p50", "p95", "p99", "stall%", "jump", "loaf n/max", "lt n/max", "cls", "lcp"];
-const W = [22, 9, 4, 7, 6, 6, 5, 5, 5, 6, 5, 11, 9, 6, 5];
+const cols = ["url", "prof", "hz", "tier", "pat", "drop%", "d60%", "p50", "p95", "p99", "max", "stall%", "jump", "loaf n/max", "lt n/max", "cls", "lcp", "settle"];
+const W = [22, 9, 4, 7, 6, 6, 6, 5, 5, 5, 5, 6, 5, 11, 9, 6, 5, 6];
 const line = (c) => c.map((v, i) => String(v).padEnd(W[i])).join(" ");
 console.log("\n" + line(cols));
 for (const r of results) {
   if (r.error) { console.log(line([short(r.url), r.profile, "-", "-", "ERR", r.error])); continue; }
   const tier = `${r.env.ptier}>${r.tierEnd}${r.env.lenis ? "L" : ""}${r.lenisEnd !== r.env.lenis ? "!" : ""}`;
   for (const [p, s] of Object.entries(r.patterns)) {
-    console.log(line([short(r.url), r.profile, r.hz, tier, p + (s.throttled ? "!" : ""), r1(s.drop), r1(s.p50), r1(s.p95), r1(s.p99), r1(s.stall), Math.round(s.jump),
-      `${s.loafN}/${Math.round(s.loafMax)}`, `${s.ltN}/${Math.round(s.ltMax)}`, r.cls.toFixed(3), Math.round(r.lcp)]));
+    console.log(line([short(r.url), r.profile, r.hz, tier, p + (s.throttled ? "!" : ""), r1(s.drop), r.profile.startsWith("desk") ? "-" : r1(s.drop60), r1(s.p50), r1(s.p95), r1(s.p99), Math.round(s.max), r1(s.stall), Math.round(s.jump),
+      `${s.loafN}/${Math.round(s.loafMax)}`, `${s.ltN}/${Math.round(s.ltMax)}`, r.cls.toFixed(3), Math.round(r.lcp), r.settle != null ? Math.round(r.settle) : "-"]));
   }
 }
 console.log("\nworst sections (p95 ms / drop%) and LoAF script time:");
