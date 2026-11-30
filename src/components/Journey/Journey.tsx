@@ -142,8 +142,10 @@ export default function Journey({ onContactClick, onWork }: Props) {
     const writeOv = (el: HTMLElement, o: number, dir: number) => {
       el.style.opacity = o.toFixed(3);
       el.style.transform = `translate3d(0,${((1 - o) * 26 * dir).toFixed(2)}px,0)`;
-      el.style.visibility = o < 0.004 ? "hidden" : "visible";
-      el.style.pointerEvents = o > 0.6 ? "auto" : "none";
+      // flip-only writes: re-setting the same value still dirties style on every frame
+      const vis = o < 0.004 ? "hidden" : "visible", pe = o > 0.6 ? "auto" : "none";
+      if (el.style.visibility !== vis) el.style.visibility = vis;
+      if (el.style.pointerEvents !== pe) el.style.pointerEvents = pe;
     };
 
     const overlay = (p: number) => {

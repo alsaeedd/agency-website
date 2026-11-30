@@ -33,6 +33,8 @@ export async function createEngine(o: EngineOpts): Promise<Engine> {
   let dead = false, lost = false, dirty = true;
 
   const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, stencil: false, depth: true, powerPreference: "high-performance" });
+  // getProgramInfoLog forces a sync wait on every first-use program (100+ ms hitch on phones); only check in ?jdebug
+  renderer.debug.checkShaderErrors = /[?&]jdebug/.test(location.search);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.localClippingEnabled = true;
   renderer.setClearColor(0x0c0715, 1);

@@ -9,16 +9,24 @@
 - `App.tsx`: Journey replaces PromptToProduct (deleted). Lenis lerp 0.2 on all desktops, `autoRaf:false`, prioritized ticker, `lagSmoothing(0)`. `.p2p-btn` styles moved to Journey.css (Sections.tsx uses them).
 - `scripts/perf/journey-shots.mjs <outDir> [url] [p,p,..]`: headless Edge smoke, key frames, GLSL error hook.
 
-## Numbers (headless Edge, 960x540, T3)
-- 0 console errors. Heaviest frame (city): 64 draw calls, 122k tris. Engine chunk 145 KB gz (loaders split out).
-- `npm run build` passes (tsc + SSR prerender).
+## Numbers (round 2, feel.mjs on vite preview, real wheel, 145 Hz)
+- Desktop T3: wheel 3.1% drop, pad 0.4%, keys 0.4%; journey section itself 0.3%. Drops sit in non-journey sections (work 10.9%, services 14.8%) + 4 LoAF 73 to 83 ms with no script attribution (style/paint, not ours).
+- Mid (4x, T2) 14.6% drop (journey 14.4%, work 35%); low (6x, T1) 35.3% (journey 45%, work 84%). LoAF top = gsap ticker (whole ticker: ScrollTrigger + Lenis + journey).
+- Isolated engine sweep (scratch jr.cjs prof, goto 0.1 to 0.95 in 5 s, 390x844 dpr3): T2@4x 1.6% drop, T1@6x 1.3%, but one 110 to 118 ms hitch. getProgramInfoLog was 140 ms of it: fixed (checkShaderErrors only on ?jdebug). Remaining hitch is likely first-render geometry upload of islands hidden at boot (WIN visibility).
+- 0 console errors, 0 404s. Build passes.
 
-## Remaining
-1. feel.mjs: desktop on the 144 Hz primary (<2% drops, no frame >50 ms) and mid emulation (<8%). NOT run yet.
-2. Stills: `public/journey/{idea,scope,web,apps,auto,hr,launch,end}.webp` via `__journey.goto(rest)` + `__journey.still(1280,720)`. The static fallback 404s its images until then.
-3. Merge `origin/redesign-2027` for ART-DIRECTION.md, then polish against its rubric. Only 0, 0.29, 0.432, 0.975 were reviewed; check 0.16, 0.555, 0.665, 0.78 too.
-4. Mobile portrait and AR/RTL pass. Web rests shift the camera so monitors sit right of the copy; AR copy is on the right, so mirror that offset for RTL.
-5. Optional T3 bloom (skipped for now).
+## Done this round
+- engine.ts: renderer.debug.checkShaderErrors = ?jdebug only (kills sync shader-log stalls).
+- Journey.tsx: overlay visibility/pointerEvents written only on flip.
+- public/journey/{idea,scope,web,apps,auto,hr,launch,end}.webp rendered from the real engine at T3 1280x720 (23 to 150 KB). AVIF skipped (canvas cannot encode it).
+
+## Remaining (in order)
+1. Boot warm-up: render once with every island visible (showAll) before reveal so geometry uploads do not hitch mid-scroll; re-run feel. Then attribute mobile drops in the gsap ticker (ScrollTrigger of other sections vs journey) with a CDP trace on mid; targets desk <2%, mid <8%, no frame >50 ms, settle <350 ms (settle not measured yet).
+2. Check the stills visually (scope/auto are 24 KB, may be too dark) and with ?tier=0 and WebGL off.
+3. Rubric pass (ART-DIRECTION.md lives on origin/redesign-2027: git show it to a scratch file) for all 8 rests at 1440x900 + 390x844; scratch/jr.cjs review mode does goto + screenshot per rest. Not started.
+4. Mobile portrait + AR/RTL at 390 and 768 (mirror the web-rest camera offset for RTL). Not started.
+5. Optional T3 bloom.
+- Note: another agent worktree (a7b23) holds local branch v2-engine and runs previews on 4317/4391; use other ports. This round pushed from local branch v2-engine-afb to origin/v2-engine.
 
 ## Gotchas
 - three ShaderChunks have no trailing newline: anything after an `#include` on the same line breaks compile. MV/OUT strings now end in newlines; keep it that way.
