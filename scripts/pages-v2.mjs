@@ -30,9 +30,15 @@ export function coverArt(enPath, lang) {
   const ar = lang === 'ar', cap = CAP[s][ar ? 1 : 0]
   return `<figure class="art-fig"><div class="art-fig-frame"><span class="art-fig-bar" aria-hidden="true"><i></i><i></i><i></i><b dir="ltr">hr.raltech.dev</b></span>${pic(s, '(min-width: 1120px) 460px, 92vw', (ar ? 'شاشة من RAL HR: ' : 'A screen from RAL HR: ') + cap)}</div><figcaption>${ar ? 'من داخل RAL HR' : 'Inside RAL HR'}<span>${cap}</span></figcaption></figure>`
 }
+// Non-HR card covers: one editorial word for the topic (typographic, no stock art).
+const TOPIC = [
+  [/website/, ['Websites', 'المواقع']], [/spreadsheet/, ['Spreadsheets', 'الجداول']], [/vendor/, ['Vendors', 'الموردون']],
+  [/workflows-with-ai/, ['Guardrails', 'الضوابط']], [/automation/, ['Automation', 'الأتمتة']], [/game|hex/, ['Hexagons', 'السداسيات']],
+]
+const topicWord = (path, lang) => { const e = enOf(path); const t = TOPIC.find(([rx]) => rx.test(e)); return t ? t[1][lang === 'ar' ? 1 : 0] : (lang === 'ar' ? 'ملاحظات' : 'Notes') }
 const thumb = (path, lang) => {
   const s = shotFor(path, lang)
-  return s ? `<span class="card-art">${pic(s, '(min-width: 900px) 380px, 92vw', '', ' loading="lazy"')}</span>` : '<span class="card-art card-art--abs" aria-hidden="true"><i></i></span>'
+  return s ? `<span class="card-art">${pic(s, '(min-width: 900px) 380px, 92vw', '', ' loading="lazy"')}</span>` : `<span class="card-art card-art--abs" aria-hidden="true"><i></i><em>${topicWord(path, lang)}</em></span>`
 }
 export const relArt = thumb
 // Hub: give every card in a .cards list its cover thumbnail.
