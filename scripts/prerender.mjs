@@ -214,7 +214,7 @@ function readMain(p, { enPath, ar, lang, lp, byline, answerHtml, prose }) {
     ? `<p class="eyebrow">${R.hrK}</p><h2>${R.hrH}</h2><p>${R.hrP}</p><div class="art-cta-row"><a class="btn btn-p" href="${ar ? '/ar/ral-hr/' : '/ral-hr/'}#demo">${R.hrA}</a><a class="btn btn-g" href="${wa}" target="_blank" rel="noopener">${R.wa}</a></div>`
     : `<p class="eyebrow">${R.genK}</p><h2>${R.genH}</h2><p>${R.genP}</p><div class="art-cta-row"><a class="btn btn-p" href="${lp('/contact/')}">${R.genA}</a><a class="btn btn-g" href="${wa}" target="_blank" rel="noopener">${R.genWa}</a></div>`
   const rel = related(p, enPath, lang).map((x) => `<li><a href="${x.path}">${relArt(x.path, lang)}<span class="rel-k">${strip(x.eyebrow || x.tag || '')}</span><span class="rel-t">${esc(strip(x.title))}</span><span class="rel-d">${esc(x.description)}</span>${x.readMinutes ? `<span class="rel-m">${x.readMinutes} ${R.min}</span>` : ''}</a></li>`).join('\n')
-  return `<main class="art-main">
+  return `<main id="main" class="art-main">
   <article class="art${hasToc ? ' has-toc' : ''}">
     <header class="art-cover has-fig"><div class="art-cover-t">
       <nav class="crumbs" aria-label="${R.crumbs}">${trail.map(([n, u]) => `<a href="${u}">${n}</a>`).join('')}</nav>
@@ -266,7 +266,9 @@ function template(p, lang = 'en') {
   const toggle = `<a class="lang-toggle" href="${toggleHref}" hreflang="${ar ? 'en' : 'ar'}">${ar ? 'English' : 'عربي'}</a>`
   const url = SITE + p.path
   const title = `${p.title} | RAL Technologies`
-  const nav = NAV.map(([href, label]) => `<a href="${lp(href)}"${enPath.startsWith(href) ? ' aria-current="page"' : ''}>${ar ? NAV_AR[label] : label}</a>`).join('') + toggle
+  // RAL HR keeps its own tab and its exact path (/ral-hr/, /ar/ral-hr/), same as the app navbar.
+  const HEAD_NAV = [...NAV.slice(0, 2), ['/ral-hr/', 'RAL HR'], ...NAV.slice(2)]
+  const nav = HEAD_NAV.map(([href, label]) => `<a href="${lp(href)}"${enPath.startsWith(href) ? ' aria-current="page"' : ''}${label === 'RAL HR' ? ' lang="en" dir="ltr"' : ''}>${ar ? NAV_AR[label] || label : label}</a>`).join('') + toggle
   const org = { '@type': 'Organization', name: 'RAL Technologies', url: SITE + '/' }
   const main = p.type === 'article'
     ? { '@context': 'https://schema.org', '@type': 'Article', headline: p.title, description: p.description, image: og, inLanguage: lang, datePublished: p.published, dateModified: p.updated, mainEntityOfPage: url, author: org, publisher: { ...org, logo: { '@type': 'ImageObject', url: SITE + '/android-chrome-512x512.png' } } }
@@ -285,6 +287,7 @@ function template(p, lang = 'en') {
 <meta name="theme-color" content="#0c0715" />
 <meta name="google-adsense-account" content="ca-pub-7138183978612183" />
 <script src="/ads-loader.js" defer></script>
+<script src="/nav-current.js" defer></script>
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(p.description)}" />
 <meta name="robots" content="index, follow" />
@@ -310,13 +313,14 @@ ${ar ? '' : interPreload + '\n'}<link rel="stylesheet" href="/pages.css" />${ar 
 ${lds.map((l) => `<script type="application/ld+json">${JSON.stringify(l).replace(/</g, '\\u003c')}</script>`).join('\n')}
 </head>
 <body>${read ? '\n<div class="read-progress" aria-hidden="true"></div>' : ''}
+<a class="skip-link" href="#main">${ar ? 'انتقل إلى المحتوى' : 'Skip to content'}</a>
 <header class="site-head">
   <div class="wrap head-row">
     <a class="brand" href="${lp('/')}" aria-label="${ar ? 'الصفحة الرئيسية لـ RAL Technologies' : 'RAL Technologies home'}">RAL<span>Technologies</span></a>
     <nav class="site-nav" aria-label="${ar ? 'القائمة الرئيسية' : 'Main'}">${nav}</nav>
   </div>
 </header>
-${read ? readMain(p, { enPath, ar, lang, lp, byline, answerHtml, prose: `${p.body}${p.more || ''}${faqHtml}${sourcesHtml}${reviewedHtml}` }) : `<main class="wrap${hub ? ' hub' : ''}">
+${read ? readMain(p, { enPath, ar, lang, lp, byline, answerHtml, prose: `${p.body}${p.more || ''}${faqHtml}${sourcesHtml}${reviewedHtml}` }) : `<main id="main" class="wrap${hub ? ' hub' : ''}">
   <article>
     <p class="eyebrow">${p.eyebrow}</p>
     <h1>${p.h1}</h1>

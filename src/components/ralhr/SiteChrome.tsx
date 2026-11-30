@@ -63,6 +63,7 @@ export default function SiteChrome({ children }: { children: ReactNode }) {
         <div className="bg-blob bg-blob-2" />
         <div className="bg-blob bg-blob-3" />
       </div>
+      <a className="skip-link" href="#main">{ralHrLang() === 'ar' ? 'انتقل إلى المحتوى' : 'Skip to content'}</a>
       {ready && !coarse && <CursorFollower />}
       <Navbar
         onContactClick={openContact}

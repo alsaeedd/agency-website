@@ -329,7 +329,7 @@ export default function RalHrPage() {
   return (
     <div className="rh hp" ref={root}>
       <SectionIndex ready={stage >= 1} />
-      <main>
+      <main id="main">
         <section id="payday" className="hp-hero">
           <div className="hp-hero-copy">
             <p className="hp-eyebrow hp-fade"><span className="live-dot" aria-hidden="true" /> {t("RAL HR · HR and payroll, made in Bahrain")}</p>

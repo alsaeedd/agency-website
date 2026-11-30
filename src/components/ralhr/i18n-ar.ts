@@ -244,7 +244,7 @@ export const AR: Record<string, string> = {
   'Ahmed': 'أحمد',
   'We need a name to say hello.': 'نحتاج اسمًا لنقول لك مرحبًا.',
   'Company': 'الشركة',
-  'Gulf Foods W.L.L.': 'أغذية الخليج ذ.م.م',
+  'Company or trading name': 'اسم الشركة أو الاسم التجاري',
   'Which company is this for?': 'لأي شركة هذا الطلب؟',
   'Phone': 'الهاتف',
   'Optional': 'اختياري',

@@ -195,7 +195,7 @@ export default function Inquire({ onClose }: { onClose?: () => void } = {}) {
       {onClose
         ? <header className="rh-top"><a href={localePath(lg(), "/ral-hr/")} className="rh-brand">{t("RAL")} <span>{t("HR")}</span></a><button type="button" className="rh-top-cta iqx-close" onClick={onClose}>{t("Close")}</button></header>
         : <a className="iqx-back" href={localePath(lg(), "/ral-hr/")}><span aria-hidden="true" className="rh-flip">{'\u2190'} </span>{t("Back to RAL HR")}</a>}
-      <main className="iq iqx">
+      <main id="main" className="iq iqx">
         <div className="iqx-progress" aria-label={step < total ? t('Step {0} of {1}', shown, total) : t('Ready to send')}>
           <ol>
             {STEPS.map((s, i) => (
@@ -290,7 +290,7 @@ export default function Inquire({ onClose }: { onClose?: () => void } = {}) {
                 {err(!nameOk(a), t('We need a name to say hello.'))}
               </label>
               <label className={tried && !companyOk(a) ? 'bad' : ''}>{t("Company")}
-                <input value={a.company} onChange={(e) => set({ company: e.target.value })} name="company" autoComplete="organization" placeholder={t("Gulf Foods W.L.L.")} />
+                <input value={a.company} onChange={(e) => set({ company: e.target.value })} name="company" autoComplete="organization" placeholder={t("Company or trading name")} />
                 {err(!companyOk(a), t('Which company is this for?'))}
               </label>
               <label className={tried && !phoneOk(a) ? 'bad' : ''}>{t("Phone")} <small>{t("Optional")}</small>
