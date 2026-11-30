@@ -18,26 +18,26 @@ export const KEYS: [number, [number, number, number], [number, number, number], 
   [0.16, [0, 0.35, -15], [0, 0.35, -30], 58],
   [0.215, [0.4, 0.5, -33], [0, 0.1, -50], 50],
   [0.25, [-3.6, 1.6, -46.4], [0, 0.15, -55], 42],
-  [0.29, [2.9, 1.2, -49.3], [0, 0.2, -55.2], 40],
+  [0.29, [2.7, 1.2, -49.8], [0, 0.3, -55.2], 38],
   [0.325, [0, 0.22, -51.2], [0, 0.15, -55.4], 38],
   [0.352, [0, 0.15, -55.15], [0, 0.15, -60], 48],
   [0.372, [0, 0.55, -58.4], [0, 0.25, -67.5], 44],
-  [WEB_RESTS[0], [-4.25, 0.5, -62.0], [-4.8, 0.35, -67.6], 38],
-  [WEB_RESTS[1], [-1.2, 0.47, -61.6], [-1.2, 0.35, -67.6], 38],
-  [WEB_RESTS[2], [1.85, 0.5, -62.0], [2.4, 0.35, -67.6], 38],
+  [WEB_RESTS[0], [1.07, 1.0, -60.3], [-2.575, 0.3, -66.95], 38],
+  [WEB_RESTS[1], [0.2, 1.25, -52.5], [-0.45, -0.1, -66.6], 38],
+  [WEB_RESTS[2], [-1.07, 1.0, -60.3], [2.575, 0.3, -66.95], 38],
   [0.5, [6.2, 0.7, -66.8], [8, -0.1, -78], 42],
-  [0.555, [8.0, 0.35, -72.7], [8, -0.05, -78], 38],
+  [0.555, [8.6, 0.55, -69.4], [8.3, -0.05, -78], 38],
   [0.59, [11.3, 0.95, -75.6], [8, -0.1, -79], 40],
   [0.615, [8.6, 1.4, -83.2], [3, 0.3, -94], 46],
   [0.665, [2.2, 1.0, -90.4], [2, 0.3, -98], 44],
   [0.705, [-1.3, 0.75, -98.6], [0, 0.2, -110], 46],
   [0.74, [-1.7, 0.95, -107.2], [0, 0.25, -116], 40],
-  [0.78, [1.0, 0.55, -110.2], [0, 0.18, -116], 36],
+  [0.78, [1.7, 1.0, -106.9], [0.9, 0.25, -116], 38],
   [0.83, [2.6, 2.4, -110.5], [0, 0.2, -122], 40],
   [0.88, [1.0, 6.5, -122], [0, -0.5, -146], 36],
-  [0.93, [-1.0, 17, -124], [-1, -0.8, -146], 34],
-  [0.975, [0, 40, -125], [0, -0.8, -144], 34],
-  [1.0, [0, 40.4, -124.6], [0, -0.8, -144], 34],
+  [0.93, [0.4, 4.2, -150], [0.4, 1.6, -184], 36],
+  [0.975, [0, 1.3, -166], [0.6, 1.7, -184], 34],
+  [1.0, [0, 1.25, -166.8], [0.6, 1.7, -184], 34],
 ];
 
 export interface WorldCtx { tier: number; lang: Lang; coarse: boolean; aniso: number }
@@ -312,13 +312,11 @@ export function buildWorld(ctx: WorldCtx): World {
   const pools = [
     new THREE.Vector4(0, 0, 0, 0.9), new THREE.Vector4(0, 0, -24, 0.5), new THREE.Vector4(0, 0, -54, 0.9),
     new THREE.Vector4(0, 0, -67, 1.0), new THREE.Vector4(8, 0, -78, 0.8), new THREE.Vector4(2, 0, -96, 0.7),
-    new THREE.Vector4(0, 0, -116, 0.9), new THREE.Vector4(0, 0, -150, 0.0),
+    new THREE.Vector4(0, 0, -116, 0.9), new THREE.Vector4(2.2, 0, -184, 0.0),
   ];
   const floorU = { uPools: { value: pools }, uCity: { value: 0 }, uTime: timeU, uLav: { value: COL.lav }, uMint: { value: COL.mint } };
-  const floor = new THREE.Mesh(
-    new THREE.PlaneGeometry(260, 330, 1, 1),
-    shader({
-      u: floorU,
+  const floorMat = (end: boolean) => shader({
+      u: floorU, depthWrite: !end,
       vs: /* glsl */ `varying vec3 vW; void main(){ vec3 pos = position; vW = (modelMatrix * vec4(pos,1.0)).xyz; ${MV} #include <fog_vertex>
 }`,
       fs: /* glsl */ `
@@ -334,15 +332,20 @@ export function buildWorld(ctx: WorldCtx): World {
           c += uLav * glow * 0.05;
           float r = length(vW.xz - vec2(0.0, -150.0));
           float wave = exp(-pow(r - fract(uTime * 0.12) * 110.0, 2.0) / 40.0);
-          c += mix(uLav, uMint, 0.55) * (g1 * 0.5 + g2 * 0.8) * uCity * (0.08 + wave * 0.9);
+          // past the city the floor turns to calm dark gloss: the grid and the city pulse fade out
+          float endZ = smoothstep(-158.0, -176.0, vW.z);
+          c -= uLav * (g1 * 0.018 + g2 * 0.035) * (0.4 + glow) * endZ * 0.8;
+          c += mix(uLav, uMint, 0.55) * (g1 * 0.5 + g2 * 0.8) * uCity * (0.08 + wave * 0.9) * (1.0 - endZ);
           gl_FragColor = vec4(c, 1.0);
           ${OUT}
         }`,
-    }),
-  );
-  floor.rotation.x = -Math.PI / 2;
-  floor.position.set(0, -2.2, -80);
-  scene.add(floor);
+    });
+  for (const [z0, z1, end] of [[85, -170, false], [-170, -430, true]] as [number, number, boolean][]) {
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(end ? 420 : 260, z0 - z1, 1, 1), floorMat(end));
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.set(0, -2.2, (z0 + z1) / 2);
+    scene.add(floor);
+  }
 
   // ---- ambient dust that travels with the camera (one draw call) ----
   {
@@ -389,17 +392,14 @@ export function buildWorld(ctx: WorldCtx): World {
     .map(([x, y, z]) => new THREE.Vector3(x, y, z));
   const BP_TO = new THREE.Vector3(0, 0.15, -55.42);
   // kit A desk layout (1 unit = 10 cm) scaled into the studio: monitors land at x -3.6 / 0 / 3.6
-  const S3 = 0.45, MONX = [-15, -7, 1];
+  const S3 = 0.45;
+  // monitor arc [x, z, rotY]: the side screens turn in so wall + laptop + phone read as one set
+  const MON3: [number, number, number][] = [[-2.575, -66.95, 0.5], [0, -67.6, 0], [2.575, -66.95, -0.5]];
   const K3 = (x: number, y: number, z: number) => new THREE.Vector3(x * S3 + 7 * S3, y * S3 - 1.2, z * S3 - 67.6 + 1.6 * S3);
   const monG: THREE.Group[] = [];
   let desk3!: THREE.Mesh, L3!: Device, P3!: Device;
   const phoneInst: THREE.InstancedMesh[] = [];
   let nodes5!: THREE.InstancedMesh, icons5!: THREE.InstancedMesh;
-  // the final system diorama (kit B) sits past the RAL HR desk
-  const END = new THREE.Vector3(0, -0.8, -150), S7 = 1.35;
-  let city7!: THREE.InstancedMesh;
-  let markMat: THREE.MeshBasicMaterial | null = null;
-  const pathU = { value: 0 };
 
   // =========================== S0 THE PROMPT ===========================
   const g0 = group("prompt");
@@ -701,26 +701,26 @@ export function buildWorld(ctx: WorldCtx): World {
   const webSlots = ["knightsgate-desktop-full", "palmandplate-desktop-full", "kaakbsemsom-desktop-full"];
   const mons: ScreenRef[] = [];
   {
-    desk3 = new THREE.Mesh(new RoundedBoxGeometry(16, 0.14, 3.6, 2, 0.06), matcapMat("#4a3a70"));
-    desk3.position.set(1, -1.27, -67.3);
+    desk3 = new THREE.Mesh(new RoundedBoxGeometry(11, 0.14, 3.6, 2, 0.06), matcapMat("#4a3a70"));
+    desk3.position.set(0, -1.27, -66.9);
     g3.add(desk3);
     webSlots.forEach((slot, i) => {
-      const m = monitor(slot, 3.0, 1.875);
-      m.group.position.set(K3(MONX[i], 0, 0).x, 0.3, -67.6);
-      m.group.rotation.y = (1 - i) * 0.24;
+      const m = monitor(slot, 2.56, 1.6);
+      m.group.position.set(MON3[i][0], 0.31, MON3[i][1]);
+      m.group.rotation.y = MON3[i][2];
       g3.add(m.group);
       mons.push(m.screen);
       monG.push(m.group);
     });
-    // kit A desk layout: laptop + phone lying flat; the stand-ins sit in the same spots
+    // laptop front-left on the desk, phone propped up front-right: both inside the set
     L3 = laptop("custompc-desktop-hero");
-    L3.group.position.copy(K3(9.5, 0, 0.4));
-    L3.group.rotation.y = -0.1396;
+    L3.group.position.set(-1.3, -1.2, -65.75);
+    L3.group.rotation.y = 0.22;
     L3.group.scale.setScalar(S3);
     g3.add(L3.group);
     P3 = phone("aljawhara-mobile-hero", "phoneA");
-    P3.group.position.copy(K3(13.4, 0.039, 2));
-    P3.group.rotation.set(-1.5708, 0.3491, 0, "YXZ");
+    P3.group.position.set(1.7, -0.845, -65.55);
+    P3.group.rotation.set(-0.22, -0.18, 0, "YXZ");
     P3.group.scale.setScalar(S3);
     g3.add(P3.group);
     sprite(g3, COL.vivid, 0, 1.0, -71, 22, 9, 0.5);
@@ -763,14 +763,19 @@ export function buildWorld(ctx: WorldCtx): World {
   // =========================== S5 AUTOMATIONS ===========================
   const g5 = group("automation");
   const flowU = { value: 1 };
+  const beadU = { value: 0 }, beadAU = { value: 0 };
+  let mainCurve!: THREE.CatmullRomCurve3;
+  let beadHalo!: THREE.Sprite, beadCore!: THREE.Sprite, beadHit!: THREE.Sprite;
   {
-    const N: [number, number, number, number][] = [
-      // x, y, z, icon
-      [-3.5, 0.6, -90, 0], [-4.2, -0.6, -93, 1], [-1.2, 1.4, -92, 2], [-1.5, -0.4, -95, 3],
+    // x, y, z, icon. Framed from the rest camera: every node sits on the free side, the copy
+    // column stays clear. AR mirrors the graph around the rest camera axis.
+    const N: [number, number, number, number][] = ([
+      [6.9, 3.05, -103.4, 0], [3.15, -1.48, -97.4, 1], [2.62, 2.15, -96.4, 2], [0.85, -1.52, -98.4, 3],
       [1.4, 0.4, -94, 4], [1.0, 1.8, -97, 5], [3.8, -0.5, -96, 6], [4.4, 1.2, -99, 7],
-      [2.0, -0.2, -100, 8], [6.4, 0.5, -101, 9], [0.0, 0.9, -103, 6], [-2.6, 0.2, -100, 1],
-    ];
-    const E: [number, number][] = [[0, 2], [1, 3], [0, 3], [2, 4], [3, 4], [2, 5], [4, 6], [5, 7], [4, 8], [6, 9], [7, 9], [8, 10], [11, 10], [3, 11]];
+      [2.0, -0.2, -100, 8], [6.4, 0.5, -101, 9], [0.0, 0.9, -103, 6], [4.88, -0.79, -106.4, 1],
+    ] as [number, number, number, number][]).map(([x, y, z, ic]) => [rtl ? 2 * (2.2 + 0.026 * (z + 90.4)) - x : x, y, z, ic]);
+    // E[0] is the main tube: upper right into the central node (4)
+    const E: [number, number][] = [[2, 4], [5, 2], [0, 2], [0, 7], [7, 9], [4, 6], [6, 1], [3, 4], [4, 8], [8, 10], [10, 5], [8, 11], [6, 9], [9, 11]];
     const geo = new RoundedBoxGeometry(0.9, 0.9, 0.24, 3, 0.12);
     const nodes = nodes5 = new THREE.InstancedMesh(geo, rimMat(new THREE.Color("#120a22"), COL.lav, 1.3, 1, 2.0), N.length);
     const icons = icons5 = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.5, 0.5), shader({
@@ -797,26 +802,38 @@ export function buildWorld(ctx: WorldCtx): World {
       const A = new THREE.Vector3(...N[a].slice(0, 3) as [number, number, number]);
       const B = new THREE.Vector3(...N[b].slice(0, 3) as [number, number, number]);
       const mid = A.clone().lerp(B, 0.5).add(new THREE.Vector3(0, 0.6 + rnd() * 0.5, 0));
-      const t = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([A, mid, B]), 40, 0.028, 5);
+      const cv = new THREE.CatmullRomCurve3([A, mid, B]);
+      if (i === 0) mainCurve = cv;
+      const t = new THREE.TubeGeometry(cv, 40, i === 0 ? 0.036 : 0.028, 5);
       t.setAttribute("aPh", new THREE.Float32BufferAttribute(new Array(t.attributes.position.count).fill(i * 0.173 % 1), 1));
+      t.setAttribute("aMain", new THREE.Float32BufferAttribute(new Array(t.attributes.position.count).fill(i === 0 ? 1 : 0), 1));
       return t;
     });
     const tg = mergeGeometries(tubes)!;
     tubes.forEach((t) => t.dispose());
     const tube = new THREE.Mesh(tg, shader({
-      add: true, u: { uTime: timeU, uFlow: flowU, uA: { value: COL.lav }, uC: { value: COL.mint } },
-      vs: /* glsl */ `attribute float aPh; varying vec2 vUv; varying float vPh; void main() { vUv = uv; vPh = aPh; vec3 pos = position; ${MV} #include <fog_vertex>
+      add: true, u: { uTime: timeU, uFlow: flowU, uBead: beadU, uBeadA: beadAU, uA: { value: COL.lav }, uP: { value: COL.lavSoft }, uC: { value: COL.mint } },
+      vs: /* glsl */ `attribute float aPh; attribute float aMain; varying vec2 vUv; varying float vPh; varying float vMain;
+        void main() { vUv = uv; vPh = aPh; vMain = aMain; vec3 pos = position; ${MV} #include <fog_vertex>
 }`,
-      fs: /* glsl */ `uniform float uTime, uFlow; uniform vec3 uA, uC; varying vec2 vUv; varying float vPh;
+      fs: /* glsl */ `uniform float uTime, uFlow, uBead, uBeadA; uniform vec3 uA, uP, uC; varying vec2 vUv; varying float vPh; varying float vMain;
         void main() {
           float t = fract(uTime * 0.3 * uFlow + vPh);
           float d = vUv.x - t;
           float pulse = exp(-d * d * 700.0) + exp(-pow(vUv.x - fract(t + 0.5), 2.0) * 700.0) * 0.6;
-          gl_FragColor = vec4(uA * 0.28 + uC * pulse * 2.4, 1.0);
+          // data pulses stay lavender; the one live mint pulse rides the main tube (head + short trail)
+          vec3 c = uA * (0.28 + 0.12 * vMain) + uP * pulse * 0.9 * (1.0 - vMain);
+          float b = uBead - vUv.x;
+          float trail = b >= 0.0 ? exp(-b * 8.0) : 0.0;
+          c += uC * vMain * uBeadA * (trail * 0.8 + exp(-b * b * 1400.0) * 1.6);
+          gl_FragColor = vec4(c, 1.0);
           ${OUT}
         }`,
     }));
     g5.add(tube);
+    beadHalo = sprite(g5, COL.mint, 0, 0, 0, 0.62, 0.62, 0);
+    beadCore = sprite(g5, COL.mint, 0, 0, 0, 0.26, 0.26, 0);
+    beadHit = sprite(g5, COL.mint, N[4][0], N[4][1], N[4][2] + 0.2, 1.9, 1.9, 0);
     sprite(g5, COL.vivid, 1, 0.5, -97, 20, 10, 0.45);
   }
 
@@ -847,13 +864,14 @@ export function buildWorld(ctx: WorldCtx): World {
   const g7 = group("city");
   const riseU = { value: 0 };
   const railU = { value: 0 };
+  const skyU = { value: 0 };
   let logoGlow: THREE.Sprite;
   let logoHolder: THREE.Group;
   let logoProc: THREE.Group;
   let logoMats: THREE.MeshBasicMaterial[] = [];
   {
     const cnt = Math.round(2300 * scale);
-    const city = city7 = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), shader({
+    const city = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), shader({
       u: { uRise: riseU, uTime: timeU, uBody: { value: new THREE.Color("#0f0920") }, uTop: { value: new THREE.Color("#3b2a66") }, uWin: { value: COL.lav }, uMint: { value: COL.mint } },
       vs: /* glsl */ `uniform float uRise; varying vec3 vP; varying vec3 vN; varying float vR; varying float vH;
         float h1(float n) { return fract(sin(n * 91.345) * 47453.12); }
@@ -887,7 +905,7 @@ export function buildWorld(ctx: WorldCtx): World {
     const m = new THREE.Matrix4();
     let k = 0;
     for (let tries = 0; tries < cnt * 6 && k < cnt; tries++) {
-      const x = (rnd() - 0.5) * 120, z = 8 - rnd() * 180;
+      const x = (rnd() - 0.5) * 120, z = 8 - rnd() * 164;
       const corridor = 7.5 + Math.sin(z * 0.08) * 1.5;
       if (Math.abs(x - (z < -70 && z > -86 ? 6 : 0)) < corridor) continue;
       const gx = Math.round(x / 2.4) * 2.4, gz = Math.round(z / 2.4) * 2.4;
@@ -920,10 +938,112 @@ export function buildWorld(ctx: WorldCtx): World {
     rail.frustumCulled = false;
     g7.add(rail);
 
-    // RAL mark at the centre (procedural stand-in until logo.glb lands)
+    // ---- the end stage, past the city: a calm skyline built from the journey's own objects
+    // (laptop, phones, the RAL HR monitor, graph nodes) as soft glowing silhouettes at three depths,
+    // mirrored in a dark glossy floor, with the glass RAL mark floating in front ----
+    const F = -2.2, sky: THREE.BufferGeometry[] = [];
+    const q = new THREE.Quaternion(), eu = new THREE.Euler(), one = new THREE.Vector3(1, 1, 1);
+    // k: 0 body (rim lit), 1 screen (soft glow), 2 glow line
+    // RoundedBox is non-indexed, the rest is indexed: everything goes non-indexed so they merge
+    const piece = (g0: THREE.BufferGeometry, k: number, x: number, y: number, z: number, rx = 0) => {
+      const g = g0.index ? g0.toNonIndexed() : g0;
+      if (g !== g0) g0.dispose();
+      g.applyMatrix4(m.compose(new THREE.Vector3(x, y, z), q.setFromEuler(eu.set(rx, 0, 0)), one));
+      g.setAttribute("aK", new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count).fill(k), 1));
+      return g;
+    };
+    const place = (list: THREE.BufferGeometry[], x: number, z: number, ry: number) => {
+      const mm = new THREE.Matrix4().compose(new THREE.Vector3(rtl ? -x : x, F, z), q.setFromEuler(eu.set(0, rtl ? -ry : ry, 0)), one);
+      for (const g of list) sky.push(g.applyMatrix4(mm));
+    };
+    const mon = (x: number, z: number, w: number, h: number, ry: number) => {
+      const st = h * 0.42;
+      place([
+        piece(new RoundedBoxGeometry(w + 0.3, h + 0.3, 0.24, 2, 0.1), 0, 0, st + h / 2, 0),
+        piece(new THREE.PlaneGeometry(w, h), 1, 0, st + h / 2, 0.125),
+        piece(new THREE.BoxGeometry(w * 0.06, st + 0.2, 0.18), 0, 0, st / 2, -0.2),
+        piece(new RoundedBoxGeometry(w * 0.34, 0.12, h * 0.3, 1, 0.05), 0, 0, 0.06, -0.1),
+      ], x, z, ry);
+    };
+    const lap = (x: number, z: number, w: number, ry: number) => {
+      const d = w * 0.68, t = w * 0.025, lt = w * 0.018, a = -0.32;
+      const cy = t + (Math.cos(a) * d) / 2, cz = -d / 2 + (Math.sin(a) * d) / 2;
+      place([
+        piece(new RoundedBoxGeometry(w, t, d, 2, t * 0.4), 0, 0, t / 2, 0),
+        piece(new RoundedBoxGeometry(w, d, lt, 2, lt * 0.4), 0, 0, cy, cz, a),
+        piece(new THREE.PlaneGeometry(w * 0.9, d * 0.86), 1, 0, cy - Math.sin(a) * (lt / 2 + 0.02), cz + Math.cos(a) * (lt / 2 + 0.02), a),
+      ], x, z, ry);
+    };
+    const phn = (x: number, z: number, h: number, ry: number) => {
+      place([
+        piece(new RoundedBoxGeometry(h * 0.49, h, h * 0.05, 3, h * 0.022), 0, 0, h / 2, 0),
+        piece(new THREE.PlaneGeometry(h * 0.44, h * 0.92), 1, 0, h / 2, h * 0.026 + 0.01),
+      ], x, z, ry);
+    };
+    // near
+    lap(-9.8, -197, 7, 0.38);
+    phn(8.8, -199, 6, -0.22);
+    phn(11.2, -196.5, 4.6, -0.42);
+    // middle: the RAL HR monitor, a side monitor and phone, a small graph
+    mon(-2.6, -214, 9, 5.6, 0.08);
+    mon(17, -212, 6.5, 4, -0.32);
+    phn(-14.5, -210, 7, 0.3);
+    const NODES: [number, number, number, number][] = [[5.5, 6.4, -209, 1.5], [9.2, 8.8, -214, 1.7], [13.2, 5.6, -210, 1.3], [3.6, 10, -219, 1.4]];
+    for (const [x, y, z, s] of NODES) place([piece(new RoundedBoxGeometry(s, s, s * 0.28, 3, s * 0.12), 0, 0, y, 0)], x, z, 0.1);
+    const nodeAt = (i: number) => new THREE.Vector3(NODES[i][0] * (rtl ? -1 : 1), F + NODES[i][1], NODES[i][2]);
+    for (const [a, b] of [[0, 1], [1, 2], [0, 3], [3, 1]] as [number, number][]) {
+      const A = nodeAt(a), B = nodeAt(b), mid = A.clone().lerp(B, 0.5).add(new THREE.Vector3(0, 0.9, 0));
+      const t0 = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([A, mid, B]), 24, 0.05, 4), t = t0.toNonIndexed();
+      t0.dispose();
+      t.setAttribute("aK", new THREE.Float32BufferAttribute(new Float32Array(t.attributes.position.count).fill(2), 1));
+      sky.push(t);
+    }
+    // far
+    mon(7.5, -238, 16, 9.5, -0.05);
+    lap(-19, -234, 12, 0.25);
+    phn(-6.5, -236, 11, 0.1);
+    phn(25, -232, 9, -0.2);
+    const skyGeo = mergeGeometries(sky)!;
+    sky.forEach((g) => g.dispose());
+    const skyMat = (mirror: boolean) => shader({
+      add: mirror,
+      u: { uOn: skyU, uMir: { value: mirror ? 1 : 0 }, uBody: { value: new THREE.Color("#0d0819") }, uRim: { value: COL.lav }, uScr: { value: COL.vivid }, uHaze: { value: COL.fog } },
+      vs: /* glsl */ `attribute float aK; varying vec3 vN; varying vec3 vV; varying vec2 vUv; varying float vK; varying float vD; varying float vY;
+        void main() {
+          vUv = uv; vK = aK; vec3 pos = position;
+          vY = (modelMatrix * vec4(pos, 1.0)).y;
+          ${MV}
+          vN = normalize(normalMatrix * normal); vV = normalize(-mvPosition.xyz); vD = -mvPosition.z;
+          #include <fog_vertex>
+        }`,
+      fs: /* glsl */ `uniform float uOn, uMir; uniform vec3 uBody, uRim, uScr, uHaze;
+        varying vec3 vN; varying vec3 vV; varying vec2 vUv; varying float vK; varying float vD; varying float vY;
+        void main() {
+          float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.6);
+          float far = smoothstep(24.0, 80.0, vD);
+          vec3 c = uBody + uRim * f * mix(1.1, 0.45, far);
+          // screens: a soft violet glow with a faint UI rhythm, a brighter top edge
+          float row = floor(vUv.y * 9.0);
+          float bar = step(0.5, fract(vUv.y * 9.0)) * step(0.12, vUv.x) * step(vUv.x, 0.4 + 0.45 * fract(row * 0.37));
+          vec3 scr = uScr * (0.03 + 0.07 * vUv.y) * (0.85 + 0.25 * bar) + uRim * 0.2 * smoothstep(0.93, 1.0, vUv.y);
+          c = mix(c, scr, step(0.5, vK) * step(vK, 1.5));
+          c = mix(c, uRim * 0.5, step(1.5, vK));
+          c = mix(c, uHaze, far * 0.55);
+          c *= uOn;
+          if (uMir > 0.5) c *= 0.24 * smoothstep(2.8, 0.0, -2.2 - vY);
+          gl_FragColor = vec4(c, 1.0);
+          ${OUT}
+        }`,
+    });
+    const skyline = new THREE.Mesh(skyGeo, skyMat(false));
+    const mirror = new THREE.Mesh(skyGeo, skyMat(true));
+    mirror.scale.y = -1;
+    mirror.position.y = 2 * F;
+    g7.add(skyline, mirror);
+
+    // the glass RAL mark floats centre-right in front of the skyline (procedural stand-in until logo.glb lands)
     logoHolder = new THREE.Group();
-    logoHolder.position.set(END.x, 4.6, END.z + 2.2);
-    logoHolder.rotation.x = -0.95;
+    logoHolder.position.set(rtl ? -2.2 : 2.2, 1.9, -184);
     g7.add(logoHolder);
     logoProc = new THREE.Group();
     const ringMat = new THREE.MeshBasicMaterial({ color: COL.lav, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
@@ -938,9 +1058,9 @@ export function buildWorld(ctx: WorldCtx): World {
     }));
     logoMats.push(word.material as THREE.MeshBasicMaterial);
     logoProc.add(word);
-    logoProc.scale.setScalar(1.0);
+    logoProc.scale.setScalar(0.9);
     logoHolder.add(logoProc);
-    logoGlow = sprite(logoHolder, COL.vivid, 0, 0, -0.5, 16, 10, 0);
+    logoGlow = sprite(logoHolder, COL.vivid, 0, 0, -1.5, 17, 8.5, 0);
   }
 
   // ---- per-device layout state for S4/S6 ----
@@ -949,7 +1069,7 @@ export function buildWorld(ctx: WorldCtx): World {
   let tierNow = tier;
   let showAllOn = false;
 
-  const WIN: [number, number][] = [[-1, 0.17], [0.05, 0.275], [0.17, 0.353], [0.3, 0.6], [0.46, 0.665], [0.565, 0.79], [0.675, 0.93], [0.79, 2]];
+  const WIN: [number, number][] = [[-1, 0.17], [0.05, 0.275], [0.17, 0.353], [0.3, 0.535], [0.46, 0.665], [0.565, 0.79], [0.675, 0.93], [0.79, 2]];
 
   const update = (p: number, time: number, vel: number, cam: THREE.PerspectiveCamera) => {
     timeU.value = time;
@@ -959,7 +1079,7 @@ export function buildWorld(ctx: WorldCtx): World {
     L2.group.visible = p <= 0.352 || showAllOn;
 
     fog.density = lerp(0.034, 0.0065, smooth(0.83, 0.93, p));
-    floorU.uCity.value = smooth(0.84, 0.95, p);
+    floorU.uCity.value = smooth(0.84, 0.95, p) * 0.55;
     pools[7].w = smooth(0.9, 0.98, p) * 1.2;
 
     // S0
@@ -992,8 +1112,10 @@ export function buildWorld(ctx: WorldCtx): World {
     (sweep.material as THREE.MeshBasicMaterial).opacity = Math.sin(sw * Math.PI) * 0.9;
     L2.screen.mat.uniforms.uPower.value = smooth(0.268, 0.288, p);
     // kit wire LINES show above the sweep plane, the solid below it
-    clipInv.constant = -clip.constant;
-    for (const m of wireMats) m.opacity = smooth(0.17, 0.215, p) * 0.85;
+    // after the sweep the kit wires stay on as a faint glowing edge light over the solid laptop
+    const wr = smooth(0.283, 0.292, p);
+    clipInv.constant = wr > 0 ? 100 : -clip.constant;
+    for (const m of wireMats) m.opacity = wr > 0 ? wr * 0.42 : smooth(0.17, 0.215, p) * 0.85;
     // blueprint UI panels float in, then fly into the laptop screen
     if (g2.visible || showAllOn) bpPanels.forEach((b, i) => {
       const k = i / 5;
@@ -1032,32 +1154,49 @@ export function buildWorld(ctx: WorldCtx): World {
     }
     dotU.value = smooth(0.53, 0.56, p);
 
-    // S5
+    // S5: one mint pulse travels the main tube into the central node, which answers with a soft flash
     flowU.value = 1 + Math.min(vel * 3, 2);
+    if (g5.visible || showAllOn) {
+      const s = (time * 0.32) % 1, u = Math.min(1, s / 0.8);
+      const a = smooth(0, 0.05, s) * (1 - smooth(0.78, 0.81, s));
+      beadU.value = u;
+      beadAU.value = a;
+      mainCurve.getPointAt(u, beadCore.position);
+      beadHalo.position.copy(beadCore.position);
+      beadCore.material.opacity = a;
+      beadHalo.material.opacity = a * 0.75;
+      beadHit.material.opacity = s > 0.8 ? (1 - (s - 0.8) / 0.2) * 0.5 : 0;
+    }
 
     // S6: real RAL HR screens fan out of the monitor and stack
     const c = smooth(0.735, 0.8, p);
+    const pt6 = clamp01((1.05 - cam.aspect) / 0.5);
     cards.forEach((m, i) => {
       const n = cards.length, k = i / Math.max(1, n - 1);
       const t = clamp01(c * 1.25 - k * 0.25);
       const e = 1 - Math.pow(1 - t, 3);
-      const fx = -2.4 - k * 0.6, fy = 1.4 - k * 0.55, fz = -114.2 + k * 0.35;
+      const fx = lerp(-2.2 - k * 0.95, -1.75 + k * 3.3, pt6), fy = lerp(1.45 - k * 0.2, 2.5 + Math.sin(k * Math.PI) * 0.18, pt6);
+      const fz = lerp(-114.9 + k * 0.55, -115.5 + k * 0.3, pt6);
       m.position.set(lerp(0, fx, e), lerp(0.45, fy, e), lerp(-116.35, fz, e));
-      m.rotation.set(lerp(0, -0.06, e), lerp(0, 0.42, e), lerp(0, 0.05 - k * 0.04, e));
-      m.scale.setScalar(lerp(0.4, 0.95, e));
+      m.rotation.set(lerp(0, -0.06, e), lerp(0, lerp(0.42, 0.12, pt6), e), lerp(0, lerp(0.05 - k * 0.04, (0.5 - k) * 0.2, pt6), e));
+      m.scale.setScalar(lerp(0.4, lerp(0.8, 0.62, pt6), e));
       m.visible = t > 0.001;
     });
 
     // S7
     riseU.value = smooth(0.835, 0.95, p);
     railU.value = smooth(0.85, 0.95, p);
-    pathU.value = smooth(0.87, 0.97, p);
-    if (markMat) markMat.color.setScalar(lerp(0.12, 1, smooth(0.93, 0.985, p)));
-    const lg = smooth(0.9, 0.975, p);
-    logoHolder.scale.setScalar(lerp(0.6, 1, lg));
-    logoGlow.material.opacity = lg * 0.8;
-    logoMats.forEach((mm) => { mm.opacity = lg; mm.color.setScalar(lerp(0.2, 1, lg)); });
-    logoHolder.rotation.y = Math.sin(time * 0.3) * 0.06;
+    skyU.value = smooth(0.885, 0.955, p);
+    const lg = smooth(0.9, 0.975, p), land7 = smooth(1.0, 1.3, cam.aspect);
+    // centred on phones; centre-right on desktop (centre-left in AR, mirrored about the end camera axis x 0.55)
+    const lx = lerp(0.5, 2.3, land7);
+    logoHolder.position.x = rtl ? 1.1 - lx : lx;
+    logoHolder.position.y = 1.9 + Math.sin(time * 0.5) * 0.06;
+    pools[7].x = logoHolder.position.x;
+    logoHolder.scale.setScalar(lerp(0.66, 1, land7) * lerp(0.85, 1, lg));
+    logoGlow.material.opacity = lg * 0.5;
+    logoMats.forEach((mm) => { mm.opacity = lg * ((mm.userData.op as number) ?? 1); mm.color.setScalar(lerp(0.2, 1, lg)); });
+    logoHolder.rotation.y = Math.sin(time * 0.3) * 0.08;
     for (const a of ambient) a(time);
   };
 
@@ -1125,21 +1264,6 @@ export function buildWorld(ctx: WorldCtx): World {
     const m = o as THREE.Mesh;
     if (m.isMesh && /screen/i.test(m.name)) { m.geometry = screenGeo(m.geometry); m.material = mat; }
   });
-  const pathMat = shader({
-    add: true, u: { uR: pathU, uTime: timeU, uA: { value: COL.lav }, uC: { value: COL.mint } },
-    vs: /* glsl */ `varying vec2 vUv; void main() { vUv = uv; vec3 pos = position; ${MV} #include <fog_vertex>
-}`,
-    fs: /* glsl */ `uniform float uR, uTime; uniform vec3 uA, uC; varying vec2 vUv;
-      void main() {
-        if (vUv.y > uR) discard;
-        float head = exp(-pow((vUv.y - uR) * 25.0, 2.0));
-        float run = exp(-pow(fract(vUv.y * 2.0 - uTime * 0.3) - 0.5, 2.0) * 50.0);
-        gl_FragColor = vec4(uA * 0.55 + uC * (head * 2.0 + run * 0.9), 1.0);
-        ${OUT}
-      }`,
-  });
-  disposables.push(pathMat);
-
   const attachKit = (kind: string, root: THREE.Object3D): THREE.Object3D[] => {
     const parts = partsOf(root);
     const P = (re: RegExp) => parts.find((x) => re.test(x.name));
@@ -1154,12 +1278,8 @@ export function buildWorld(ctx: WorldCtx): World {
           const m = fromPart(pt, root);
           if (/Floor/.test(pt.name)) { glassy(pt.mesh.material as THREE.Material, 1, true); m.renderOrder = -1; }
           h.add(m);
-          if (pt.name === "Slab") {
-            const r = new THREE.Mesh(m.geometry, glassy((pt.mesh.material as THREE.Material).clone(), 0.16));
-            r.scale.y = -1;
-            h.add(r);
-          }
         }
+        sprite(g0, COL.vivid, 0, -0.3, 0.2, 5.4, 0.55, 0.22);
         for (const o of s0proc) o.visible = false;
         g0.add(h);
         return [g0];
@@ -1245,16 +1365,16 @@ export function buildWorld(ctx: WorldCtx): World {
           screensOf(c, mons[i].mat);
           hideKids(g);
           g.add(c);
-          g.position.copy(K3(MONX[i], 0, -1.6));
-          g.rotation.set(0, 0, 0);
+          g.position.set(MON3[i][0], -1.2, MON3[i][1]);
+          g.rotation.set(0, MON3[i][2], 0);
           g.scale.setScalar(S3);
         });
         return [g3];
       }
       case "desk": {
         const c = root.clone(true);
-        c.position.copy(K3(0, 0, 0));
-        c.scale.setScalar(S3);
+        c.position.set(0, -1.2, K3(0, 0, 0).z);
+        c.scale.set(S3 * 0.6, S3, S3);
         desk3.visible = false;
         g3.add(c);
         return [g3];
@@ -1290,7 +1410,12 @@ export function buildWorld(ctx: WorldCtx): World {
         const np = P(/S5_Node/);
         if (!np) return [];
         const n = nodes5.count;
-        const node = new THREE.InstancedMesh(bake(np.mesh, root), np.mesh.material as THREE.Material, n);
+        // lighter glass nodes + bright legible glyphs (the baked glyph colour read as dark blobs)
+        const nodeMat = (np.mesh.material as THREE.MeshBasicMaterial).clone();
+        nodeMat.color.multiplyScalar(1.9);
+        const glyphMat = new THREE.MeshBasicMaterial({ color: COL.lavSoft.clone().multiplyScalar(1.6) });
+        disposables.push(nodeMat, glyphMat);
+        const node = new THREE.InstancedMesh(bake(np.mesh, root), nodeMat, n);
         const cells = icons5.geometry.attributes.aCell as THREE.BufferAttribute;
         const types = ["Mail", "Chat", "Sheet", "Person"];
         const byType = types.map(() => [] as number[]);
@@ -1303,7 +1428,7 @@ export function buildWorld(ctx: WorldCtx): World {
         types.forEach((t, k) => {
           const gp = P(new RegExp("Glyph_" + t));
           if (!gp || !byType[k].length) return;
-          const im = new THREE.InstancedMesh(bake(gp.mesh, root), gp.mesh.material as THREE.Material, byType[k].length);
+          const im = new THREE.InstancedMesh(bake(gp.mesh, root), glyphMat, byType[k].length);
           byType[k].forEach((i, j) => { nodes5.getMatrixAt(i, tmpM); im.setMatrixAt(j, tmpM); });
           g5.add(im);
         });
@@ -1322,43 +1447,12 @@ export function buildWorld(ctx: WorldCtx): World {
         g6.add(h);
         return [g6];
       }
-      case "system": {
-        const h = new THREE.Group();
-        h.position.set(END.x, -2.2 + 0.7 * S7, END.z);
-        h.scale.setScalar(S7);
-        const slotOf = (nm: string) => (/Laptop/.test(nm) ? "custompc-desktop-hero" : /Phone0/.test(nm) ? "palmandplate-mobile-hero"
-          : /Phone1/.test(nm) ? "letterlock-mobile-hero" : /Phone2/.test(nm) ? "aljawhara-mobile-hero" : /Phone3/.test(nm) ? "hr-mobile-pay"
-          : /HR/.test(nm) ? hrMon.screen.slot : "hr-payslip");
-        for (const pt of parts) {
-          if (/Screen/.test(pt.name)) {
-            const slot = slotOf(pt.name), ref = screenRef(slot, 1.6);
-            const ex = screens.find((x) => x.slot === slot && x.mat.uniforms.uHas.value > 0.5);
-            if (ex) for (const k of ["map", "uHas", "uScale"]) ref.mat.uniforms[k].value = ex.mat.uniforms[k].value;
-            h.add(fromPart(pt, root, ref.mat, true));
-          } else if (/Path/.test(pt.name)) h.add(fromPart(pt, root, pathMat));
-          else {
-            if (/Mark/.test(pt.name)) markMat = pt.mesh.material as THREE.MeshBasicMaterial;
-            // the bake reads bright against the night: pull the city down so the void stays dominant
-            else (pt.mesh.material as THREE.MeshBasicMaterial).color?.multiplyScalar(0.68);
-            h.add(fromPart(pt, root));
-          }
-        }
-        // the procedural blocks step back so the diorama owns the centre
-        const at = new THREE.Vector3();
-        let k = 0;
-        for (let i = 0; i < city7.count; i++) {
-          city7.getMatrixAt(i, tmpM);
-          at.setFromMatrixPosition(tmpM);
-          if (Math.hypot(at.x - END.x, at.z - END.z) > 7.4 * S7 + 2) city7.setMatrixAt(k++, tmpM);
-        }
-        city7.count = k;
-        city7.instanceMatrix.needsUpdate = true;
-        g7.add(h);
-        return [g7];
-      }
       case "logo": {
-        const c = root.clone(true);
-        c.scale.setScalar(1.9);
+        const c = new THREE.Group();
+        c.add(root.clone(true));
+        const bb = new THREE.Box3().setFromObject(c), s = 6.4 / Math.max(0.01, bb.max.x - bb.min.x);
+        c.scale.setScalar(s);
+        c.position.copy(bb.getCenter(new THREE.Vector3())).multiplyScalar(-s);
         const mats: THREE.MeshBasicMaterial[] = [];
         c.traverse((o) => {
           const mesh = o as THREE.Mesh;

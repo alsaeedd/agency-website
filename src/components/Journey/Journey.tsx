@@ -4,6 +4,7 @@ import { useLang, localePath, type Lang } from "../../i18n";
 import { getDeviceProfile } from "../../lib/deviceProfile";
 import { DAMP, OVERLAYS, RESTS, SCENE_STARTS, WEB_RESTS, clamp01, getLenis, smooth } from "../../three/bus";
 import type { Engine } from "../../three/engine";
+import { JourneyStills, createStills, stillUrl, type Stills } from "./JourneyStills";
 import "./Journey.css";
 
 /**
@@ -14,8 +15,10 @@ import "./Journey.css";
  *   scroll position (a number, never layout), damps it twice (dt-based) and
  *   writes the overlay (transform/opacity only) and the 3D frame.
  * - three.js loads after first paint (idle), renders into the stage canvas.
- * - T0 / reduced motion / no WebGL2: the same copy as a stacked sequence of
- *   stills rendered from these scenes (html[data-motion="static"] or .jr--static).
+ * - T0/T1 or no WebGL2: the same stage, copy and progress over engine stills
+ *   with CSS parallax (JourneyStills.tsx, .jr--stills); three.js never loads.
+ * - Reduced motion: the same copy as a stacked sequence of those stills
+ *   (html[data-reduced-motion="true"] or .jr--static).
  */
 
 type Copy = { tag: string; line: string };
@@ -87,15 +90,22 @@ export default function Journey({ onContactClick, onWork }: Props) {
     const root = rootRef.current, stage = stageRef.current, host = canvasRef.current;
     if (!root || !stage || !host) return;
     const profile = getDeviceProfile();
-    const html = document.documentElement;
-    const goStatic = () => root.classList.add("jr--static");
-    const hasGL2 = (() => {
-      try { return !!document.createElement("canvas").getContext("webgl2"); } catch { return false; }
-    })();
-    if (html.dataset.motion === "static" || profile.ptier === 0 || profile.reducedMotion || !hasGL2) {
-      goStatic();
+    if (profile.reducedMotion) {
+      root.classList.add("jr--static");
       return;
     }
+    // T0/T1 (low phones, weak GPUs, no WebGL) get the stills mode: no three.js request at all.
+    let stills: Stills | null = null;
+    const goStills = () => {
+      if (stills) return;
+      root.classList.add("jr--stills");
+      stills = createStills(stage);
+    };
+    const hasGL2 = () => {
+      try { return !!document.createElement("canvas").getContext("webgl2"); } catch { return false; }
+    };
+    const use3D = profile.ptier >= 2 && hasGL2();
+    if (!use3D) goStills();
 
     // ---- measurement (never in the loop) ----
     let start = 0, len = 1;
@@ -103,6 +113,7 @@ export default function Journey({ onContactClick, onWork }: Props) {
       start = root.getBoundingClientRect().top + window.scrollY;
       len = Math.max(1, root.offsetHeight - stage.offsetHeight);
       engine?.resize();
+      stills?.resize();
     };
     let rz = 0;
     const onResize = () => { window.clearTimeout(rz); rz = window.setTimeout(measure, 120); };
@@ -221,6 +232,7 @@ export default function Journey({ onContactClick, onWork }: Props) {
       if (!inView) return;
       overlay(p);
       engine?.frame(p, vel, dt, time, px, py);
+      stills?.frame(p);
     };
     gsap.ticker.add(tick);
 
@@ -231,6 +243,7 @@ export default function Journey({ onContactClick, onWork }: Props) {
         goto: (v: number | null) => { force = v; },
         still: (w: number, h: number) => engine?.still(w, h) ?? null,
         ready: () => !!engine,
+        mode: () => (stills ? "stills" : engine ? "3d" : "boot"),
         stats: () => engine?.stats() ?? null,
       };
     }
@@ -247,9 +260,9 @@ export default function Journey({ onContactClick, onWork }: Props) {
           engine.resize();
           host.classList.add("is-on");
         })
-        .catch((err) => { console.warn("[journey] 3D unavailable, static fallback", err); goStatic(); });
+        .catch((err) => { console.warn("[journey] 3D unavailable, stills fallback", err); goStills(); stills?.resize(); });
     };
-    const bootId = ric ? ric(boot, { timeout: 1200 }) : window.setTimeout(boot, 300);
+    const bootId = !use3D ? 0 : ric ? ric(boot, { timeout: 1200 }) : window.setTimeout(boot, 300);
 
     return () => {
       disposed = true;
@@ -267,15 +280,17 @@ export default function Journey({ onContactClick, onWork }: Props) {
       window.removeEventListener("touchcancel", onTouch);
       engine?.dispose();
       engine = null;
+      stills?.dispose();
+      stills = null;
+      root.classList.remove("jr--stills");
     };
   }, [lang, L]);
-
-  const still = (k: string) => `/journey/${k}.webp`;
 
   return (
     <section ref={rootRef} className="jr" id="journey" aria-label={L.h1}>
       <div ref={stageRef} className="jr-stage">
         <div ref={canvasRef} className="jr-canvas" aria-hidden="true" />
+        <JourneyStills />
         <div className="jr-vignette" aria-hidden="true" />
 
         <div className="jr-ov jr-hero" data-ov="hero">
@@ -286,12 +301,13 @@ export default function Journey({ onContactClick, onWork }: Props) {
             <button type="button" className="jr-btn jr-btn--primary" onClick={onContactClick}>{L.cta}</button>
             <button type="button" className="jr-btn jr-btn--ghost" onClick={onWork}>{L.work}</button>
           </div>
+          <div className="jr-slot" aria-hidden="true" />
           <span className="jr-scroll" aria-hidden="true">{L.scroll}<i /></span>
         </div>
 
         {LINE_KEYS.map((k, i) => (
           <div key={k} className={`jr-ov jr-line jr-line--${k}`} data-ov={k}>
-            <img className="jr-still" src={still(k)} alt="" loading="lazy" decoding="async" width={1280} height={720} />
+            <img className="jr-still" src={stillUrl(k)} alt="" loading="lazy" decoding="async" width={1280} height={720} />
             <div className="jr-copy">
               <p className="jr-tag"><span>{String(i + 1).padStart(2, "0")}</span>{L.lines[k].tag}</p>
               <p className="jr-text">{L.lines[k].line}</p>

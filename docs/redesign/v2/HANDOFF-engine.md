@@ -1,38 +1,39 @@
-# HANDOFF: v2 3D journey engine (branch `v2-engine`, round 4 checkpoint)
+# HANDOFF: v2 3D journey engine (branch `v2-engine`, round 6 checkpoint: last composition fixes)
 
-## Wired (round 4): all 12 Blender kits replace the procedural stand-ins (T2+)
-- `engine.ts` loads `KITS` in path order from `/3d/manifest.json` (desktop variant at T3 fine pointer, else mobile). Fetch + decode run ahead; attach, upload, compile go one kit at a time. Every texture upload (kit maps AND screenshots) waits in `upQ` for a still frame, one per frame, so none lands inside a scroll. Only the touched scene groups get re-warmed.
-- `world.ts` `attachKit(kind, root)` bakes each meshopt mesh to float geometry in kit space (`bake`), normalises + flips screen UVs (`screenUV`), returns the groups it touched.
-  - S0 slab (glass bar + mirror + glow floor; live text/caret/send kept). S1 tunnel ring instanced on the 40 old ring matrices with setColorAt pulse, 320/180 instanced nodes. S2 six Blueprint_Panel cells fly into the laptop; kit wire LINES clip opposite to the solid. S3 kit desk + 3 monitors + laptop + flat phone on the kit layout (scale 0.45). S4 kit B phones instanced (body/island/dot) + per-phone screens; S6 RAL HR phone too. S5 kit nodes + 4 glyph types instanced on the old node matrices. S6 kit desk + monitor (scale 2.78). S7 kit B system diorama at (0,-0.8,-150) scale 1.35, Path = reveal shader, Mark fades in, procedural city cleared from the disc, new end camera keys.
-- Shader: `uTint` on every screen (0.88 grey; hr-* shots 0.46/0.42/0.56 violet, per assets handoff). S7 kit city colour x0.68.
-- Merged `origin/v2-assets` (8721bad). meshopt `useWorkers` breaks after Vite minify (`workerProcess is not defined`): do not enable.
+## Done in r6 (only `src/three/**`)
+- S7 end stage rebuilt: `b/system` diorama dropped from `KITS` (its ground disc was the puck), path/mark code removed. New calm skyline past the city (z -197 to -238) made of the journey's objects (laptop, phones, RAL HR monitor, side monitor, graph nodes + tubes) as one merged dark-glass mesh: fresnel lavender rims, dim violet screens, depth haze, fades in with `skyU`. Additive mirror copy on a separate end floor plane (no depth write) = subtle reflective floor; grid and city pulse fade out past z -160.
+- S7 logo kit: one mesh scaled to 6.4 wide, centred, plain cloned materials (the old flat-base test made the whole mark 22% additive). Centre-right on desktop, centred on phones, mirrored for AR about x 0.55. New frontal end camera keys (0.93/0.975/1.0) + slow settle (engine `ew`).
+- S3: monitor arc `MON3` (side screens turned 0.5 rad), laptop front-left, phone propped front-right, desk narrowed: one set inside the right 60%. New rest keys; portrait gets extra pull-back at the middle rest (engine `web`).
+- S5: nodes re-laid so the left 40% stays clear (AR mirrors around the rest axis). Main tube E[0] (node 2 into central node 4) carries one mint pulse (shader head + trail, core/halo sprites, flash at node 4); other pulses are now lavender.
+- S0: mirrored slab removed, soft vivid glow under the bar. S6: portrait fans the payslips above the monitor (`pt6` blend).
+- Skyline geos go non-indexed before `mergeGeometries` (RoundedBox is non-indexed).
 
-## Per-tier numbers (journey-shots, headless Edge 960x540, T3)
-| | before (procedural) | after (kits) |
-|---|---|---|
-| end scene calls / tris | 9 / 33.5k | 21 / 73.6k |
-| console errors | 0 | 0 |
-| bytes T3 / T2 | n/a | 3.6 MB / 1.4 MB (budget 4 / 2.5) |
-T2 phone and T1 not measured this round. No feel.mjs run yet.
+## Rubric (eyeball, final sheets, 0 console errors, tsc + build pass)
+| scene | 1440 | 390 | note |
+|---|---|---|---|
+| 0 prompt | pass | pass | glow, no empty box |
+| 1 idea | pass | pass | |
+| 2 scope | pass | pass | |
+| 3 web | pass | pass | full set in frame; sites small but legible at 1440 |
+| 4 apps | pass | pass | |
+| 5 auto | pass | pass | mint pulse clear at 768; 390 edge nodes touch the frame |
+| 6 hr | pass | pass | |
+| 7 end | pass | pass | skyline reads as objects; could still be calmer |
+768x1024 and AR 390 checked: pass. AR 390 S6 shows a thin diagonal light streak bottom-right (not from r6 edits, check).
 
-## Rubric (eyeball, 960x540 only; full 1440/390 pass NOT done)
-| scene | verdict | note |
-|---|---|---|
-| 0 prompt | pass | hero CTA buttons overlap the slab (layout, not engine) |
-| 1 idea | pass | nodes now 1.3x, tunnel reads |
-| 2 scope | pass | wire laptop + blueprint cells |
-| 3 web | weak | monitors straight + framing tight; laptop/phone off frame at p .43 |
-| 4 apps | pass | real app screens |
-| 5 auto | pass | tubes are still procedural cyan, kit tube unused |
-| 6 hr | pass | tint fixed; cards hug left edge |
-| 7 end | pass | diorama above copy, copy on dark; logo a little big |
-
-## Left, in order
-1. T1 stills-with-parallax mode (Journey.tsx), re-render 8 `public/journey/*.webp` with kits, check `?tier=0` + WebGL off.
-2. Measure boot stalls at hero after the upload queue (feel.mjs, before/after same run).
-3. Rubric pass at 1440x900 + 390x844 next to igloo; S3 framing (angle monitors or widen cam), S5 use kit tubes.
-4. Phone portrait + AR overlay copy at 390.
-5. `npm run build` (full, incl. SSR + prerender), no em dashes.
+## Next (r7), in order
+1. T1 stills mode lands (parallel agent), then re-render `public/journey/*.webp` from the new frames.
+2. S7 polish: logo halo stronger, maybe fewer far skyline pieces; S3 a touch closer on desktop.
+3. feel.mjs headed run, boot stalls.
 
 ## Gotchas
-CRLF in world/engine/Journey (scripted edits must normalise). node_modules is a junction (ignored). Push: `git push origin HEAD:v2-engine`.
+CRLF in world/engine/Journey (scripted edits normalise to LF). Worktree has its own `npm ci`. meshopt workers stay off. Bash heredoc + `cd` is refused in worktrees: write scripts with the Write tool. Shots: pass the base URL WITHOUT a trailing slash or `ar` loads `//ar/` (English). Push: `git push origin HEAD:v2-engine`.
+
+## Stills mode (T0/T1, no WebGL2)
+- `src/components/Journey/JourneyStills.tsx` + `.css`. T0/T1, no WebGL2, or a failed engine import adds `.jr--stills`: same sticky stage, overlay copy, HUD and one damped `p` (Journey.tsx); `createStills().frame(p)` replaces `engine.frame`. No three.js/GLB request (checked ?tier=0, ?tier=1, `--disable-webgl`: 0 requests, 0 console errors).
+- Layers: back glow (slow), the still (translateY + push-in scale per scene), front haze (fast, opposite). The next still fades in on top at the midpoint between copy windows (from `OVERLAYS`); the covered one is hidden. Loads the current scene + 2 ahead, one at a time, shown only after `img.decode()`; `fetchpriority=high` on the first (idea, dimmed 0.32 behind the hero).
+- Reduced motion: same static stack, now keyed on `html[data-reduced-motion="true"]` or `.jr--static` (was `data-motion="static"`, which also caught T0).
+- feel.mjs, one run, this machine's rAF is 145 Hz: low 6x journey section drop 11.9% stills vs 17.6% 3D; mid 4x row 7.3% vs 10.3%, journey section under 2.4% vs 9.6%. Low misses < 8% at 145 Hz (p95 13.9 ms, so no drops at 60 Hz). Next: every-other-frame writes at 120 Hz+, or re-measure at 60 Hz.
+- Layout 320/390/768 EN + AR: no horizontal scroll. S3 portrait: busy still text under the copy (scrim holds).
+- TODO: re-render `public/journey/*.webp` with `scripts/perf/journey-shots.mjs` once scene composition is final (current stills predate r5; there is no `prompt` still). AVIF not added.
+- Seen: tier 3 also fetched all 8 webps (the lazy `display:none` `.jr-still` imgs in the overlays, pre-existing). Worth checking.

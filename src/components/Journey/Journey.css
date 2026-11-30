@@ -41,7 +41,7 @@ html[data-ptier="1"] .jr-vignette { opacity: 1; }
   inset: 0;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   text-align: center;
-  padding: 88px 20px 22vh;
+  padding: 88px 20px 4vh;
   pointer-events: auto;
 }
 .jr-eyebrow {
@@ -61,6 +61,8 @@ html[data-ptier="1"] .jr-vignette { opacity: 1; }
   text-shadow: 0 1px 18px rgba(12, 7, 21, 0.9);
 }
 .jr-ctas { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 30px; }
+/* the 3D prompt slab gets its own row under the buttons: the engine lens-shifts it onto this box */
+.jr-slot { flex: none; width: min(620px, 100%); height: clamp(72px, 11vh, 112px); margin-top: clamp(24px, 5vh, 56px); }
 
 .jr-btn {
   display: inline-flex; align-items: center; justify-content: center;
@@ -151,36 +153,36 @@ html[dir="rtl"] .jr-hud-l { letter-spacing: 0; text-transform: none; }
   .jr-scroll { display: none; }
 }
 
-/* ---------- static: T0, reduced motion, no WebGL2 ---------- */
-html[data-motion="static"] .jr, .jr.jr--static { height: auto; }
-html[data-motion="static"] .jr-stage, .jr--static .jr-stage {
+/* ---------- static stack: reduced motion (T0/T1 use the stills mode, JourneyStills.css) ---------- */
+html[data-reduced-motion="true"] .jr, .jr.jr--static { height: auto; }
+html[data-reduced-motion="true"] .jr-stage, .jr--static .jr-stage {
   position: relative; height: auto; overflow: visible; contain: none;
   padding-bottom: 72px;
 }
-html[data-motion="static"] :is(.jr-canvas, .jr-vignette, .jr-hud, .jr-scroll),
+html[data-reduced-motion="true"] :is(.jr-canvas, .jr-vignette, .jr-hud, .jr-scroll),
 .jr--static :is(.jr-canvas, .jr-vignette, .jr-hud, .jr-scroll) { display: none; }
-html[data-motion="static"] .jr-ov, .jr--static .jr-ov {
+html[data-reduced-motion="true"] .jr-ov, .jr--static .jr-ov {
   position: relative; inset: auto; translate: none; opacity: 1 !important; visibility: visible !important;
   transform: none !important; pointer-events: auto !important; will-change: auto;
 }
-html[data-motion="static"] .jr-hero, .jr--static .jr-hero { min-height: 88svh; padding-bottom: 8vh; }
-html[data-motion="static"] .jr-line, .jr--static .jr-line {
+html[data-reduced-motion="true"] .jr-hero, .jr--static .jr-hero { min-height: 88svh; padding-bottom: 8vh; }
+html[data-reduced-motion="true"] .jr-line, .jr--static .jr-line {
   width: min(1180px, calc(100% - 32px)); margin: 0 auto 56px;
   display: grid; grid-template-columns: 1.35fr 1fr; gap: clamp(20px, 4vw, 56px); align-items: center;
 }
-html[data-motion="static"] .jr-line::before, .jr--static .jr-line::before { display: none; }
-html[data-motion="static"] .jr-still, .jr--static .jr-still {
+html[data-reduced-motion="true"] .jr-line::before, .jr--static .jr-line::before { display: none; }
+html[data-reduced-motion="true"] .jr-still, .jr--static .jr-still {
   display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover;
   border-radius: 18px; border: 1px solid rgba(209, 196, 233, 0.12); background: #160e27;
 }
-html[data-motion="static"] .jr-line:nth-of-type(odd) .jr-still, .jr--static .jr-line:nth-of-type(odd) .jr-still { order: 2; }
-html[data-motion="static"] .jr-chip, .jr--static .jr-chip { position: static; opacity: 1 !important; transform: none !important; margin: 0 8px 8px 0; }
-html[data-motion="static"] .jr-chips, .jr--static .jr-chips { height: auto; display: flex; flex-wrap: wrap; }
-html[data-motion="static"] .jr-line--end, .jr--static .jr-line--end { display: block; text-align: center; }
-html[data-motion="static"] .jr-line--end .jr-still, .jr--static .jr-line--end .jr-still { margin-bottom: 28px; }
+html[data-reduced-motion="true"] .jr-line:nth-of-type(odd) .jr-still, .jr--static .jr-line:nth-of-type(odd) .jr-still { order: 2; }
+html[data-reduced-motion="true"] .jr-chip, .jr--static .jr-chip { position: static; opacity: 1 !important; transform: none !important; margin: 0 8px 8px 0; }
+html[data-reduced-motion="true"] .jr-chips, .jr--static .jr-chips { height: auto; display: flex; flex-wrap: wrap; }
+html[data-reduced-motion="true"] .jr-line--end, .jr--static .jr-line--end { display: block; text-align: center; }
+html[data-reduced-motion="true"] .jr-line--end .jr-still, .jr--static .jr-line--end .jr-still { margin-bottom: 28px; }
 @media (max-width: 760px) {
-  html[data-motion="static"] .jr-line, .jr--static .jr-line { grid-template-columns: 1fr; }
-  html[data-motion="static"] .jr-line .jr-still, .jr--static .jr-line .jr-still { order: 0 !important; }
+  html[data-reduced-motion="true"] .jr-line, .jr--static .jr-line { grid-template-columns: 1fr; }
+  html[data-reduced-motion="true"] .jr-line .jr-still, .jr--static .jr-line .jr-still { order: 0 !important; }
 }
 
 /* Shared pill buttons (moved from the v1 PromptToProduct; home sections use them). */
@@ -214,3 +216,6 @@ html[data-motion="static"] .jr-line--end .jr-still, .jr--static .jr-line--end .j
   outline: 2px solid var(--violet-400);
   outline-offset: 3px;
 }
+
+/* the graph fills the frame: a deeper scrim keeps its nodes from reading through the copy */
+.jr-line--auto::before { background: radial-gradient(closest-side, rgba(12, 7, 21, 0.8), rgba(12, 7, 21, 0)) !important; }
