@@ -12,6 +12,8 @@ export interface WorkItem {
   ink: string;
   logo: string;
   logoClass: string;
+  /** Base path of live-site screenshot (.avif/.webp, 1440w + -800 suffix). */
+  shot?: string;
   tag: Record<Lang, string>;
   title: Record<Lang, string>;
   line: Record<Lang, string>;
@@ -26,6 +28,7 @@ export const WORK: WorkItem[] = [
     bg: "#A8302E",
     ink: "#F5E8D5",
     logo: "/assets/opt/palmnplate.webp",
+    shot: "/assets/work/palmnplate",
     logoClass: "is-mark",
     tag: { en: "Hospitality · Membership", ar: "ضيافة · عضويات" },
     title: { en: "A members-only dining club, online.", ar: "نادي طعام حصري للأعضاء، على الإنترنت." },
@@ -42,6 +45,7 @@ export const WORK: WorkItem[] = [
     bg: "#0B2545",
     ink: "#C9A24A",
     logo: "/assets/opt/knightsgate-full.webp",
+    shot: "/assets/work/knightsgate",
     logoClass: "is-plate",
     tag: { en: "Capital · Partnerships", ar: "استثمار · شراكات" },
     title: { en: "A web presence that earns trust first.", ar: "حضور رقمي يكسب الثقة أولًا." },
@@ -59,6 +63,7 @@ export const WORK: WorkItem[] = [
     bg: "#0a0e1f",
     ink: "#FFD166",
     logo: letterlockMark,
+    shot: "/assets/work/letterlock",
     logoClass: "is-mark",
     tag: { en: "Our own game · Web app", ar: "لعبتنا الخاصة · تطبيق ويب" },
     title: { en: "Letterlock, a trivia board game.", ar: "Letterlock، لعبة أسئلة على لوحة." },

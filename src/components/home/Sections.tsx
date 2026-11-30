@@ -61,7 +61,7 @@ export function Work() {
         { clipPath: "inset(0% 0% 0% 0% round 24px)", duration: 1.3 },
         0,
       )
-        .from(card.querySelector(".wk-logo"), { scale: 0.86, autoAlpha: 0, duration: 1.3 }, 0.1)
+        .from(card.querySelector(".wk-logo, .wk-img"), { scale: card.querySelector(".wk-img") ? 1.08 : 0.86, autoAlpha: 0, duration: 1.3 }, 0.1)
         .from(card.querySelectorAll(".wk-body > *"), { y: 26, autoAlpha: 0, stagger: 0.11 }, 0.15);
     });
   });
@@ -87,7 +87,14 @@ export function Work() {
                   <span className="wk-url">{w.host}</span>
                 </span>
                 <span className="wk-stage">
-                  <img className={`wk-logo ${w.logoClass}`} src={w.logo} alt="" loading="lazy" decoding="async" />
+                  {w.shot ? (
+                    <picture>
+                      <source type="image/avif" srcSet={`${w.shot}-800.avif 800w, ${w.shot}.avif 1440w`} sizes="(max-width: 900px) 92vw, 760px" />
+                      <img className="wk-img" src={`${w.shot}-800.webp`} srcSet={`${w.shot}-800.webp 800w, ${w.shot}.webp 1440w`} sizes="(max-width: 900px) 92vw, 760px" width={1440} height={900} alt={`${w.host} home page`} loading="lazy" decoding="async" />
+                    </picture>
+                  ) : (
+                    <img className={`wk-logo ${w.logoClass}`} src={w.logo} alt="" loading="lazy" decoding="async" />
+                  )}
                 </span>
               </a>
               <div className="wk-body">
