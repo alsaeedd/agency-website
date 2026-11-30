@@ -1,35 +1,35 @@
-# HANDOFF: v2 3D journey engine (branch `v2-engine`)
+# HANDOFF: v2 3D journey engine (branch `v2-engine`, round 3 checkpoint)
 
-## Done
-- `src/three/bus.ts`: one config (damping k1 4.7 / k2 9.8, overlay windows, rests, scene starts). No three import.
-- `src/three/world.ts`: 8 procedural islands (prompt slab + glyph burst, data tunnel, blueprint-to-laptop sweep + portal flash, 3-monitor studio, phone fan + mint dots, automation graph + mint pulses, RAL HR monitor/phone/cards, circuit city + rail trace + logo). Unlit shaders, exp2 fog, gradient sky, no lights or shadows.
-- `src/three/engine.ts`: renderer, CatmullRom rail (KEYS in world.ts), portrait fov/distance fix, composite pass on T2+ (MSAA RT, vignette, dither, velocity chroma, flash), adaptive DPR (0.6 to 1, 2 s windows), half-rate when settled, `compileAsync` warm-up, `ral:tier` downgrade.
-- Real shots from `public/shots/manifest.json` (webp, ImageBitmap, idle `initTexture`); full-page shots scroll inside the S3 monitors. GLBs (laptop, phone, logo) on T2+ via GLTF + KTX2 + meshopt replace the procedural bodies.
-- `src/components/Journey/*`: sticky stage, HTML hero + 8 EN/AR lines, HUD, one gsap.ticker loop, settle-snap, static fallback markup.
-- `App.tsx`: Journey replaces PromptToProduct (deleted). Lenis lerp 0.2 on all desktops, `autoRaf:false`, prioritized ticker, `lagSmoothing(0)`. `.p2p-btn` styles moved to Journey.css (Sections.tsx uses them).
-- `scripts/perf/journey-shots.mjs <outDir> [url] [p,p,..]`: headless Edge smoke, key frames, GLSL error hook.
+## State
+- Engine: `src/three/{bus,world,engine}.ts` (8 procedural islands, rail camera, comp pass T2+, real shots, GLBs T2+). Journey UI: `src/components/Journey/*`. Stills: `public/journey/*.webp`.
+- Debug: `?jdebug` gives `window.__journey {goto, still, ready, stats}`; `?tier=0..3` forces a tier. Scratch sweep used this round: journey-only touch sweep with rAF intervals + LoAF mapped to progress (rebuild from feel.mjs helpers; it does NOT apply feel's GPU/memory probe, so add that to get a real T1).
 
-## Numbers (round 2, feel.mjs on vite preview, real wheel, 145 Hz)
-- Desktop T3: wheel 3.1% drop, pad 0.4%, keys 0.4%; journey section itself 0.3%. Drops sit in non-journey sections (work 10.9%, services 14.8%) + 4 LoAF 73 to 83 ms with no script attribution (style/paint, not ours).
-- Mid (4x, T2) 14.6% drop (journey 14.4%, work 35%); low (6x, T1) 35.3% (journey 45%, work 84%). LoAF top = gsap ticker (whole ticker: ScrollTrigger + Lenis + journey).
-- Isolated engine sweep (scratch jr.cjs prof, goto 0.1 to 0.95 in 5 s, 390x844 dpr3): T2@4x 1.6% drop, T1@6x 1.3%, but one 110 to 118 ms hitch. getProgramInfoLog was 140 ms of it: fixed (checkShaderErrors only on ?jdebug). Remaining hitch is likely first-render geometry upload of islands hidden at boot (WIN visibility).
-- 0 console errors, 0 404s. Build passes.
+## Round 3 (this checkpoint)
+- Freeze root cause: three keys programs on output colour space (render target = linear, canvas = sRGB). compileAll compiled for the canvas while T2+ renders into the comp RT, so every hidden island recompiled synchronously on first appearance. compileAll now targets the real RT; recompiles after a tier drop.
+- Warm-up: before reveal, one island per rAF is drawn with every child forced visible + unculled (geometry/texture upload). After GLBs load or a tier drop, the same warm runs one island per still frame.
+- Phones: DPR cap T2 coarse 1.0 (was 1.25), T1 coarse 0.85; no MSAA on coarse; settled frames render every 3rd frame on phones, every 4th on T1 (desktop stays every 2nd). Matrix updates only for visible top-level groups. S4 dot buffer upload only while S4 is visible.
 
-## Done this round
-- engine.ts: renderer.debug.checkShaderErrors = ?jdebug only (kills sync shader-log stalls).
-- Journey.tsx: overlay visibility/pointerEvents written only on flip.
-- public/journey/{idea,scope,web,apps,auto,hr,launch,end}.webp rendered from the real engine at T3 1280x720 (23 to 150 KB). AVIF skipped (canvas cannot encode it).
+## Numbers (vite preview, after round 3)
+| Run | Result |
+|---|---|
+| feel mid (4x, T2) | 12.1% overall (was 14.6); journey under 8.6% (not in worst 4); worst = work 40.6%, clients 23.3% (home agent) |
+| feel low (6x, T1) | 22.7% overall (was 35.3); journey 31.4%; work 59.3% |
+| journey-only sweep, mid 4x, T2 | run 1: 3.5% drop, run 2: 0.5%, then 0.6%; all frames over 50 ms sit at p = 0.000 (boot uploads at the hero, none mid-journey) |
+| journey-only sweep, 6x CPU, T2 | 0.5% / 0.2%, max 35 ms, 0 frames over 50 ms |
+| feel desktop wheel | journey 3.2% (round 2: 0.3%); work 19%, services 17.1%. Recheck on a quiet machine (other agents were running) |
+- Build passes, tsc clean, 0 console errors in sweeps.
 
 ## Remaining (in order)
-1. Boot warm-up: render once with every island visible (showAll) before reveal so geometry uploads do not hitch mid-scroll; re-run feel. Then attribute mobile drops in the gsap ticker (ScrollTrigger of other sections vs journey) with a CDP trace on mid; targets desk <2%, mid <8%, no frame >50 ms, settle <350 ms (settle not measured yet).
-2. Check the stills visually (scope/auto are 24 KB, may be too dark) and with ?tier=0 and WebGL off.
-3. Rubric pass (ART-DIRECTION.md lives on origin/redesign-2027: git show it to a scratch file) for all 8 rests at 1440x900 + 390x844; scratch/jr.cjs review mode does goto + screenshot per rest. Not started.
-4. Mobile portrait + AR/RTL at 390 and 768 (mirror the web-rest camera offset for RTL). Not started.
-5. Optional T3 bloom.
-- Note: another agent worktree (a7b23) holds local branch v2-engine and runs previews on 4317/4391; use other ports. This round pushed from local branch v2-engine-afb to origin/v2-engine.
+1. Desktop journey 3.2%: rerun feel desktop alone; if real, suspect the post-GLB warm queue (one heavy unculled island per still frame) or syncMatrices; target < 1%.
+2. Boot stalls at p = 0 (frames 63 to 146 ms while still at the hero): shot `initTexture` + GLB warm on SwiftShader. Split big textures or delay GLB warm until first scroll pause; recheck "no frame > 50 ms".
+3. T1: run feel low (journey 31.4%). If still > 8%, add a stills mode inside the sticky stage (current scene's still, crossfade by progress, light translate parallax, same layout height) and switch T1 coarse to it.
+4. Fallback stills: check scope/auto (24 KB, maybe too dark), `?tier=0`, WebGL off.
+5. Phone portrait framing + AR (RTL) overlays at 390 and 768.
+6. Rubric pass (ART-DIRECTION.md on origin/redesign-2027) for all 8 rests at 1440x900 + 390x844, second pass on failures. Not started: no scene scored yet.
+7. Final: build, 0 console errors, no em dashes.
 
 ## Gotchas
-- three ShaderChunks have no trailing newline: anything after an `#include` on the same line breaks compile. MV/OUT strings now end in newlines; keep it that way.
-- `compileAsync` hides three's shader error log: use the hook in journey-shots.mjs.
-- App.tsx uses CRLF. The worktree shell policy rejects compound commands (`&`, subshells): run plain commands.
-- Debug: `?jdebug` exposes `window.__journey {goto(p|null), still(w,h), ready(), stats()}`; `?tier=0..3` forces a tier.
+- engine.ts and App.tsx use CRLF: scripted edits must normalise line endings.
+- Worktree `node_modules`: junction to a worktree that has `@types/three` (main checkout lacks it; tsc fails there).
+- three ShaderChunks have no trailing newline; keep MV/OUT strings ending in newlines. `compileAsync` hides GLSL errors: use the hook in journey-shots.mjs.
+- Other worktrees hold local `v2-engine`; push with `git push origin HEAD:v2-engine`, use a free preview port (this round 4483).

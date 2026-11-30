@@ -21,7 +21,9 @@ export interface EngineOpts { host: HTMLElement; lang: Lang; tier: number; coars
 interface ShotVar { format: string; w: number; h: number; path: string }
 interface Shot { id: string; kind: string; w: number; h: number; variants: ShotVar[] }
 
-const DPR_CAP = (t: number) => (t >= 3 ? 1.5 : t === 2 ? 1.25 : 1);
+// phones get a lower cap per tier (fill rate + CPU), desktops keep theirs
+const DPR_CAP = (t: number, coarse: boolean) => (t >= 3 ? 1.5 : t === 2 ? (coarse ? 1 : 1.25) : coarse ? 0.85 : 1);
+const raf = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
 const idle = () => new Promise<void>((r) => {
   if ("requestIdleCallback" in window) window.requestIdleCallback(() => r(), { timeout: 600 });
   else setTimeout(r, 32);
@@ -53,7 +55,7 @@ export async function createEngine(o: EngineOpts): Promise<Engine> {
 
   // ---- composite (T2+): vignette, dither/grain, velocity chroma, portal flash ----
   let useComp = tier >= 2;
-  const rt = new THREE.WebGLRenderTarget(2, 2, { samples: tier >= 3 ? 4 : 2, colorSpace: THREE.SRGBColorSpace, depthBuffer: true });
+  const rt = new THREE.WebGLRenderTarget(2, 2, { samples: tier >= 3 ? 4 : coarse ? 0 : 2, colorSpace: THREE.SRGBColorSpace, depthBuffer: true });
   const compU = { tDiffuse: { value: rt.texture }, uTime: { value: 0 }, uVel: { value: 0 }, uFlash: { value: 0 } };
   const compMat = new THREE.ShaderMaterial({
     uniforms: compU, depthTest: false, depthWrite: false,
@@ -111,7 +113,7 @@ export async function createEngine(o: EngineOpts): Promise<Engine> {
   // ---- sizing + adaptive resolution ----
   let scale = 1, dpr = 1, w = 1, h = 1;
   const applySize = () => {
-    dpr = Math.min(window.devicePixelRatio || 1, DPR_CAP(tier)) * scale;
+    dpr = Math.min(window.devicePixelRatio || 1, DPR_CAP(tier, coarse)) * scale;
     renderer.setPixelRatio(dpr);
     renderer.setSize(w, h, false);
     rt.setSize(Math.round(w * dpr), Math.round(h * dpr));
@@ -125,9 +127,13 @@ export async function createEngine(o: EngineOpts): Promise<Engine> {
   };
 
   let lastP = 0, lastVel = 0, lastTime = 0;
+  // manual matrix update: only visible top-level groups (hidden islands cost nothing)
+  scene.matrixWorldAutoUpdate = false;
+  const syncMatrices = () => { for (const c of scene.children) if (c.visible) c.updateMatrixWorld(); };
   const draw = (p: number, time: number, vel: number) => {
     place(p);
     world.update(p, time, vel, camera);
+    syncMatrices();
     renderer.info.reset();
     if (useComp) {
       renderer.setRenderTarget(rt);
@@ -139,13 +145,33 @@ export async function createEngine(o: EngineOpts): Promise<Engine> {
       renderer.render(compScene, compCam);
     } else renderer.render(scene, camera);
   };
+  // compile against the target the scene really renders to: a render target gets linear output,
+  // the canvas sRGB, and three keys programs on that, so compiling for the wrong one means a
+  // synchronous recompile (the ~118 ms freeze) the first time each hidden island appears
   const compileAll = () => {
     world.showAll(true);
     world.update(lastP, lastTime, 0, camera);
+    scene.updateMatrixWorld();
+    renderer.setRenderTarget(useComp ? rt : null);
     const a = renderer.compileAsync(scene, camera);
+    renderer.setRenderTarget(null);
     world.showAll(false);
     world.update(lastP, lastTime, 0, camera);
-    return Promise.all([a, renderer.compileAsync(compScene, compCam)]);
+    return Promise.all([a, useComp ? renderer.compileAsync(compScene, compCam) : null]);
+  };
+  // geometry + texture upload: draw one island per frame, every child forced visible and unculled,
+  // into the real target (never shown: before reveal the canvas is hidden, after it the frame's draw overwrites it)
+  const warmQ: THREE.Object3D[] = [];
+  const warmOne = (root: THREE.Object3D) => {
+    if (root.parent !== scene) return;
+    const saved: [THREE.Object3D, boolean, boolean][] = [];
+    for (const c of scene.children) { saved.push([c, c.visible, c.frustumCulled]); c.visible = c === root; }
+    root.traverse((o) => { if (o !== root) saved.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
+    root.updateMatrixWorld(true);
+    renderer.setRenderTarget(useComp ? rt : null);
+    renderer.render(scene, camera);
+    renderer.setRenderTarget(null);
+    for (const [ob, v, fc] of saved) { ob.visible = v; ob.frustumCulled = fc; }
   };
 
   // frame pacing: refresh estimate + drop rate over 2 s windows of active scrolling
@@ -172,6 +198,7 @@ export async function createEngine(o: EngineOpts): Promise<Engine> {
     if (tier <= 1) useComp = false;
     world.setTier(tier);
     applySize();
+    void compileAll().then(() => { warmQ.push(...scene.children); });
   };
   window.addEventListener("ral:tier", onTier);
 
@@ -246,12 +273,14 @@ export async function createEngine(o: EngineOpts): Promise<Engine> {
       } catch (e) { console.warn("[journey] glb", kind, e); }
     }
     ktx2.dispose();
+    warmQ.push(...scene.children);
   };
 
   // ---- boot: size, compile everything, warm one frame, then reveal ----
   resize();
   place(0);
   await compileAll();
+  for (const c of [...scene.children]) { await raf(); if (dead) break; warmOne(c); }
   draw(0, 0, 0);
   void loadShots().then(loadGLBs);
 
@@ -267,9 +296,12 @@ export async function createEngine(o: EngineOpts): Promise<Engine> {
       mx = nx; my = ny;
       idleFrames = moved ? 0 : idleFrames + 1;
       frameNo++;
-      // settled: ambient motion at half rate; T1 on 100 Hz+ screens: every other frame
-      const half = idleFrames > 30 || (tier <= 1 && 1000 / base >= 100);
-      if (half && frameNo % 2) return;
+      // settled: ambient motion at a reduced rate (half on desktop, a third on phones, a quarter on T1);
+      // T1 on 100 Hz+ screens: every other frame even while moving
+      const div = idleFrames > 30 ? (tier <= 1 ? 4 : coarse ? 3 : 2) : tier <= 1 && 1000 / base >= 100 ? 2 : 1;
+      if (div > 1 && frameNo % div) return;
+      // pending warm-ups (GLBs, tier change) only on still frames, one island each
+      if (warmQ.length && !moved) warmOne(warmQ.shift()!);
       if (moved && idleFrames === 0) sample(iv, now);
       lastP = p; lastVel = vel; lastTime = time; dirty = false;
       draw(p, time, vel);

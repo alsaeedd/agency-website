@@ -958,7 +958,7 @@ export function buildWorld(ctx: WorldCtx): World {
     // S4: fan -> line, notification dots
     const f = smooth(0.515, 0.6, p);
     const dp = (g4.userData as { dots: Float32Array }).dots;
-    phones.forEach((d, i) => {
+    if (g4.visible || showAllOn) phones.forEach((d, i) => {
       const k = i - 1.5;
       d.group.position.set(8 + lerp(k * 0.55, k * 1.55, f), lerp(-0.2 - Math.abs(k) * 0.12, -0.1, f), -78 + lerp(Math.abs(k) * 0.25, 0, f));
       d.group.rotation.set(0, lerp(-k * 0.12, -0.18, f), lerp(-k * 0.2, 0, f));
@@ -966,7 +966,7 @@ export function buildWorld(ctx: WorldCtx): World {
       dp.set([tmpV.x, tmpV.y, tmpV.z], i * 3);
       d.screen.scroll = 0;
     });
-    (g4.userData as { dg: THREE.BufferGeometry }).dg.attributes.position.needsUpdate = true;
+    if (g4.visible || showAllOn) (g4.userData as { dg: THREE.BufferGeometry }).dg.attributes.position.needsUpdate = true;
     dotU.value = smooth(0.53, 0.56, p);
 
     // S5
