@@ -37,6 +37,7 @@
     "globals": "^15.11.0",
     "lightningcss": "^1.32.0",
     "meshoptimizer": "^0.22.0",
+    "playwright-core": "^1.49.1",
     "shadcn": "^4.1.0",
     "terser": "^5.48.0",
     "three": "^0.170.0",

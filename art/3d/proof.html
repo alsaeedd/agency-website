@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>RAL 3D proof</title>
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; }
+    body { background: radial-gradient(ellipse 70% 60% at 50% 42%, rgba(180, 80, 255, 0.16), transparent 70%), #0c0715; }
+    canvas { display: block; }
+    #hud { position: fixed; left: 12px; top: 10px; font: 12px/1.45 ui-monospace, Consolas, monospace; color: #d1c4e9;
+      white-space: pre; background: rgba(12, 7, 21, 0.7); padding: 6px 9px; border: 1px solid rgba(209, 196, 233, 0.15); border-radius: 6px; }
+  </style>
+</head>
+<body>
+  <div id="hud">loading...</div>
+  <script type="module" src="./proof.mjs"></script>
+</body>
+</html>

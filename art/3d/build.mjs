@@ -89,7 +89,8 @@ async function main() {
       for (const m of doc.getRoot().listMaterials()) {
         m.setExtension('KHR_materials_unlit', unlit.createUnlit()).setMetallicFactor(0).setRoughnessFactor(1);
       }
-      await doc.transform(dedup(), prune(), weld(), ktx(codec, size), meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
+      // keepAttributes: screen UVs have no texture in the file (swapped at runtime) and must survive prune.
+      await doc.transform(dedup(), prune({ keepAttributes: true }), weld(), ktx(codec, size), meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
       const file = tier === 'desktop' ? `${name}.glb` : `${name}-${tier}.glb`;
       await io.write(path.join(PUB, file), doc);
       let tris = 0;

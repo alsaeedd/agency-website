@@ -54,7 +54,7 @@ lid.location = (0, D / 2 - 0.02, H + 0.004)
 lid.rotation_euler.x = -math.radians(112)
 
 # Screen on the lid's underside (normal -Z in lid space). UV: u left->right, v hinge(0)->top edge(1).
-screen = rounded_rect_plane("Laptop_Screen", 2.80, 1.75, 0.035, -0.0008, normal_up=False, mat=scr)
+screen = rounded_rect_plane("Laptop_Screen", 2.80, 1.75, 0.035, -0.0008, normal_up=True, mat=scr)  # the X mirror below flips it to face -Z
 transform_mesh(screen, Matrix.Translation((0, -0.18 - 1.75 / 2, 0)) @ Matrix.Rotation(math.pi, 4, "Z") @ Matrix.Scale(-1, 4, (1, 0, 0)))
 screen.parent = lid
 lid.parent = base
