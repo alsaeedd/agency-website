@@ -286,6 +286,7 @@ export default function Journey({ onContactClick, onWork }: Props) {
             <button type="button" className="jr-btn jr-btn--primary" onClick={onContactClick}>{L.cta}</button>
             <button type="button" className="jr-btn jr-btn--ghost" onClick={onWork}>{L.work}</button>
           </div>
+          <div className="jr-slot" aria-hidden="true" />
           <span className="jr-scroll" aria-hidden="true">{L.scroll}<i /></span>
         </div>
 

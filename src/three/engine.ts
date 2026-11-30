@@ -6,6 +6,7 @@
 import * as THREE from "three";
 import type { Lang } from "../i18n";
 import { buildWorld, KEYS } from "./world";
+import { OVERLAYS, SCENE_STARTS, smooth as sm } from "./bus";
 import { clamp01 } from "./bus";
 
 export interface EngineStats { calls: number; tris: number; dpr: number; scale: number; hz: number; tier: number; drops: number }
@@ -56,18 +57,20 @@ export async function createEngine(o: EngineOpts): Promise<Engine> {
   // ---- composite (T2+): vignette, dither/grain, velocity chroma, portal flash ----
   let useComp = tier >= 2;
   const rt = new THREE.WebGLRenderTarget(2, 2, { samples: tier >= 3 ? 4 : coarse ? 0 : 2, colorSpace: THREE.SRGBColorSpace, depthBuffer: true });
-  const compU = { tDiffuse: { value: rt.texture }, uTime: { value: 0 }, uVel: { value: 0 }, uFlash: { value: 0 } };
+  const compU = { tDiffuse: { value: rt.texture }, uTime: { value: 0 }, uVel: { value: 0 }, uFlash: { value: 0 }, uKey: { value: new THREE.Vector3(0, 1, 0) }, uTint: { value: new THREE.Vector3(1, 1, 1) } };
   const compMat = new THREE.ShaderMaterial({
     uniforms: compU, depthTest: false, depthWrite: false,
     vertexShader: /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
     fragmentShader: /* glsl */ `
-      uniform sampler2D tDiffuse; uniform float uTime, uVel, uFlash; varying vec2 vUv;
+      uniform sampler2D tDiffuse; uniform float uTime, uVel, uFlash; uniform vec3 uKey, uTint; varying vec2 vUv;
       float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
       void main() {
         vec2 d = vUv - 0.5;
         vec2 off = d * uVel * 0.012;
         vec3 c = vec3(texture2D(tDiffuse, vUv - off).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv + off).b);
         c *= mix(0.5, 1.0, smoothstep(0.95, 0.28, length(d * vec2(1.0, 1.2))));
+        // per-scene mood: a screen-space key wash from the light side + a warm/cool grade
+        c *= uTint * (1.0 + uKey.z * clamp(dot(d * vec2(1.4, 1.0), uKey.xy) * 1.6, -0.7, 0.7));
         c = mix(c, vec3(0.93, 0.88, 1.0), uFlash * (0.55 + 0.45 * smoothstep(0.7, 0.0, length(d))));
         gl_FragColor = vec4(c, 1.0);
         #include <colorspace_fragment>
@@ -85,6 +88,31 @@ export async function createEngine(o: EngineOpts): Promise<Engine> {
   const posC = new THREE.CatmullRomCurve3(KEYS.map((k) => new THREE.Vector3(...k[1])), false, "centripetal");
   const lookC = new THREE.CatmullRomCurve3(KEYS.map((k) => new THREE.Vector3(...k[2])), false, "centripetal");
   const P = new THREE.Vector3(), L = new THREE.Vector3();
+  // ---- composition: copy owns the left 40% (desktop, right in AR) or the bottom third (portrait).
+  // An off-axis lens shift (no perspective change) frames each scene's subject on the free side;
+  // in the hero it lands the 3D prompt slab on the reserved .jr-slot row under the buttons. ----
+  const dirX = lang === "ar" ? -1 : 1;
+  const UP = new THREE.Vector3(0, 1, 0), SLAB = new THREE.Vector3(0, 0.35, 0), tv = new THREE.Vector3();
+  let slotY = NaN, shX = NaN, shY = NaN;
+  const measureSlot = () => {
+    const s = host.parentElement?.querySelector<HTMLElement>(".jr-slot");
+    slotY = s && h > 1 ? 1 - (2 * (s.offsetTop + s.offsetHeight / 2)) / h : NaN;
+  };
+  // mood per scene [keyX, keyY, keyStrength, tintR, tintG, tintB]: light side + warmth change scene to scene
+  const MOOD = [
+    [0, 1, 0.35, 1.0, 0.97, 1.06], [0, 0, 0, 0.94, 0.9, 1.06], [-0.7, 0.7, 0.55, 0.96, 0.99, 1.08], [0.8, 0.5, 0.5, 1.12, 0.98, 0.9],
+    [0.6, 0.8, 0.45, 1.08, 0.92, 1.04], [-0.6, -0.4, 0.45, 0.9, 1.05, 1.02], [-0.8, 0.5, 0.5, 1.1, 1.02, 0.92], [0, 1, 0.3, 0.86, 0.86, 0.96],
+  ];
+  const md = new Float32Array(6);
+  const mood = (p: number) => {
+    md.set(MOOD[0]);
+    for (let i = 1; i < 8; i++) {
+      const t = sm(SCENE_STARTS[i] - 0.025, SCENE_STARTS[i] + 0.025, p);
+      if (t > 0) for (let j = 0; j < 6; j++) md[j] += (MOOD[i][j] - md[j]) * t;
+    }
+    compU.uKey.value.set(md[0], md[1], md[2]);
+    compU.uTint.value.set(md[3], md[4], md[5]);
+  };
   let mx = 0, my = 0;
   const place = (pRaw: number) => {
     const p = clamp01(pRaw);
@@ -101,13 +129,37 @@ export async function createEngine(o: EngineOpts): Promise<Engine> {
     if (portrait > 0) {
       fov *= 1 + 0.25 * portrait;
       const dist = P.distanceTo(L);
-      const near = dist >= 10 ? 0 : dist <= 6 ? 1 : (10 - dist) / 4;
+      const near = dist >= 14 ? 0 : dist <= 9 ? 1 : (14 - dist) / 5;
       P.sub(L).multiplyScalar(1 + 0.55 * portrait * near).add(L);
     }
+    // scope rest: the camera slowly orbits the blueprint laptop
+    const orb = sm(0.255, 0.285, p) * (1 - sm(0.296, 0.33, p));
+    if (orb > 0) P.sub(L).applyAxisAngle(UP, Math.sin((performance.now() / 1000) * 0.22) * 0.2 * orb).add(L);
     camera.position.copy(P);
     camera.lookAt(L);
     if (mx !== 0 || my !== 0) { camera.translateX(mx * 0.2); camera.translateY(-my * 0.11); }
-    if (Math.abs(camera.fov - fov) > 1e-4) { camera.fov = fov; camera.updateProjectionMatrix(); }
+    const land = sm(1.0, 1.3, camera.aspect);
+    let sx = 0, sy = 0;
+    for (let k = 1; k < OVERLAYS.length; k++) {
+      const o = OVERLAYS[k], wg = sm(o.in - 0.03, o.rest - 0.01, p) * (1 - sm(o.rest + 0.01, o.out + 0.03, p));
+      if (wg <= 0) continue;
+      const end = o.key === "end", s = o.key === "idea" ? 0.5 : 1;
+      sx += wg * s * (end ? 0 : land * 0.3 * dirX);
+      sy += wg * s * (end ? 0.16 + 0.12 * (1 - land) : (1 - land) * 0.3);
+    }
+    const hw = 1 - sm(0.0, 0.05, p);
+    if (hw > 0 && slotY === slotY) {
+      camera.updateMatrixWorld();
+      tv.copy(SLAB).applyMatrix4(camera.matrixWorldInverse);
+      sy += hw * (slotY - tv.y / (-tv.z * Math.tan(THREE.MathUtils.degToRad(fov) / 2)));
+    }
+    if (Math.abs(camera.fov - fov) > 1e-4 || sx !== shX || sy !== shY) {
+      camera.fov = fov; camera.updateProjectionMatrix();
+      const e = camera.projectionMatrix.elements;
+      e[8] = -sx; e[9] = -sy;
+      camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+      shX = sx; shY = sy;
+    }
   };
 
   // ---- sizing + adaptive resolution ----
@@ -119,10 +171,12 @@ export async function createEngine(o: EngineOpts): Promise<Engine> {
     rt.setSize(Math.round(w * dpr), Math.round(h * dpr));
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
+    shX = NaN;
     dirty = true;
   };
   const resize = () => {
     w = Math.max(1, host.clientWidth); h = Math.max(1, host.clientHeight);
+    measureSlot();
     applySize();
   };
 
@@ -142,6 +196,7 @@ export async function createEngine(o: EngineOpts): Promise<Engine> {
       compU.uTime.value = time;
       compU.uVel.value = Math.min(1, vel * 1.5);
       compU.uFlash.value = world.flash;
+      mood(p);
       renderer.render(compScene, compCam);
     } else renderer.render(scene, camera);
   };
@@ -289,6 +344,7 @@ export async function createEngine(o: EngineOpts): Promise<Engine> {
   // ---- boot: size, compile everything, warm one frame, then reveal ----
   resize();
   place(0);
+  document.fonts?.ready.then(() => { measureSlot(); shX = NaN; dirty = true; });
   await compileAll();
   for (const c of [...scene.children]) { await raf(); if (dead) break; warmOne(c); }
   draw(0, 0, 0);

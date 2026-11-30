@@ -18,21 +18,21 @@ export const KEYS: [number, [number, number, number], [number, number, number], 
   [0.16, [0, 0.35, -15], [0, 0.35, -30], 58],
   [0.215, [0.4, 0.5, -33], [0, 0.1, -50], 50],
   [0.25, [-3.6, 1.6, -46.4], [0, 0.15, -55], 42],
-  [0.29, [2.9, 1.2, -49.3], [0, 0.2, -55.2], 40],
+  [0.29, [2.7, 1.2, -49.8], [0, 0.3, -55.2], 38],
   [0.325, [0, 0.22, -51.2], [0, 0.15, -55.4], 38],
   [0.352, [0, 0.15, -55.15], [0, 0.15, -60], 48],
   [0.372, [0, 0.55, -58.4], [0, 0.25, -67.5], 44],
-  [WEB_RESTS[0], [-4.25, 0.5, -62.0], [-4.8, 0.35, -67.6], 38],
-  [WEB_RESTS[1], [-1.2, 0.47, -61.6], [-1.2, 0.35, -67.6], 38],
-  [WEB_RESTS[2], [1.85, 0.5, -62.0], [2.4, 0.35, -67.6], 38],
+  [WEB_RESTS[0], [-2.4, 1.0, -60.4], [-4.2, 0.3, -67.6], 38],
+  [WEB_RESTS[1], [1.4, 1.05, -59.4], [-0.3, 0.25, -67.4], 38],
+  [WEB_RESTS[2], [3.2, 1.0, -60.4], [1.9, 0.3, -67.6], 38],
   [0.5, [6.2, 0.7, -66.8], [8, -0.1, -78], 42],
-  [0.555, [8.0, 0.35, -72.7], [8, -0.05, -78], 38],
+  [0.555, [8.6, 0.55, -69.4], [8.3, -0.05, -78], 38],
   [0.59, [11.3, 0.95, -75.6], [8, -0.1, -79], 40],
   [0.615, [8.6, 1.4, -83.2], [3, 0.3, -94], 46],
   [0.665, [2.2, 1.0, -90.4], [2, 0.3, -98], 44],
   [0.705, [-1.3, 0.75, -98.6], [0, 0.2, -110], 46],
   [0.74, [-1.7, 0.95, -107.2], [0, 0.25, -116], 40],
-  [0.78, [1.0, 0.55, -110.2], [0, 0.18, -116], 36],
+  [0.78, [1.7, 1.0, -106.9], [0.9, 0.25, -116], 38],
   [0.83, [2.6, 2.4, -110.5], [0, 0.2, -122], 40],
   [0.88, [1.0, 6.5, -122], [0, -0.5, -146], 36],
   [0.93, [-1.0, 17, -124], [-1, -0.8, -146], 34],
@@ -922,7 +922,7 @@ export function buildWorld(ctx: WorldCtx): World {
 
     // RAL mark at the centre (procedural stand-in until logo.glb lands)
     logoHolder = new THREE.Group();
-    logoHolder.position.set(END.x, 4.6, END.z + 2.2);
+    logoHolder.position.set(END.x, 12, END.z - 3);
     logoHolder.rotation.x = -0.95;
     g7.add(logoHolder);
     logoProc = new THREE.Group();
@@ -949,7 +949,7 @@ export function buildWorld(ctx: WorldCtx): World {
   let tierNow = tier;
   let showAllOn = false;
 
-  const WIN: [number, number][] = [[-1, 0.17], [0.05, 0.275], [0.17, 0.353], [0.3, 0.6], [0.46, 0.665], [0.565, 0.79], [0.675, 0.93], [0.79, 2]];
+  const WIN: [number, number][] = [[-1, 0.17], [0.05, 0.275], [0.17, 0.353], [0.3, 0.535], [0.46, 0.665], [0.565, 0.79], [0.675, 0.93], [0.79, 2]];
 
   const update = (p: number, time: number, vel: number, cam: THREE.PerspectiveCamera) => {
     timeU.value = time;
@@ -959,7 +959,7 @@ export function buildWorld(ctx: WorldCtx): World {
     L2.group.visible = p <= 0.352 || showAllOn;
 
     fog.density = lerp(0.034, 0.0065, smooth(0.83, 0.93, p));
-    floorU.uCity.value = smooth(0.84, 0.95, p);
+    floorU.uCity.value = smooth(0.84, 0.95, p) * 0.55;
     pools[7].w = smooth(0.9, 0.98, p) * 1.2;
 
     // S0
@@ -992,8 +992,10 @@ export function buildWorld(ctx: WorldCtx): World {
     (sweep.material as THREE.MeshBasicMaterial).opacity = Math.sin(sw * Math.PI) * 0.9;
     L2.screen.mat.uniforms.uPower.value = smooth(0.268, 0.288, p);
     // kit wire LINES show above the sweep plane, the solid below it
-    clipInv.constant = -clip.constant;
-    for (const m of wireMats) m.opacity = smooth(0.17, 0.215, p) * 0.85;
+    // after the sweep the kit wires stay on as a faint glowing edge light over the solid laptop
+    const wr = smooth(0.283, 0.292, p);
+    clipInv.constant = wr > 0 ? 100 : -clip.constant;
+    for (const m of wireMats) m.opacity = wr > 0 ? wr * 0.42 : smooth(0.17, 0.215, p) * 0.85;
     // blueprint UI panels float in, then fly into the laptop screen
     if (g2.visible || showAllOn) bpPanels.forEach((b, i) => {
       const k = i / 5;
@@ -1041,10 +1043,10 @@ export function buildWorld(ctx: WorldCtx): World {
       const n = cards.length, k = i / Math.max(1, n - 1);
       const t = clamp01(c * 1.25 - k * 0.25);
       const e = 1 - Math.pow(1 - t, 3);
-      const fx = -2.4 - k * 0.6, fy = 1.4 - k * 0.55, fz = -114.2 + k * 0.35;
+      const fx = -2.2 - k * 0.95, fy = 1.45 - k * 0.2, fz = -114.9 + k * 0.55;
       m.position.set(lerp(0, fx, e), lerp(0.45, fy, e), lerp(-116.35, fz, e));
       m.rotation.set(lerp(0, -0.06, e), lerp(0, 0.42, e), lerp(0, 0.05 - k * 0.04, e));
-      m.scale.setScalar(lerp(0.4, 0.95, e));
+      m.scale.setScalar(lerp(0.4, 0.8, e));
       m.visible = t > 0.001;
     });
 
@@ -1056,7 +1058,7 @@ export function buildWorld(ctx: WorldCtx): World {
     const lg = smooth(0.9, 0.975, p);
     logoHolder.scale.setScalar(lerp(0.6, 1, lg));
     logoGlow.material.opacity = lg * 0.8;
-    logoMats.forEach((mm) => { mm.opacity = lg; mm.color.setScalar(lerp(0.2, 1, lg)); });
+    logoMats.forEach((mm) => { mm.opacity = lg * ((mm.userData.op as number) ?? 1); mm.color.setScalar(lerp(0.2, 1, lg)); });
     logoHolder.rotation.y = Math.sin(time * 0.3) * 0.06;
     for (const a of ambient) a(time);
   };
@@ -1290,7 +1292,12 @@ export function buildWorld(ctx: WorldCtx): World {
         const np = P(/S5_Node/);
         if (!np) return [];
         const n = nodes5.count;
-        const node = new THREE.InstancedMesh(bake(np.mesh, root), np.mesh.material as THREE.Material, n);
+        // lighter glass nodes + bright legible glyphs (the baked glyph colour read as dark blobs)
+        const nodeMat = (np.mesh.material as THREE.MeshBasicMaterial).clone();
+        nodeMat.color.multiplyScalar(1.9);
+        const glyphMat = new THREE.MeshBasicMaterial({ color: COL.lavSoft.clone().multiplyScalar(1.6) });
+        disposables.push(nodeMat, glyphMat);
+        const node = new THREE.InstancedMesh(bake(np.mesh, root), nodeMat, n);
         const cells = icons5.geometry.attributes.aCell as THREE.BufferAttribute;
         const types = ["Mail", "Chat", "Sheet", "Person"];
         const byType = types.map(() => [] as number[]);
@@ -1303,7 +1310,7 @@ export function buildWorld(ctx: WorldCtx): World {
         types.forEach((t, k) => {
           const gp = P(new RegExp("Glyph_" + t));
           if (!gp || !byType[k].length) return;
-          const im = new THREE.InstancedMesh(bake(gp.mesh, root), gp.mesh.material as THREE.Material, byType[k].length);
+          const im = new THREE.InstancedMesh(bake(gp.mesh, root), glyphMat, byType[k].length);
           byType[k].forEach((i, j) => { nodes5.getMatrixAt(i, tmpM); im.setMatrixAt(j, tmpM); });
           g5.add(im);
         });
@@ -1339,7 +1346,7 @@ export function buildWorld(ctx: WorldCtx): World {
           else {
             if (/Mark/.test(pt.name)) markMat = pt.mesh.material as THREE.MeshBasicMaterial;
             // the bake reads bright against the night: pull the city down so the void stays dominant
-            else (pt.mesh.material as THREE.MeshBasicMaterial).color?.multiplyScalar(0.68);
+            else (pt.mesh.material as THREE.MeshBasicMaterial).color?.multiplyScalar(0.5);
             h.add(fromPart(pt, root));
           }
         }
@@ -1349,7 +1356,8 @@ export function buildWorld(ctx: WorldCtx): World {
         for (let i = 0; i < city7.count; i++) {
           city7.getMatrixAt(i, tmpM);
           at.setFromMatrixPosition(tmpM);
-          if (Math.hypot(at.x - END.x, at.z - END.z) > 7.4 * S7 + 2) city7.setMatrixAt(k++, tmpM);
+          // a calmer night: one block in three survives, the diorama landmarks carry the light
+          if (i % 3 === 0 && Math.hypot(at.x - END.x, at.z - END.z) > 7.4 * S7 + 2) city7.setMatrixAt(k++, tmpM);
         }
         city7.count = k;
         city7.instanceMatrix.needsUpdate = true;
@@ -1358,13 +1366,18 @@ export function buildWorld(ctx: WorldCtx): World {
       }
       case "logo": {
         const c = root.clone(true);
-        c.scale.setScalar(1.9);
+        c.scale.setScalar(0.85);
+        c.updateMatrixWorld(true);
         const mats: THREE.MeshBasicMaterial[] = [];
+        // a big flat base under the mark read as a puck: it becomes faint additive glass
+        const all = new THREE.Box3().setFromObject(c), span = Math.max(all.max.x - all.min.x, all.max.z - all.min.z);
         c.traverse((o) => {
           const mesh = o as THREE.Mesh;
           if (!mesh.isMesh) return;
           const mm = (mesh.material as THREE.MeshBasicMaterial).clone();
           mm.transparent = true;
+          const bb = new THREE.Box3().setFromObject(mesh), wx = Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z);
+          if (wx > 0.6 * span) { mm.userData.op = 0.22; mm.blending = THREE.AdditiveBlending; mm.depthWrite = false; }
           mesh.material = mm;
           mats.push(mm);
         });
