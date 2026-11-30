@@ -188,16 +188,95 @@ function breadcrumbs(enPath, ar, name) {
   return { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: trail.map(([n, u], i) => ({ '@type': 'ListItem', position: i + 1, name: strip(n), item: SITE + u })) }
 }
 
+// Reading layout (R3): cover, sticky table of contents, progress bar (CSS scroll timeline,
+// zero JS), styled FAQ/sources, CTA block and related reads. Static HTML + pages.css only.
+const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, '') } catch { return '' } }
+const READ_L = {
+  en: { toc: 'On this page', related: 'Keep reading', min: 'min read', featured: 'Featured guide', go: 'Read the guide', crumbs: 'Breadcrumb',
+    hrK: 'RAL HR', hrH: 'Run your next Bahrain payday <span class="serif">with the checks built in.</span>', hrP: 'Payroll, SIO, the WPS file and end of service, in Arabic and English. Try the full demo in your browser, or book a walkthrough on WhatsApp.', hrA: 'Try the RAL HR demo', wa: 'Book a demo on WhatsApp', waText: 'Hi RAL, I read your guide and would like a RAL HR demo.',
+    genK: 'Work with us', genH: 'Something like this <span class="serif">in your business?</span>', genP: 'Tell us what your team does by hand today, and we will tell you honestly what is worth building.', genA: 'Tell us about it', genWa: 'Message us on WhatsApp', genWaText: 'Hi RAL, I read your article and would like to talk about a project.' },
+  ar: { toc: 'في هذه الصفحة', related: 'اقرأ أيضًا', min: 'دقائق قراءة', featured: 'دليل مميز', go: 'اقرأ الدليل', crumbs: 'مسار التنقل',
+    hrK: 'RAL HR', hrH: 'شغّل يوم رواتبك القادم في البحرين <span class="serif">والتدقيق مدمج.</span>', hrP: 'الرواتب والتأمينات الاجتماعية وملف نظام حماية الأجور ومكافأة نهاية الخدمة، بالعربية والإنجليزية. جرّب العرض الكامل في متصفحك، أو احجز جولة عبر واتساب.', hrA: 'جرّب عرض RAL HR', wa: 'احجز عرضًا عبر واتساب', waText: 'مرحبًا RAL، قرأت دليلكم وأرغب في عرض لنظام RAL HR.',
+    genK: 'اعمل معنا', genH: 'شيء مشابه <span class="serif">في عملك؟</span>', genP: 'أخبرنا بما يقوم به فريقك يدويًا اليوم، وسنخبرك بصراحة بما يستحق البناء.', genA: 'أخبرنا عنه', genWa: 'راسلنا عبر واتساب', genWaText: 'مرحبًا RAL، قرأت مقالكم وأرغب في الحديث عن مشروع.' },
+}
+const HR_RX = /wps|sio|-hr|hr-|payroll|end-of-service|lmra|leave|overtime|gratuity|holiday|labour|employment|bahrainisation|document-expiry/
+const isHr = (enPath) => enPath.startsWith(COMPLIANCE_BASE) || HR_RX.test(enPath)
+const READS = { en: pages.filter((x) => x.type === 'article'), ar: arPages.filter((x) => x.type === 'article') }
+function related(p, enPath, lang) {
+  const hr = isHr(enPath), comp = enPath.startsWith(COMPLIANCE_BASE)
+  return READS[lang].filter((x) => x.path !== p.path).map((x, i) => {
+    const e = lang === 'ar' ? x.path.replace(/^\/ar/, '') : x.path
+    return { x: { ...x, ...(extras[e]?.[lang] || {}) }, s: (isHr(e) === hr ? 2 : 0) + (e.startsWith(COMPLIANCE_BASE) === comp ? 1 : 0) - i * 0.001 }
+  }).sort((a, b) => b.s - a.s).slice(0, 3).map((r) => r.x)
+}
+function anchorize(html) {
+  const toc = []
+  const out = html.replace(/<h2(\s[^>]*)?>([\s\S]*?)<\/h2>/g, (m, attrs = '', inner) => {
+    const idm = attrs.match(/\sid="([^"]+)"/)
+    const id = idm ? idm[1] : 's-' + (toc.length + 1)
+    toc.push([id, strip(inner)])
+    return idm ? m : `<h2 id="${id}"${attrs}>${inner}</h2>`
+  })
+  return { out, toc }
+}
+function readMain(p, { enPath, ar, lang, lp, byline, answerHtml, prose }) {
+  const R = READ_L[lang], G = GEO_L[lang]
+  const { out, toc } = anchorize(prose)
+  const hasToc = toc.length >= 3
+  const list = toc.map(([id, t]) => `<li><a href="#${id}">${esc(t)}</a></li>`).join('')
+  const comp = enPath.startsWith(COMPLIANCE_BASE)
+  const trail = [[G.home, lp('/')], comp ? [G.compliance, lp(COMPLIANCE_BASE)] : [G.insights, lp('/insights/')]]
+  if (enPath === COMPLIANCE_BASE) trail.pop()
+  const hr = isHr(enPath)
+  const wa = 'https://wa.me/97338218181?text=' + encodeURIComponent(hr ? R.waText : R.genWaText)
+  const cta = hr
+    ? `<p class="eyebrow">${R.hrK}</p><h2>${R.hrH}</h2><p>${R.hrP}</p><div class="art-cta-row"><a class="btn btn-p" href="${ar ? '/ar/ral-hr/' : '/ral-hr/'}#demo">${R.hrA}</a><a class="btn btn-g" href="${wa}" target="_blank" rel="noopener">${R.wa}</a></div>`
+    : `<p class="eyebrow">${R.genK}</p><h2>${R.genH}</h2><p>${R.genP}</p><div class="art-cta-row"><a class="btn btn-p" href="${lp('/contact/')}">${R.genA}</a><a class="btn btn-g" href="${wa}" target="_blank" rel="noopener">${R.genWa}</a></div>`
+  const rel = related(p, enPath, lang).map((x) => `<li><a href="${x.path}"><span class="rel-k">${strip(x.eyebrow || x.tag || '')}</span><span class="rel-t">${esc(strip(x.title))}</span><span class="rel-d">${esc(x.description)}</span>${x.readMinutes ? `<span class="rel-m">${x.readMinutes} ${R.min}</span>` : ''}</a></li>`).join('\n')
+  return `<main class="art-main">
+  <article class="art${hasToc ? ' has-toc' : ''}">
+    <header class="art-cover">
+      <nav class="crumbs" aria-label="${R.crumbs}">${trail.map(([n, u]) => `<a href="${u}">${n}</a>`).join('')}</nav>
+      <p class="eyebrow">${p.eyebrow}</p>
+      <h1>${p.h1}</h1>
+      ${p.lead ? `<p class="lead">${p.lead}</p>` : ''}
+      ${byline}
+    </header>${hasToc ? `
+    <aside class="toc" aria-label="${R.toc}"><p class="toc-label">${R.toc}</p><ol>${list}</ol></aside>` : ''}
+    <div class="art-body">
+      ${answerHtml}${hasToc ? `
+      <details class="toc-m"><summary>${R.toc}</summary><ol>${list}</ol></details>` : ''}
+      <div class="prose">
+${out}
+      </div>
+    </div>
+  </article>
+  <section class="art-cta"><div class="art-cta-in">${cta}</div></section>${rel ? `
+  <section class="related" aria-labelledby="rel-h"><h2 id="rel-h">${R.related}</h2><ul class="rel-grid">
+${rel}
+  </ul></section>` : ''}
+</main>`
+}
+function featured(lang) {
+  const R = READ_L[lang]
+  const c = (lang === 'ar' ? arPages : pages).find((x) => x.path === (lang === 'ar' ? '/ar' : '') + COMPLIANCE_BASE)
+  if (!c) return ''
+  return `
+    <a class="feature" href="${c.path}"><span class="feature-k">${R.featured}</span><span class="feature-t">${esc(strip(c.title))}</span><span class="feature-d">${esc(c.description)}</span><span class="feature-go">${R.go} <i aria-hidden="true">${lang === 'ar' ? '←' : '→'}</i></span></a>`
+}
+
 function template(p, lang = 'en') {
   const ar = lang === 'ar'
   const enPath = ar ? p.path.replace(/^\/ar/, '') : p.path
   p = { ...p, ...(extras[enPath]?.[lang] || {}) }
   const G = GEO_L[lang]
   const faq = p.faq || faqFromBody(p.body)
-  const faqHtml = p.faq ? `\n<h2>${G.faq}</h2>\n${p.faq.map((f) => `<h3>${f.q}</h3>\n<p>${f.a}</p>`).join('\n')}` : ''
-  const sourcesHtml = p.sources ? `\n<h2>${G.sources}</h2>\n<ul class="sources">\n${p.sources.map(([n, u]) => `  <li><a href="${u}" rel="noopener">${n}</a></li>`).join('\n')}\n</ul>` : ''
+  const faqHtml = p.faq ? `\n<h2>${G.faq}</h2>\n<div class="faq-list">\n${p.faq.map((f) => `<div class="faq-item"><h3>${f.q}</h3>\n<p>${f.a}</p></div>`).join('\n')}\n</div>` : ''
+  const sourcesHtml = p.sources ? `\n<h2>${G.sources}</h2>\n<ol class="sources">\n${p.sources.map(([n, u]) => `  <li><a href="${u}" rel="noopener">${n}</a><span class="src-host" dir="ltr">${host(u)}</span></li>`).join('\n')}\n</ol>` : ''
   const reviewedHtml = p.reviewed ? `\n<p class="reviewed">${p.reviewed}</p>` : ''
   const answerHtml = p.answer ? `<div class="answer">\n      <p class="answer-label">${G.answer}</p>\n      ${p.answer}\n    </div>` : ''
+  const read = p.type === 'article'
+  const hub = enPath === '/insights/'
   const og = ogImage(enPath)
   const hasPair = AR_SET.has(enPath)
   const lp = (h) => (ar && AR_SET.has(h) ? '/ar' + h : h)
@@ -248,25 +327,25 @@ function template(p, lang = 'en') {
 <link rel="stylesheet" href="/pages.css" />${ar ? '\n<link rel="preload" href="/fonts/plex-arabic-600.woff2" as="font" type="font/woff2" crossorigin />' : ''}
 ${lds.map((l) => `<script type="application/ld+json">${JSON.stringify(l).replace(/</g, '\\u003c')}</script>`).join('\n')}
 </head>
-<body>
+<body>${read ? '\n<div class="read-progress" aria-hidden="true"></div>' : ''}
 <header class="site-head">
   <div class="wrap head-row">
     <a class="brand" href="${lp('/')}" aria-label="${ar ? 'الصفحة الرئيسية لـ RAL Technologies' : 'RAL Technologies home'}">RAL<span>Technologies</span></a>
     <nav class="site-nav" aria-label="${ar ? 'القائمة الرئيسية' : 'Main'}">${nav}</nav>
   </div>
 </header>
-<main class="wrap">
+${read ? readMain(p, { enPath, ar, lang, lp, byline, answerHtml, prose: `${p.body}${p.more || ''}${faqHtml}${sourcesHtml}${reviewedHtml}` }) : `<main class="wrap${hub ? ' hub' : ''}">
   <article>
     <p class="eyebrow">${p.eyebrow}</p>
     <h1>${p.h1}</h1>
     ${p.lead ? `<p class="lead">${p.lead}</p>` : ''}
     ${byline}
-    ${answerHtml}
+    ${answerHtml}${hub ? featured(lang) : ''}
     <div class="prose">
 ${p.body}${p.more || ''}${faqHtml}${sourcesHtml}${reviewedHtml}
     </div>
   </article>
-</main>
+</main>`}
 ${footer(ar, lp)}
 </body>
 </html>

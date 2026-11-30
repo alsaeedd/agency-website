@@ -50,7 +50,6 @@ ${hrCards}
 </ul>
 <h2 class="guides-head">أدلة مرجعية</h2>
 <ul class="cards">
-${complianceCardAr}
 ${guideCardsAr}
 </ul>
 <p>هل تودّ أن نتحدث عن أي من هذه المواضيع لشركتك؟ <a href="/ar/contact/">تواصل معنا</a>.</p>
