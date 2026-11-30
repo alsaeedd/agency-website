@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef } from "react";
+import { useRef } from "react";
+import { useIsoLayoutEffect } from "../isoLayoutEffect";
 import { gsap } from "gsap";
 import bhCoatOfArms from "../../assets/bh-coat-of-arms.svg";
 import { revealUp } from "../lib/reveal";
@@ -30,7 +31,7 @@ export default function Interlude({
 }: InterludeProps) {
   const sectionRef = useRef<HTMLElement>(null);
 
-  useLayoutEffect(() => {
+  useIsoLayoutEffect(() => {
     const section = sectionRef.current;
     if (!section) return;
     const ctx = gsap.context(() => {

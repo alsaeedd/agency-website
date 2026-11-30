@@ -318,7 +318,8 @@ const staticPagesAr = [
 import { pagesAr } from './pages.ar.mjs'
 import { hrArticlesAr } from './articles-hr.ar.mjs'
 import { guidesAr } from './guides/index.mjs'
+import { complianceAr } from './compliance.mjs'
 
 const toAr = (p) => ({ ...p, path: '/ar' + p.path })
 
-export const arPages = [...staticPagesAr, ...[...pagesAr, ...hrArticlesAr, ...guidesAr].map(toAr)]
+export const arPages = [...staticPagesAr, ...[...pagesAr, ...hrArticlesAr, ...guidesAr, ...complianceAr].map(toAr)]

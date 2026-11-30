@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import { useIsoLayoutEffect } from "./isoLayoutEffect";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
@@ -44,7 +45,7 @@ function App() {
     }
   };
 
-  useLayoutEffect(() => {
+  useIsoLayoutEffect(() => {
     ScrollTrigger.config({ limitCallbacks: true, ignoreMobileResize: true });
     ScrollTrigger.defaults({ fastScrollEnd: true, preventOverlaps: true });
 

@@ -26,7 +26,7 @@ export const CATEGORIES: Cat[] = [
       m('sio', t('SIO + end of service', 'التأمينات ومكافأة نهاية الخدمة'), t('Shares, register and gratuity worked out', 'الحصص والسجل والمكافأة محسوبة وجاهزة'), 0, 'live'),
       m('settlement', t('Final settlement', 'التسوية النهائية'), t('Leavers paid out to the article', 'مستحقات المغادرين حسب مواد القانون'), 0, 'live'),
       m('bahrainisation', t('Bahrainisation report', 'تقرير البحرنة'), t('Your quota figure, ready for LMRA', 'نسبة البحرنة جاهزة لهيئة تنظيم سوق العمل'), 0, 'live'),
-      m('journals', t('Accounting journal export', 'تصدير القيود المحاسبية'), t('Xero, QuickBooks, Zoho and Odoo files', 'ملفات Xero وQuickBooks وZoho وOdoo'), 1, 'live'),
+      m('journals', t('Accounting journal export', 'تصدير القيود المحاسبية'), t('Exports to your accounting software', 'تصدير جاهز لبرنامجك المحاسبي'), 1, 'live'),
       m('acct-sync', t('Live accounting sync', 'ربط مباشر مع المحاسبة'), t('Post journals straight to your books', 'ترحيل القيود مباشرة إلى حساباتكم'), 2, 'next'),
       m('multi-currency', t('Multi-currency payroll', 'رواتب بعدة عملات'), t('Pay staff in their own currency', 'صرف الراتب بعملة كل موظف'), 2, 'next'),
     ],

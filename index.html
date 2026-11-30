@@ -14,8 +14,8 @@
          show on raltech.dev is controlled in AdSense (Auto ads / ad units),
          not here. Must match the tag in scripts/prerender.mjs. -->
     <meta name="google-adsense-account" content="ca-pub-7138183978612183" />
-    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7138183978612183" crossorigin="anonymous"></script>
-    <title>RAL Technologies</title>
+    <script src="/ads-loader.js" defer></script>
+    <title>RAL Technologies | Custom software, AI and HR systems in Bahrain</title>
 
     <!-- Speed up the WhatsApp deep-link click + DNS resolution. wa.me is the
          primary contact CTA; pre-warming the connection knocks ~150–300ms off
@@ -24,7 +24,7 @@
     <link rel="dns-prefetch" href="https://wa.me" />
     <meta
       name="description"
-      content="RAL Technologies builds custom software and AI automations that scale revenue for GCC founders, SMBs, and enterprises. Bahrain-based, founder-led."
+      content="RAL Technologies is a Bahrain software company: custom software, AI automation and RAL HR, the HR and payroll system for Bahrain (WPS, SIO, end of service)."
     />
     <link rel="canonical" href="https://raltech.dev/" />
     <meta name="robots" content="index, follow" />
@@ -46,60 +46,31 @@
     <!-- Open Graph -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="RAL Technologies" />
-    <meta property="og:title" content="RAL Technologies" />
+    <meta property="og:title" content="RAL Technologies | Custom software, AI and HR systems in Bahrain" />
     <meta
       property="og:description"
-      content="Custom software and AI automations that scale revenue. Bahrain-based, founder-led, built for GCC founders and enterprises alike."
+      content="RAL Technologies is a Bahrain software company: custom software, AI automation and RAL HR, the HR and payroll system for Bahrain (WPS, SIO, end of service)."
     />
     <meta property="og:url" content="https://raltech.dev/" />
-    <meta property="og:image" content="https://raltech.dev/apple-touch-icon.png" />
+    <meta property="og:image" content="https://raltech.dev/og/home.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
     <meta property="og:locale" content="en_US" />
 
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="RAL Technologies" />
+    <meta name="twitter:title" content="RAL Technologies | Custom software, AI and HR systems in Bahrain" />
     <meta
       name="twitter:description"
-      content="Custom software and AI automations that scale revenue. Bahrain-based, founder-led."
+      content="RAL Technologies is a Bahrain software company: custom software, AI automation and RAL HR, the HR and payroll system for Bahrain (WPS, SIO, end of service)."
     />
-    <meta name="twitter:image" content="https://raltech.dev/apple-touch-icon.png" />
+    <meta name="twitter:image" content="https://raltech.dev/og/home.png" />
 
     <!-- Inter is self-hosted via @fontsource (imported in main.tsx) - no
          Google Fonts round-trip. -->
 
-    <!-- Structured data: Organization -->
-    <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@type": "Organization",
-        "name": "RAL Technologies",
-        "alternateName": "Revenue Automation Lab",
-        "url": "https://raltech.dev/",
-        "logo": "https://raltech.dev/apple-touch-icon.png",
-        "email": "info@raltech.dev",
-        "telephone": "+973-3821-8181",
-        "description": "RAL Technologies builds custom software and AI automations that scale revenue for GCC founders, SMBs, and enterprises.",
-        "address": {
-          "@type": "PostalAddress",
-          "addressCountry": "BH"
-        },
-        "sameAs": [
-          "https://instagram.com/raltechh",
-          "https://www.tiktok.com/@raltechh",
-          "https://www.linkedin.com/company/raltechh/"
-        ]
-      }
-    </script>
-
-    <!-- Structured data: WebSite -->
-    <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@type": "WebSite",
-        "name": "RAL Technologies",
-        "url": "https://raltech.dev/"
-      }
-    </script>
+    <!-- Structured data: Organization + LocalBusiness + WebSite -->
+    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://raltech.dev/#org","name":"RAL Technologies","alternateName":"Revenue Automation Lab","legalName":"RAL SOFTWARE SERVICES","url":"https://raltech.dev/","logo":"https://raltech.dev/android-chrome-512x512.png","image":"https://raltech.dev/og/home.png","email":"info@raltech.dev","telephone":"+973-3821-8181","description":"RAL Technologies is a founder-led software company in Bahrain that builds custom software, AI automation and RAL HR, an HR and payroll system made for Bahrain.","address":{"@type":"PostalAddress","addressCountry":"BH","addressRegion":"Bahrain"},"areaServed":[{"@type":"Country","name":"Bahrain"},{"@type":"Place","name":"Gulf Cooperation Council (GCC)"}],"knowsAbout":["Custom software development","AI automation","HR and payroll software","Bahrain WPS","SIO contributions","End of service gratuity","LMRA work permits"],"sameAs":["https://instagram.com/raltechh","https://www.tiktok.com/@raltechh","https://www.linkedin.com/company/raltechh/"],"contactPoint":{"@type":"ContactPoint","telephone":"+973-3821-8181","email":"info@raltech.dev","contactType":"sales","areaServed":"BH","availableLanguage":["English","Arabic"]}},{"@type":["LocalBusiness","ProfessionalService"],"@id":"https://raltech.dev/#business","name":"RAL Technologies","url":"https://raltech.dev/","image":"https://raltech.dev/og/home.png","logo":"https://raltech.dev/android-chrome-512x512.png","email":"info@raltech.dev","telephone":"+973-3821-8181","priceRange":"BHD","address":{"@type":"PostalAddress","addressCountry":"BH","addressRegion":"Bahrain"},"areaServed":[{"@type":"Country","name":"Bahrain"},{"@type":"Place","name":"GCC"}],"parentOrganization":{"@id":"https://raltech.dev/#org"},"sameAs":["https://instagram.com/raltechh","https://www.tiktok.com/@raltechh","https://www.linkedin.com/company/raltechh/"]},{"@type":"WebSite","@id":"https://raltech.dev/#website","name":"RAL Technologies","url":"https://raltech.dev/","inLanguage":["en","ar"],"publisher":{"@id":"https://raltech.dev/#org"}}]}</script>
     <!-- ─── Intro preloader (Lusion-tier) ─────────────────────────────────
          Paints on the FIRST frame (inline HTML + critical CSS) before any
          Vite chunk loads. The wordmark stroke-draws via CSS, the percentage
