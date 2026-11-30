@@ -27,7 +27,11 @@
  *   --trace-load                with --trace: trace from navigation start through the cold pass (shader compiles at load)
  *   --nofx <list|all>           A/B: strip filter,backdrop,shadow,mask,blend,gradient,willchange page-wide (r5/r7 compile bisect)
  *   --no3d                      A/B: getContext("webgl2") returns null, so the Journey serves its stills (tier unchanged)
- *   SW line (r8): warm-up start ms, duration, done, worst rAF interval and frames > 50 ms while it ran (hero on screen)
+ *   SW line (r9): warm-up start/duration/done, slots + held ms, and from load to the first scroll: frames > 50 ms (heroN50/heroMax),
+ *                 those inside a warm-up hold with no input (hidden50: render loop paused, nothing due to move) and the rest
+ *                 (vis50/visMax = visible hitches while the hero is on screen)
+ *   --swcheck                   r9: in place of the 3 s post-load wait, screenshots + post-load requests + console errors around
+ *                               the warm-up (SWCHECK line; pair with --patterns keys, compare ?sw against --nosw)
  *   --nosw                      A/B: pre-set the shader warm-up's done key so src/lib/shaderWarmup.ts skips (harness only)
  *   --cap-min 20                global time cap in minutes
  *   --max-s 20                  cap seconds per pattern (every pattern also stops at the page bottom)
@@ -75,7 +79,7 @@ const opt = { profiles: "desktop,mid,low", monitors: "0", window: "1920x1080", p
 const urls = [];
 for (let i = 0; i < argv.length; i++) {
   const a = argv[i];
-  if (a === "--trace" || a === "--warm" || a === "--trace-load" || a === "--nosw" || a === "--no3d") opt[a.slice(2)] = true;
+  if (a === "--trace" || a === "--warm" || a === "--trace-load" || a === "--nosw" || a === "--no3d" || a === "--swcheck") opt[a.slice(2)] = true;
   else if (a.startsWith("--")) { const [k, v] = a.slice(2).split("="); opt[k] = v ?? argv[++i]; }
   else urls.push(normUrl(a));
 }
@@ -136,7 +140,7 @@ function probe(dev) {
   obs("layout-shift", (e) => { if (e.hadRecentInput) return; F.cls += e.value; F.shifts.push({ t: Math.round(e.startTime), v: +e.value.toFixed(4), src: (e.sources || []).slice(0, 3).map((s) => `${desc(s.node)} y${Math.round(s.previousRect.y)}>${Math.round(s.currentRect.y)} h${Math.round(s.previousRect.height)}>${Math.round(s.currentRect.height)}`) }); });
   obs("largest-contentful-paint", (e) => { F.lcp = e.startTime; });
   addEventListener("ral:tier", (e) => F.tierEv.push({ t: Math.round(performance.now()), ...(e.detail || {}) }));
-  for (const ev of ["wheel", "touchend", "keydown"]) addEventListener(ev, () => { F.lastIn = performance.now(); }, { capture: true, passive: true });
+  for (const ev of ["wheel", "touchend", "keydown"]) addEventListener(ev, () => { F.lastIn = performance.now(); (F.ins ||= []).push(F.lastIn); }, { capture: true, passive: true });
   let last = 0;
   F.pre = []; // every rAF interval since load (flat t,dt), for the warm-up window stats (r8)
   const tick = (t) => { if (last && F.pre.length < 9000) F.pre.push(t, t - last); if (F.rec && last) { F.frames.push([t, t - last, scrollY]); if (t - last > 50) performance.mark(`feel-long:${Math.round(t - last)}:${Math.round(scrollY)}`); } last = t; requestAnimationFrame(tick); };
@@ -154,13 +158,26 @@ const ENV = () => {
   return { path: location.pathname, title: document.title.slice(0, 32), cpu: window.__ralCpu ?? null, ptier: h.dataset.ptier ?? "-", motion: h.dataset.motion ?? "", lenis: /\blenis\b/.test(h.className), dpr: devicePixelRatio,
     screen: `${screen.width}x${screen.height}@${screenX}`, vw: innerWidth, vh: innerHeight, max: document.scrollingElement.scrollHeight - innerHeight, gpu, secs };
 };
-/** shader warm-up window (r8): start ms, duration, finished, worst rAF interval and frames > 50 ms while it ran (hero on screen) */
+/** shader warm-up (r9): window, held slots, and hero frames from load to the first scroll split into hidden
+ * (inside a hold, no input: render loop paused, nothing due to move) and visible (everything else) */
 const SWSTAT = () => {
-  const g = (n) => performance.getEntriesByName(n)[0]?.startTime, a = g("sw:start"), b = g("sw:end") ?? g("sw:stop");
-  if (a == null) return null;
-  const e = b ?? performance.now(), P = __feel.pre; let max = 0, n50 = 0;
-  for (let i = 0; i < P.length; i += 2) if (P[i] >= a && P[i] <= e + 30) { max = Math.max(max, P[i + 1]); if (P[i + 1] > 50) n50++; }
-  return { at: Math.round(a), dur: Math.round(e - a), done: g("sw:end") != null, max: Math.round(max), n50 };
+  const E = (n) => performance.getEntriesByName(n).map((x) => x.startTime), g = (n) => E(n)[0];
+  const a = g("sw:start"), b = g("sw:end") ?? g("sw:stop"), H = E("sw:hold"), G = E("sw:go"), I = __feel.ins || [];
+  const nav = performance.getEntriesByType("navigation")[0], L = nav ? nav.loadEventEnd : 0, now = performance.now(), P = __feel.pre;
+  const hidden = (t, d) => H.some((h, i) => t - d >= h - 20 && t <= (G[i] ?? now) + 5) && !I.some((x) => x >= t - d && x <= t);
+  let n50 = 0, max = 0, h50 = 0, v50 = 0, vmax = 0, hold = 0;
+  for (let i = 0; i < P.length; i += 2) {
+    const t = P[i], d = P[i + 1];
+    if (t < L) continue;
+    if (d > 50) n50++;
+    max = Math.max(max, d);
+    if (hidden(t, d)) { if (d > 50) h50++; continue; }
+    vmax = Math.max(vmax, d);
+    if (d > 50) v50++;
+  }
+  H.forEach((h, i) => { hold += (G[i] ?? now) - h; });
+  return { at: a == null ? null : Math.round(a), dur: a == null ? 0 : Math.round((b ?? now) - a), done: g("sw:end") != null, slots: H.length, holdMs: Math.round(hold),
+    heroN50: n50, heroMax: Math.round(max), hidden50: h50, vis50: v50, visMax: Math.round(vmax) };
 };
 const atBottom = (page) => page.evaluate(() => scrollY >= document.scrollingElement.scrollHeight - innerHeight - 4).catch(() => true);
 
@@ -262,9 +279,38 @@ function causeOf(k) {
   return null;
 }
 
+/** trace events; a file over 300 MB (a load-to-scroll home trace) is split object by object, since V8 caps one string
+ * at 512 MB (r9). Only what summarizeTrace reads is kept from a big file. */
+function readTraceEvents(file) {
+  if (fs.statSync(file).size < 300e6) { const raw = JSON.parse(fs.readFileSync(file, "utf8")); return raw.traceEvents || raw; }
+  const out = [], fd = fs.openSync(file, "r"), buf = Buffer.alloc(1 << 24), keep = /^(DroppedFrame|BeginFrame|DrawFrame|NeedsBeginFrameChanged|feel-)/;
+  let depth = 0, inStr = false, esc = false, lvl = 0, part = [], n;
+  while ((n = fs.readSync(fd, buf, 0, buf.length, null)) > 0) {
+    let st = lvl && depth > lvl ? 0 : -1;
+    for (let i = 0; i < n; i++) {
+      const c = buf[i];
+      if (inStr) { if (esc) esc = false; else if (c === 92) esc = true; else if (c === 34) inStr = false; continue; }
+      if (c === 34) inStr = true;
+      else if (c === 123 || c === 91) { if (!lvl) lvl = c === 91 ? 1 : 2; if (depth === lvl && c === 123) st = i; depth++; }
+      else if (c === 125 || c === 93) {
+        depth--;
+        if (depth === lvl && c === 125 && st >= 0) {
+          part.push(buf.subarray(st, i + 1));
+          let e = null;
+          try { e = JSON.parse(Buffer.concat(part).toString("utf8")); } catch { /* not an event */ }
+          part = []; st = -1;
+          if (e && ((e.ph === "X" && e.dur) || e.ph === "M" || keep.test(e.name))) out.push(e.ph === "M" ? e : { name: e.name, ph: e.ph, pid: e.pid, tid: e.tid, ts: e.ts, dur: e.dur });
+        }
+      }
+    }
+    if (st >= 0) part.push(Buffer.from(buf.subarray(st, n)));
+  }
+  fs.closeSync(fd);
+  return out;
+}
+
 function summarizeTrace(file, env) {
-  const raw = JSON.parse(fs.readFileSync(file, "utf8"));
-  const ev = raw.traceEvents || raw;
+  const ev = readTraceEvents(file);
   const tn = new Map();
   for (const e of ev) if (e.ph === "M" && e.name === "thread_name") tn.set(e.pid + ":" + e.tid, e.args.name);
   let t0 = Infinity, t1 = 0, paints = 0;
@@ -322,6 +368,37 @@ async function layerCount(cdp, page, env) {
   return max;
 }
 
+/** --swcheck (r9): is the warm-up invisible, fetch-free and error-free? JPEG shots back to back for 3.2 s after load,
+ * changed-pixel share between consecutive shots (480x270, any channel > 24) split by whether the pair overlaps the
+ * warm-up window; requests after load; console + page errors from navigation on. Compare a ?sw run with a --nosw run. */
+async function swCheck(page, ctx, swc, url, label) {
+  const shots = [], end = Date.now() + 3200;
+  while (Date.now() < end) {
+    const t = await page.evaluate(() => performance.now()).catch(() => 0);
+    const b = await page.screenshot({ type: "jpeg", quality: 85 }).catch(() => null);
+    if (b) shots.push([t, "data:image/jpeg;base64," + b.toString("base64")]);
+  }
+  await sleep(1200);
+  const m = await page.evaluate(() => { const E = (n) => performance.getEntriesByName(n).map((e) => Math.round(e.startTime)); return { a: E("sw:start")[0], b: E("sw:end")[0] ?? E("sw:stop")[0], end: E("sw:end").length, H: E("sw:hold").length, left: document.querySelectorAll(".sw-box").length }; });
+  const dp = await ctx.newPage();
+  const ch = await dp.evaluate(async (S) => {
+    const cv = new OffscreenCanvas(480, 270), g = cv.getContext("2d", { willReadFrequently: true }), out = [];
+    let prev = null;
+    for (const u of S) {
+      const im = new Image(); im.src = u; await im.decode(); g.drawImage(im, 0, 0, 480, 270);
+      const d = g.getImageData(0, 0, 480, 270).data;
+      if (prev) { let n = 0; for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - prev[i]) > 24 || Math.abs(d[i + 1] - prev[i + 1]) > 24 || Math.abs(d[i + 2] - prev[i + 2]) > 24) n++; out.push((n / (480 * 270)) * 100); }
+      prev = d;
+    }
+    return out;
+  }, shots.map((x) => x[1])).catch((e) => String(e.message || e).slice(0, 80));
+  await dp.close().catch(() => {}); await page.bringToFront().catch(() => {});
+  let wi = 0, wo = 0, ni = 0;
+  if (Array.isArray(ch)) ch.forEach((v, i) => { if (m.a != null && shots[i + 1][0] >= m.a && shots[i][0] <= (m.b ?? Infinity) + 50) { wi = Math.max(wi, v); ni++; } else wo = Math.max(wo, v); });
+  const out = { sw: m, shots: shots.length, pairsIn: ni, maxChgPctIn: +wi.toFixed(2), maxChgPctOut: +wo.toFixed(2), diffErr: Array.isArray(ch) ? null : ch, reqsAfterLoad: swc.reqs.length, reqs: swc.reqs.slice(0, 8), consoleErrors: swc.errs };
+  console.log(`  SWCHECK ${url} ${label} ${JSON.stringify(out)}`);
+}
+
 // ---------- one run ----------
 async function measure(browser, url, prof, label, doTrace, pctx) {
   const P = PROFILES[prof];
@@ -335,6 +412,12 @@ async function measure(browser, url, prof, label, doTrace, pctx) {
   page.setDefaultTimeout(20000);
   let errors = 0;
   page.on("pageerror", () => errors++);
+  const swc = opt.swcheck ? { reqs: [], errs: [], loaded: false } : null;
+  if (swc) {
+    page.on("request", (r) => { if (swc.loaded) swc.reqs.push(r.url().slice(-70)); });
+    page.on("console", (m) => { if (m.type() === "error") swc.errs.push(m.text().slice(0, 100)); });
+    page.on("pageerror", (e) => swc.errs.push(String(e).slice(0, 100)));
+  }
   const cdp = await ctx.newCDPSession(page);
   if (P.cpu > 1) await cdp.send("Emulation.setCPUThrottlingRate", { rate: P.cpu });
   let loadTp = "";
@@ -343,7 +426,7 @@ async function measure(browser, url, prof, label, doTrace, pctx) {
     await br.startTracing(page, { path: loadTp, screenshots: false, categories: TRACE_CATS });
   }
   await page.goto(url, { waitUntil: "load", timeout: 60000 }).catch(() => {});
-  await sleep(3000); // hydrate, fonts, the tier sampler's first 60 frames
+  if (swc) { swc.loaded = true; await swCheck(page, ctx, swc, url, label); } else await sleep(3000); // hydrate, fonts, the tier sampler's first 60 frames
   const env = await page.evaluate(ENV);
   const idle = await window_(page, () => sleep(1200));
   const R = pct(idle.frames.map((f) => f[1]), 0.5) || 16.7;

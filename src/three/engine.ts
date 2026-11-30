@@ -8,6 +8,7 @@ import type { Lang } from "../i18n";
 import { buildWorld, KEYS } from "./world";
 import { OVERLAYS, SCENE_STARTS, smooth as sm } from "./bus";
 import { clamp01 } from "./bus";
+import { frameHold } from "../lib/frameHold";
 
 export interface EngineStats { calls: number; tris: number; dpr: number; scale: number; hz: number; tier: number; drops: number }
 export interface Engine {
@@ -391,6 +392,9 @@ export async function createEngine(o: EngineOpts): Promise<Engine> {
   return {
     frame(p, vel, dt, time, px, py) {
       if (dead || lost) return;
+      // shader warm-up slot on a still screen: draw nothing, so a GPU compile stall has no frame to delay
+      // (lastNow moves on, so the tier sampler never sees the held time as one slow frame)
+      if (frameHold.on) { lastNow = performance.now(); return; }
       const now = performance.now();
       const iv = now - lastNow;
       lastNow = now;
