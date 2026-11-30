@@ -1,3 +1,4 @@
+import { shaderWarmup } from '../lib/shaderWarmup'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { gsap } from 'gsap'
@@ -27,3 +28,4 @@ const isInquire = /^(\/ar)?\/ral-hr\/inquire/.test(window.location.pathname)
 createRoot(document.getElementById('root')!).render(
   <StrictMode><SiteChrome>{isInquire ? <Inquire /> : <RalHrPage />}</SiteChrome></StrictMode>,
 )
+shaderWarmup()

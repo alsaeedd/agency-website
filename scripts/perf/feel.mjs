@@ -27,6 +27,7 @@
  *   --trace-load                with --trace: trace from navigation start through the cold pass (shader compiles at load)
  *   --nofx <list|all>           A/B: strip filter,backdrop,shadow,mask,blend,gradient,willchange page-wide (r5/r7 compile bisect)
  *   --no3d                      A/B: getContext("webgl2") returns null, so the Journey serves its stills (tier unchanged)
+ *   SW line (r8): warm-up start ms, duration, done, worst rAF interval and frames > 50 ms while it ran (hero on screen)
  *   --nosw                      A/B: pre-set the shader warm-up's done key so src/lib/shaderWarmup.ts skips (harness only)
  *   --cap-min 20                global time cap in minutes
  *   --max-s 20                  cap seconds per pattern (every pattern also stops at the page bottom)
@@ -137,7 +138,8 @@ function probe(dev) {
   addEventListener("ral:tier", (e) => F.tierEv.push({ t: Math.round(performance.now()), ...(e.detail || {}) }));
   for (const ev of ["wheel", "touchend", "keydown"]) addEventListener(ev, () => { F.lastIn = performance.now(); }, { capture: true, passive: true });
   let last = 0;
-  const tick = (t) => { if (F.rec && last) { F.frames.push([t, t - last, scrollY]); if (t - last > 50) performance.mark(`feel-long:${Math.round(t - last)}:${Math.round(scrollY)}`); } last = t; requestAnimationFrame(tick); };
+  F.pre = []; // every rAF interval since load (flat t,dt), for the warm-up window stats (r8)
+  const tick = (t) => { if (last && F.pre.length < 9000) F.pre.push(t, t - last); if (F.rec && last) { F.frames.push([t, t - last, scrollY]); if (t - last > 50) performance.mark(`feel-long:${Math.round(t - last)}:${Math.round(scrollY)}`); } last = t; requestAnimationFrame(tick); };
   requestAnimationFrame(tick);
 }
 
@@ -151,6 +153,14 @@ const ENV = () => {
   })).filter((s) => s.h > 120);
   return { path: location.pathname, title: document.title.slice(0, 32), cpu: window.__ralCpu ?? null, ptier: h.dataset.ptier ?? "-", motion: h.dataset.motion ?? "", lenis: /\blenis\b/.test(h.className), dpr: devicePixelRatio,
     screen: `${screen.width}x${screen.height}@${screenX}`, vw: innerWidth, vh: innerHeight, max: document.scrollingElement.scrollHeight - innerHeight, gpu, secs };
+};
+/** shader warm-up window (r8): start ms, duration, finished, worst rAF interval and frames > 50 ms while it ran (hero on screen) */
+const SWSTAT = () => {
+  const g = (n) => performance.getEntriesByName(n)[0]?.startTime, a = g("sw:start"), b = g("sw:end") ?? g("sw:stop");
+  if (a == null) return null;
+  const e = b ?? performance.now(), P = __feel.pre; let max = 0, n50 = 0;
+  for (let i = 0; i < P.length; i += 2) if (P[i] >= a && P[i] <= e + 30) { max = Math.max(max, P[i + 1]); if (P[i + 1] > 50) n50++; }
+  return { at: Math.round(a), dur: Math.round(e - a), done: g("sw:end") != null, max: Math.round(max), n50 };
 };
 const atBottom = (page) => page.evaluate(() => scrollY >= document.scrollingElement.scrollHeight - innerHeight - 4).catch(() => true);
 
@@ -347,6 +357,7 @@ async function measure(browser, url, prof, label, doTrace, pctx) {
     const tp = path.join(OUT, `trace-${new URL(url).host.split(".")[0]}-${label}-${key}.json`.replace(/[^\w.-]/g, "_"));
     const tracing = doTrace && pass === 0 && (name === "wheel" || name === "touch") && !!br;
     if (tracing && !loadTp) await br.startTracing(page, { path: tp, screenshots: false, categories: TRACE_CATS });
+    if (!("sw" in res)) { res.sw = await page.evaluate(SWSTAT); console.log(`  SW ${url} ${label} ${JSON.stringify(res.sw)}`); }
     await page.evaluate(() => performance.mark("feel-scroll-start"));
     const w = await window_(page, () => PATTERNS[name](page, env, Date.now() + MAX_MS, cdp));
     res.patterns[key] = stats(w, R, env, !P.headed);

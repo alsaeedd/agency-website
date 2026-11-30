@@ -1,3 +1,4 @@
+import { shaderWarmup } from './lib/shaderWarmup'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { gsap } from 'gsap'
@@ -38,3 +39,4 @@ const boot = () =>
 // prerendered markup first, then take over on the next task.
 if (document.querySelector('#root > *')) requestAnimationFrame(() => setTimeout(boot, 0))
 else boot()
+shaderWarmup()
