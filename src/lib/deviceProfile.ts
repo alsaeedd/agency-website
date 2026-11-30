@@ -1,28 +1,33 @@
 /**
- * Device capability profiling - picks a quality tier ONCE at boot so the rest
- * of the app can scale effect intensity to the hardware instead of shipping the
- * same heavy WebGL/CSS to a flagship and a $120 Android.
+ * Device tiers (docs/redesign/RESEARCH.md "Device tiers", SPEC.md).
  *
- * Signals (all optional / progressively enhanced):
- *  - hardwareConcurrency  - logical CPU cores (broad support incl. Safari/FF)
- *  - deviceMemory         - RAM in GiB (Chromium-only; assumed mid elsewhere)
- *  - connection.saveData  - user asked for reduced data (Chromium-only)
- *  - connection.effectiveType - slow-2g/2g/3g => constrained context
- *  - (update: slow)       - display can't render smooth animation (e-ink etc.)
- *  - (pointer: coarse)    - touch device, used as a "probably a phone" nudge
- *  - prefers-reduced-motion - exposed separately; CSS handles motion gating
+ * Boot check (< 5 ms, no network) picks T0..T3, then a live FPS sampler
+ * can only DOWNGRADE (never upgrade, avoids flapping).
+ *
+ *  T0 Static   reduced motion, save-data, 2g/3g, no WebGL, software GL,
+ *              <= 2 GB RAM, <= 2 cores, or 2 FPS downgrades
+ *  T1 Lite     <= 4 cores, <= 4 GB, weak GPU string, DPR-2 iPhone
+ *  T2 Standard everything else (modern phones, average laptops)
+ *  T3 High     desktop-class: width >= 1024, >= 8 cores, RAM unknown or
+ *              >= 8 GB, discrete or Apple-silicon GPU
+ *
+ * Writes <html data-ptier="0..3"> plus the legacy data-tier="low|med|high"
+ * (old sections' CSS still keys on it; T3 is the only "high" now).
+ * Debug: ?tier=0..3 forces a tier and disables the sampler.
  */
 
+export type Tier = 0 | 1 | 2 | 3;
 export type DeviceTier = "low" | "med" | "high";
 
 export interface DeviceProfile {
   tier: DeviceTier;
-  /** Pixel ratio to pass to WebGLRenderer.setPixelRatio - capped per tier. */
+  ptier: Tier;
   dpr: number;
-  /** Enable MSAA on WebGL renderers? Expensive on mobile tiled GPUs. */
   antialias: boolean;
   reducedMotion: boolean;
   saveData: boolean;
+  coarse: boolean;
+  gpu: string;
 }
 
 interface NavigatorExtras {
@@ -31,61 +36,142 @@ interface NavigatorExtras {
 }
 
 let cached: DeviceProfile | null = null;
+let forced = false;
 
-function mm(query: string): boolean {
-  return typeof matchMedia === "function" && matchMedia(query).matches;
+const mm = (q: string) => typeof matchMedia === "function" && matchMedia(q).matches;
+const legacy = (t: Tier): DeviceTier => (t <= 1 ? "low" : t === 2 ? "med" : "high");
+const dprFor = (t: Tier, raw: number) => (t <= 1 ? 1 : t === 2 ? Math.min(raw, 1.25) : Math.min(raw, 1.5));
+
+function gpuString(): string | null {
+  try {
+    const c = document.createElement("canvas");
+    const gl = (c.getContext("webgl") || c.getContext("experimental-webgl")) as WebGLRenderingContext | null;
+    if (!gl) return null; // no WebGL at all
+    const ext = gl.getExtension("WEBGL_debug_renderer_info");
+    const s = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : "";
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
+    return s;
+  } catch {
+    return "";
+  }
 }
+
+const WEAK_GPU = /mali-4|mali-t|adreno \(tm\) [345]\d\d|adreno [345]\d\d|powervr|sgx|intel\(r\) hd graphics [2-5]\d{3}|intel hd graphics [2-5]\d{3}|gma/i;
+const SOFT_GPU = /swiftshader|llvmpipe|software|basic render/i;
+const STRONG_GPU = /nvidia|geforce|rtx|gtx|quadro|radeon (rx|pro)|apple m\d|apple gpu/i;
 
 export function getDeviceProfile(): DeviceProfile {
   if (cached) return cached;
-
-  const nav =
-    typeof navigator !== "undefined"
-      ? (navigator as Navigator & NavigatorExtras)
-      : ({} as Navigator & NavigatorExtras);
-
+  const nav = (typeof navigator !== "undefined" ? navigator : {}) as Navigator & NavigatorExtras;
   const cores = nav.hardwareConcurrency ?? 4;
-  const memory = nav.deviceMemory ?? 4; // Chromium-only; mid default elsewhere
-  const conn = nav.connection;
-  const saveData = !!conn?.saveData;
-  const slowNet = /(?:^|-)(?:slow-2g|2g|3g)$/.test(conn?.effectiveType ?? "");
-
+  const mem = nav.deviceMemory; // Chromium only
+  const saveData = !!nav.connection?.saveData;
+  const slowNet = /(?:^|-)(?:slow-2g|2g|3g)$/.test(nav.connection?.effectiveType ?? "");
   const reducedMotion = mm("(prefers-reduced-motion: reduce)");
-  const updateSlow = mm("(update: slow)");
   const coarse = mm("(pointer: coarse)");
+  const rawDpr = (typeof window !== "undefined" && window.devicePixelRatio) || 1;
+  const width = typeof window !== "undefined" ? window.innerWidth : 1280;
+  const gpu = typeof document !== "undefined" ? gpuString() : "";
+  const iphone2x = /iPhone/.test(nav.userAgent ?? "") && rawDpr === 2;
 
-  let tier: DeviceTier;
-  if (updateSlow || saveData || slowNet || cores <= 4 || memory <= 2) {
-    tier = "low";
-  } else if (!coarse && cores >= 8 && memory >= 8) {
-    tier = "high";
+  let ptier: Tier;
+  if (reducedMotion || saveData || slowNet || mm("(update: slow)") || gpu === null ||
+      SOFT_GPU.test(gpu) || (mem !== undefined && mem <= 2) || cores <= 2) {
+    ptier = 0;
+  } else if (cores <= 4 || (mem !== undefined && mem <= 4) || WEAK_GPU.test(gpu) || iphone2x) {
+    ptier = 1;
+  } else if (!coarse && width >= 1024 && cores >= 8 && (mem === undefined || mem >= 8) && STRONG_GPU.test(gpu)) {
+    ptier = 3;
   } else {
-    tier = "med";
+    ptier = 2;
   }
 
-  const rawDpr = (typeof window !== "undefined" && window.devicePixelRatio) || 1;
-  const dpr =
-    tier === "low"
-      ? 1
-      : tier === "med"
-        ? Math.min(rawDpr, 1.5)
-        : Math.min(rawDpr, 2);
+  const q = typeof location !== "undefined" ? new URLSearchParams(location.search).get("tier") : null;
+  if (q && /^[0-3]$/.test(q)) {
+    ptier = Number(q) as Tier;
+    forced = true;
+  }
 
-  cached = { tier, dpr, antialias: tier === "high", reducedMotion, saveData };
+  cached = {
+    tier: legacy(ptier), ptier, dpr: dprFor(ptier, rawDpr), antialias: ptier === 3,
+    reducedMotion, saveData, coarse, gpu: gpu ?? "none",
+  };
   return cached;
 }
 
+function stamp(p: DeviceProfile) {
+  if (typeof document === "undefined") return;
+  const el = document.documentElement;
+  el.dataset.tier = p.tier;
+  el.dataset.ptier = String(p.ptier);
+  if (p.reducedMotion) el.dataset.reducedMotion = "true";
+}
+
+/** Drop one tier (never below 0). Fires "ral:tier" on window. */
+export function downgradeTier(reason: string) {
+  const p = getDeviceProfile();
+  if (p.ptier === 0) return;
+  const next = (p.ptier - 1) as Tier;
+  cached = { ...p, ptier: next, tier: legacy(next), dpr: dprFor(next, window.devicePixelRatio || 1), antialias: false };
+  stamp(cached);
+  window.dispatchEvent(new CustomEvent("ral:tier", { detail: { tier: next, reason } }));
+}
+
 /**
- * Stamp <html data-tier="…"> (and data-reduced-motion) so CSS can dial down
- * blur radii, particle counts, blend modes, etc. without any per-element JS.
- * Call once, as early as possible.
+ * Live FPS sampler. One rAF loop, ~0.02 ms per frame.
+ *  - first 60 frames: median > 22 ms  -> drop one tier
+ *  - 2 s windows: p90 > 20 ms three windows in a row -> drop one tier
+ * Pauses itself while the tab is hidden (rAF stops) and stops at T0.
  */
+function startFpsSampler() {
+  if (forced || typeof requestAnimationFrame !== "function") return;
+  const boot: number[] = [];
+  let win: number[] = [];
+  let winStart = 0;
+  let badWindows = 0;
+  let last = 0;
+  const pct = (a: number[], p: number) => {
+    const s = [...a].sort((x, y) => x - y);
+    return s[Math.min(s.length - 1, Math.floor(s.length * p))];
+  };
+  const tick = (t: number) => {
+    if (getDeviceProfile().ptier === 0) return;
+    const dt = last ? t - last : 0;
+    last = t;
+    // Ignore gaps from background tabs / long pauses.
+    if (dt > 0 && dt < 250) {
+      if (boot.length < 60) {
+        boot.push(dt);
+        if (boot.length === 60 && pct(boot, 0.5) > 22) downgradeTier("boot-median");
+      } else {
+        if (!winStart) winStart = t;
+        win.push(dt);
+        if (t - winStart >= 2000) {
+          badWindows = pct(win, 0.9) > 20 ? badWindows + 1 : 0;
+          if (badWindows >= 3) {
+            badWindows = 0;
+            downgradeTier("p90-window");
+          }
+          win = [];
+          winStart = t;
+        }
+      }
+    } else if (dt >= 250) {
+      win = [];
+      winStart = 0;
+    }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
+/** Call once, before first paint. Stamps tier attrs and starts the sampler. */
 export function applyDeviceTierToDocument(): DeviceProfile {
-  const profile = getDeviceProfile();
-  if (typeof document !== "undefined") {
-    const el = document.documentElement;
-    el.dataset.tier = profile.tier;
-    if (profile.reducedMotion) el.dataset.reducedMotion = "true";
-  }
-  return profile;
+  const p = getDeviceProfile();
+  stamp(p);
+  // Boot-time T0 (or reduced motion) renders the static page. A later FPS
+  // downgrade never flips this, so the layout cannot jump mid-scroll.
+  if (p.ptier === 0 && typeof document !== "undefined") document.documentElement.dataset.motion = "static";
+  if (p.ptier > 0) startFpsSampler();
+  return p;
 }

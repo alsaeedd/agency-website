@@ -80,7 +80,7 @@ export default function Preloader() {
     // + GSAP setup a chance to settle before reveal so the user never
     // sees a janky first-frame.
     const minVisible: Promise<void> = new Promise((resolve) =>
-      setTimeout(resolve, 1200),
+      setTimeout(resolve, 200),
     );
 
     fontsReady.then(() => advanceTo(34, 0.55));

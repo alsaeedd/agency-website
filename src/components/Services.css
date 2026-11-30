@@ -107,8 +107,6 @@ html:not([data-tier="high"]) .services::after {
 }
 
 html[data-tier="high"] .service-card {
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
 }
 
 .service-card::before {
