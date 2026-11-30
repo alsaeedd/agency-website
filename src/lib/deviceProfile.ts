@@ -121,6 +121,9 @@ export function downgradeTier(reason: string) {
  * Live FPS sampler. One rAF loop, ~0.02 ms per frame.
  *  - first 60 frames: median > 22 ms  -> drop one tier
  *  - 2 s windows: p90 > 20 ms three windows in a row -> drop one tier
+ *  - stalls: 3 frames > 50 ms within 5 s while scrolling, after the first
+ *    second of scrolling -> drop one tier, once per page. Catches weak GPUs
+ *    whose average fps is fine but whose raster hitches are felt.
  * Pauses itself while the tab is hidden (rAF stops) and stops at T0.
  */
 function startFpsSampler() {
@@ -130,6 +133,16 @@ function startFpsSampler() {
   let winStart = 0;
   let badWindows = 0;
   let last = 0;
+  let scrollStart = 0;
+  let lastScroll = 0;
+  let stalls: number[] = [];
+  let stallFired = false;
+  const onScroll = () => {
+    const n = performance.now();
+    if (!scrollStart) scrollStart = n;
+    lastScroll = n;
+  };
+  addEventListener("scroll", onScroll, { passive: true });
   const pct = (a: number[], p: number) => {
     const s = [...a].sort((x, y) => x - y);
     return s[Math.min(s.length - 1, Math.floor(s.length * p))];
@@ -138,6 +151,17 @@ function startFpsSampler() {
     if (getDeviceProfile().ptier === 0) return;
     const dt = last ? t - last : 0;
     last = t;
+    // A frame that ended while the user was scrolling (scroll event in the
+    // last 0.4 s) counts as a felt stall. Hidden-tab gaps never get here.
+    if (!stallFired && dt > 50 && dt < 1000 && scrollStart && t - dt - scrollStart > 1000 && t - lastScroll < 400 + dt) {
+      stalls = stalls.filter((s) => t - s < 5000);
+      stalls.push(t);
+      if (stalls.length >= 3) {
+        stallFired = true;
+        removeEventListener("scroll", onScroll);
+        downgradeTier("stall");
+      }
+    }
     // Ignore gaps from background tabs / long pauses.
     if (dt > 0 && dt < 250) {
       if (boot.length < 60) {

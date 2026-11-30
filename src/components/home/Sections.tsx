@@ -11,6 +11,7 @@ import { useIsoLayoutEffect } from "../../isoLayoutEffect";
 import { useLang, localePath } from "../../i18n";
 import { SITES, SERVICES, FLOW, PROCESS, HR_FACTS, HR_SCREENS, CLIENTS, T } from "./copy";
 import type { ArtKind } from "./copy";
+import { predecode } from "../../lib/predecode";
 import { addScene, absTop, clamp01, isStatic, isWeak, writer } from "./scrollStage";
 import "./home.css";
 
@@ -84,6 +85,7 @@ function Shot({ id, mobile, sizes, alt = "", className }: { id: string; mobile?:
     <picture className={className}>
       <source type="image/avif" srcSet={set("avif")} sizes={sizes} />
       <img
+        ref={predecode}
         src={`/shots/${id}-${a}.webp`}
         srcSet={set("webp")}
         sizes={sizes}

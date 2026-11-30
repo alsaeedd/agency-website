@@ -20,6 +20,7 @@
  *   --patterns wheel,pad,keys   desktop input patterns (phones always use touch flings)
  *   --trace [--trace-profiles desktop,mid]  CDP trace of the first wheel/touch pass per profile (+ top GPU/raster costs per long frame): per-thread busy %, top costs,
  *                               painted area per frame, compositor dropped frames
+ *   --warm                      run every pattern twice in the same page: C = cold (first raster/decode), W = warm (GPU + image cache hot); --trace traces the warm pass
  *   --max-s 20                  cap seconds per pattern (every pattern also stops at the page bottom)
  *   --out <dir>                 JSON + traces (default: <os tmp>/feel-<timestamp>)
  *   --channel msedge            or chrome / chromium
@@ -215,6 +216,7 @@ function stats(w, R, env, phone) {
     vis: w.vis, throttled: pct(dts, 0.5) > 4 * R,
     long, frames: dts.length, drop60: d60(dts), drop: dts.length ? (missed / (dts.length + missed)) * 100 : 0,
     p50: pct(dts, 0.5), p95: pct(dts, 0.95), p99: pct(dts, 0.99), max: dts.length ? Math.max(...dts) : 0,
+    max1: Math.max(0, ...fr.filter((f) => fr.length && f[0] - fr[0][0] > 1000).map((f) => f[1])),
     stall: act.length ? (act.filter((v) => v <= 0.5).length / act.length) * 100 : 0, jump: pct(act.filter((v) => v > 0.5), 0.95),
     loafWorst: [...w.loaf].sort((p, q) => q.d - p.d).slice(0, 3).map((l) => ({ d: Math.round(l.d), b: Math.round(l.b), sl: Math.round(l.sl), s: l.s.slice(0, 2).map((s) => `${s.i} ${s.u} ${s.f} ${Math.round(s.d)}`) })),
     loafN: w.loaf.length, loafMax: Math.max(0, ...w.loaf.map((l) => l.d)), loafSL: Math.max(0, ...w.loaf.map((l) => l.sl)),
@@ -289,15 +291,17 @@ async function measure(browser, url, prof, label, doTrace) {
   const R = pct(idle.frames.map((f) => f[1]), 0.5) || 16.7;
   const res = { url, profile: label, hz: Math.round(1000 / R), env: { ...env, secs: env.secs.length }, patterns: {} };
   const pats = P.headed ? opt.patterns.split(",") : ["touch"];
-  for (const name of pats) {
+  const passes = opt.warm ? 2 : 1;
+  for (let pass = 0; pass < passes; pass++) for (const name of pats) {
+    const key = name + (passes > 1 ? (pass ? "W" : "C") : "");
     if (P.headed) await page.bringToFront().catch(() => {});
     await page.evaluate(() => scrollTo(0, 0)); await sleep(900);
-    const tp = path.join(OUT, `trace-${new URL(url).host.split(".")[0]}-${label}-${name}.json`.replace(/[^\w.-]/g, "_"));
-    const tracing = doTrace && (name === "wheel" || name === "touch");
+    const tp = path.join(OUT, `trace-${new URL(url).host.split(".")[0]}-${label}-${key}.json`.replace(/[^\w.-]/g, "_"));
+    const tracing = doTrace && pass === passes - 1 && (name === "wheel" || name === "touch");
     if (tracing) await browser.startTracing(page, { path: tp, screenshots: false, categories: ["devtools.timeline", "disabled-by-default-devtools.timeline", "disabled-by-default-devtools.timeline.frame", "toplevel", "gpu", "v8.execute", "blink.user_timing"] });
     const w = await window_(page, () => PATTERNS[name](page, env, Date.now() + MAX_MS, cdp));
-    res.patterns[name] = stats(w, R, env, !P.headed);
-    if (tracing) { await browser.stopTracing(); res.patterns[name].trace = summarizeTrace(tp, env); }
+    res.patterns[key] = stats(w, R, env, !P.headed);
+    if (tracing) { await browser.stopTracing(); res.patterns[key].trace = summarizeTrace(tp, env); }
   }
   if (P.headed) { // settle: one wheel notch mid-page, time until motion stops
     const st = [];
@@ -346,15 +350,15 @@ for (const url of urls) {
 }
 
 const short = (u) => { try { const x = new URL(u); return (x.host.split(".")[0] + x.pathname).slice(0, 22); } catch { return u.slice(0, 22); } };
-const cols = ["url", "prof", "hz", "tier", "pat", "drop%", "d60%", "p50", "p95", "p99", "max", "stall%", "jump", "loaf n/max", "lt n/max", "cls", "lcp", "settle"];
-const W = [22, 9, 4, 7, 6, 6, 6, 5, 5, 5, 5, 6, 5, 11, 9, 6, 5, 6];
+const cols = ["url", "prof", "hz", "tier", "pat", "drop%", "d60%", "p50", "p95", "p99", "max/>1s", "stall%", "jump", "loaf n/max", "lt n/max", "cls", "lcp", "settle"];
+const W = [22, 9, 4, 7, 6, 6, 6, 5, 5, 5, 8, 6, 5, 11, 9, 6, 5, 6];
 const line = (c) => c.map((v, i) => String(v).padEnd(W[i])).join(" ");
 console.log("\n" + line(cols));
 for (const r of results) {
   if (r.error) { console.log(line([short(r.url), r.profile, "-", "-", "ERR", r.error])); continue; }
   const tier = `${r.env.ptier}>${r.tierEnd}${r.env.lenis ? "L" : ""}${r.lenisEnd !== r.env.lenis ? "!" : ""}`;
   for (const [p, s] of Object.entries(r.patterns)) {
-    console.log(line([short(r.url), r.profile, r.hz, tier, p + (s.throttled ? "!" : ""), r1(s.drop), r.profile.startsWith("desk") ? "-" : r1(s.drop60), r1(s.p50), r1(s.p95), r1(s.p99), Math.round(s.max), r1(s.stall), Math.round(s.jump),
+    console.log(line([short(r.url), r.profile, r.hz, tier, p + (s.throttled ? "!" : ""), r1(s.drop), r.profile.startsWith("desk") ? "-" : r1(s.drop60), r1(s.p50), r1(s.p95), r1(s.p99), `${Math.round(s.max)}/${Math.round(s.max1)}`, r1(s.stall), Math.round(s.jump),
       `${s.loafN}/${Math.round(s.loafMax)}`, `${s.ltN}/${Math.round(s.ltMax)}`, r.cls.toFixed(3), Math.round(r.lcp), r.settle != null ? Math.round(r.settle) : "-"]));
   }
 }
@@ -362,7 +366,7 @@ console.log("\nworst sections (p95 ms / drop%) and LoAF script time:");
 for (const r of results) {
   if (r.error) continue;
   for (const [p, s] of Object.entries(r.patterns)) {
-    if (p !== "wheel" && p !== "touch") continue;
+    if (!/^(wheel|touch)/.test(p)) continue;
     console.log(`  ${short(r.url)} ${r.profile} ${p}: ` + s.sections.map((x) => `${x.id} ${r1(x.p95)}/${r1(x.drop)}%`).join(", "));
     if (s.loafTop.length) console.log(`    loaf: ${s.loafTop.join("; ")}`);
     if (s.long?.length) console.log(`    long>50: ${s.long.join(", ")}`);
