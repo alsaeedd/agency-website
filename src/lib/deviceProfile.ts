@@ -109,6 +109,8 @@ function stamp(p: DeviceProfile) {
 
 // last scroll event (any source), shared by the sampler and the deferred stamp
 let lastScrollAt = 0;
+/** set once this page load has taken its one tier step (cpu start or a live drop, r6) */
+let stepped = false;
 
 /**
  * Re-stamp the <html> tier attrs only once scrolling has been still for
@@ -149,6 +151,7 @@ function cpuCheck() {
   for (let k = 0; k < 5 && performance.now() - t0 < 20; k++) best = Math.min(best, cpuRun());
   (window as Window & { __ralCpu?: number }).__ralCpu = Math.round(best * 100) / 100 + (cpuSink & 0);
   if (cached !== p || p.ptier !== 3 || best <= CPU_SLOW_MS) return;
+  stepped = true;
   cached = { ...p, ptier: 2, tier: legacy(2), dpr: dprFor(2, window.devicePixelRatio || 1), antialias: false };
   stampWhenStill(cached);
   window.dispatchEvent(new CustomEvent("ral:tier", { detail: { tier: 2, reason: "cpu" } }));
@@ -159,6 +162,7 @@ export function downgradeTier(reason: string) {
   const p = getDeviceProfile();
   if (p.ptier === 0) return;
   const next = (p.ptier - 1) as Tier;
+  stepped = true;
   cached = { ...p, ptier: next, tier: legacy(next), dpr: dprFor(next, window.devicePixelRatio || 1), antialias: false };
   stampWhenStill(cached);
   window.dispatchEvent(new CustomEvent("ral:tier", { detail: { tier: next, reason } }));
@@ -170,7 +174,8 @@ export function downgradeTier(reason: string) {
  *  - 2 s windows: p90 > 20 ms three windows in a row -> drop one tier
  *  - stalls: 3 frames > 50 ms within 5 s while scrolling, after the first
  *    second of scrolling -> drop one tier.
- *  - boot-median, stall and p90 share ONE live drop per page load, then the
+ *  - the startup CPU check, boot-median, stall and p90 share ONE tier step
+ *    per page load (r6: cpu start then a stall took /ral-hr 3 > 2 > 1), then the
  *    sampler stops (r4: oldlap went 3 > 2 > 1, stall then p90, on cold
  *    first-raster frames that a lower tier does not fix).
  *    Catches weak GPUs whose average fps is fine but whose raster hitches
@@ -212,7 +217,7 @@ function startFpsSampler() {
     return s[Math.min(s.length - 1, Math.floor(s.length * p))];
   };
   const tick = (t: number) => {
-    if (getDeviceProfile().ptier === 0) return;
+    if (getDeviceProfile().ptier === 0 || stepped) return; // one tier step per page load
     const dt = last ? t - last : 0;
     last = t;
     if (graceFrom) {
@@ -271,6 +276,6 @@ export function applyDeviceTierToDocument(): DeviceProfile {
   if (p.ptier === 3 && !forced && typeof window !== "undefined") {
     if ("requestIdleCallback" in window) window.requestIdleCallback(cpuCheck, { timeout: 500 });
     else setTimeout(cpuCheck, 50);
-  }
+  }
   return p;
 }

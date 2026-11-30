@@ -21,6 +21,12 @@
  *   --trace [--trace-profiles desktop,mid]  CDP trace of the first wheel/touch pass per profile (+ top GPU/raster costs per long frame): per-thread busy %, top costs,
  *                               painted area per frame, compositor dropped frames
  *   --warm                      run every pattern twice in the same page: C = cold (first raster/decode), W = warm (GPU + image cache hot); --trace traces the cold pass (warm has no long frames)
+ *   --modes fresh,returning     fresh = new temp profile (first visit ever, empty GPU shader cache); returning = persistent
+ *                               profile primed by one neutral-site visit (--prime <url>, default en.wikipedia.org), browser
+ *                               closed, HTTP cache deleted, relaunched: a real Edge user's first visit (r6). Label suffix R.
+ *   --trace-load                with --trace: trace from navigation start through the cold pass (shader compiles at load)
+ *   --nosw                      A/B: pre-set the shader warm-up's done key so src/lib/shaderWarmup.ts skips (harness only)
+ *   --cap-min 20                global time cap in minutes
  *   --max-s 20                  cap seconds per pattern (every pattern also stops at the page bottom)
  *   --out <dir>                 JSON + traces (default: <os tmp>/feel-<timestamp>)
  *   --channel msedge            or chrome / chromium
@@ -66,7 +72,7 @@ const opt = { profiles: "desktop,mid,low", monitors: "0", window: "1920x1080", p
 const urls = [];
 for (let i = 0; i < argv.length; i++) {
   const a = argv[i];
-  if (a === "--trace" || a === "--warm") opt[a.slice(2)] = true;
+  if (a === "--trace" || a === "--warm" || a === "--trace-load" || a === "--nosw") opt[a.slice(2)] = true;
   else if (a.startsWith("--")) { const [k, v] = a.slice(2).split("="); opt[k] = v ?? argv[++i]; }
   else urls.push(normUrl(a));
 }
@@ -76,10 +82,14 @@ if (!urls.length && !opt.summarize) {
 }
 const { chromium } = loadPlaywright();
 const MAX_MS = Number(opt["max-s"]) * 1000;
+const TRACE_CATS = ["devtools.timeline", "disabled-by-default-devtools.timeline", "disabled-by-default-devtools.timeline.frame", "toplevel", "gpu", "v8.execute", "v8.compile", "v8", "blink", "cc", "viz", "blink.user_timing",
+  "disabled-by-default-skia.shaders", "gpu.dawn", "gpu.angle"];
+const ctxOpts = (P) => (P.headed ? { viewport: null } : { viewport: P.vp, deviceScaleFactor: P.dpr, isMobile: true, hasTouch: true, userAgent: P.ua });
 const RUN_MS = 120000 + 4 * (MAX_MS + 8000);
 const OUT = opt.out || path.join(os.tmpdir(), "feel-" + Date.now());
 fs.mkdirSync(OUT, { recursive: true });
-setTimeout(() => { console.error("feel: global 20 min cap hit, exiting"); process.exit(3); }, 20 * 60000).unref();
+const CAP_MIN = Number(opt["cap-min"] || 20);
+setTimeout(() => { console.error(`feel: global ${CAP_MIN} min cap hit, exiting`); process.exit(3); }, CAP_MIN * 60000).unref();
 
 // ---------- helpers ----------
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -229,7 +239,7 @@ function stats(w, R, env, phone) {
 function causeOf(k) {
   const [th, n] = k.split("|");
   if (/GC|Scavenge|MarkCompact|Sweep/i.test(n)) return "gc";
-  if (/Program|Shader|LinkProgram|CompileShader|ProgramCache|getProgramParameter/i.test(n)) return "shader";
+  if (!/^v8\.|PipelineReporter|^Graphics\.Pipeline/.test(n) && /Program|Shader|LinkProgram|CompileShader|ProgramCache|getProgramParameter|Pipeline|SkSL|D3DCompile|DXC|FXC|Precompile/i.test(n)) return "shader";
   if (/TexImage|TexSubImage|TexStorage|CompressedTex|initTexture|ImageDecode|Decode(Image|Lazy)|ImageBitmap/i.test(n)) return "texture/decode";
   if (/Worker/.test(th) && !/Raster|Tile/.test(th) && /RunMicrotasks|FunctionCall|EvaluateScript|v8/i.test(n)) return "worker js (ktx2?)";
   if (/Font|Shap/i.test(n)) return "font";
@@ -246,10 +256,12 @@ function summarizeTrace(file, env) {
   const tn = new Map();
   for (const e of ev) if (e.ph === "M" && e.name === "thread_name") tn.set(e.pid + ":" + e.tid, e.args.name);
   let t0 = Infinity, t1 = 0, paints = 0;
-  const iv = {}, cost = {}, inst = {}, xs = [], marks = [];
+  const iv = {}, cost = {}, inst = {}, xs = [], marks = [], shd = {}, shx = [];
+  let scrollTs = 0;
   for (const e of ev) {
     if (/^(DroppedFrame|BeginFrame|DrawFrame|NeedsBeginFrameChanged)$/.test(e.name)) inst[e.name] = (inst[e.name] || 0) + 1;
     if (String(e.name).startsWith("feel-long:")) marks.push(e);
+    if (e.name === "feel-scroll-start") scrollTs = Math.max(scrollTs, e.ts);
     if (e.ph !== "X" || !e.dur) continue;
     t0 = Math.min(t0, e.ts); t1 = Math.max(t1, e.ts + e.dur);
     let th = tn.get(e.pid + ":" + e.tid) || "?";
@@ -257,12 +269,19 @@ function summarizeTrace(file, env) {
     if (!/VSync|^[?]$/.test(th)) (iv[th] ||= []).push([e.ts, e.ts + e.dur]);
     if (!/RunTask$/.test(e.name)) { const k = th + " | " + e.name; cost[k] = (cost[k] || 0) + e.dur; }
     if (e.name === "Paint") paints++;
+    if (causeOf(th + "|" + e.name) === "shader") { const s = (shd[e.name] ||= [0, 0]); s[0]++; s[1] += e.dur; shx.push([e.ts, e.ts + e.dur]); }
     if (!/RunTask$|ThreadController|SequenceManager|MessagePump|TaskGraphRunner|^ThreadPool_/.test(e.name)) xs.push([e.ts, e.ts + e.dur, th + "|" + e.name]);
   }
   const span = Math.max(1, t1 - t0), busy = {};
   for (const [th, a] of Object.entries(iv)) { a.sort((p, q) => p[0] - q[0]); let sum = 0, cs = -1, ce = -1; for (const [b0, b1] of a) { if (b0 > ce) { if (ce > cs) sum += ce - cs; cs = b0; ce = b1; } else if (b1 > ce) ce = b1; } if (ce > cs) sum += ce - cs; busy[th] = sum; }
+  // shader/pipeline compiles: merged wall time (nested events counted once), before vs after the scroll pass starts
+  shx.sort((p, q) => p[0] - q[0]);
+  let shMs = 0, shPre = 0, ce = -1;
+  for (const [a, b] of shx) { const s0 = Math.max(a, ce); if (b > s0) { shMs += b - s0; if (scrollTs && s0 < scrollTs) shPre += Math.min(b, scrollTs) - s0; } ce = Math.max(ce, b); }
+  const shader = { n: shx.length, ms: Math.round(shMs / 1000), preMs: Math.round(shPre / 1000), scrollMs: Math.round((shMs - shPre) / 1000),
+    top: Object.entries(shd).sort((p, q) => q[1][1] - p[1][1]).slice(0, 5).map(([k, v]) => `${k} x${v[0]} ${Math.round(v[1] / 1000)}ms`) };
   return {
-    seconds: r1(span / 1e6),
+    seconds: r1(span / 1e6), shader,
     busyPct: Object.fromEntries(Object.entries(busy).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => [k, r1((v / span) * 100)])),
     topCostsMs: Object.entries(cost).sort((a, b) => b[1] - a[1]).slice(0, 14).map(([k, v]) => `${k} ${Math.round(v / 1000)}`),
     paintsPerSec: r1(paints / (span / 1e6)), frameEvents: inst,
@@ -292,17 +311,24 @@ async function layerCount(cdp, page, env) {
 }
 
 // ---------- one run ----------
-async function measure(browser, url, prof, label, doTrace) {
+async function measure(browser, url, prof, label, doTrace, pctx) {
   const P = PROFILES[prof];
-  const ctx = await browser.newContext(P.headed ? { viewport: null } : { viewport: P.vp, deviceScaleFactor: P.dpr, isMobile: true, hasTouch: true, userAgent: P.ua });
+  const ctx = pctx || await browser.newContext(ctxOpts(P));
+  const br = browser || ctx.browser();
   await ctx.addInitScript(probe, P.dev || null);
+  if (opt.nosw) await ctx.addInitScript(() => { try { localStorage.setItem("ral:sw1:" + location.pathname, "1"); } catch { /* opaque origin */ } });
   if (opt.nofx) await ctx.addInitScript((css) => document.addEventListener("DOMContentLoaded", () => { const s = document.createElement("style"); s.id = "feel-nofx"; s.textContent = css; document.head.appendChild(s); }), nofxCss(opt.nofx));
-  const page = await ctx.newPage();
+  const page = (pctx && ctx.pages()[0]) || await ctx.newPage();
   page.setDefaultTimeout(20000);
   let errors = 0;
   page.on("pageerror", () => errors++);
   const cdp = await ctx.newCDPSession(page);
   if (P.cpu > 1) await cdp.send("Emulation.setCPUThrottlingRate", { rate: P.cpu });
+  let loadTp = "";
+  if (doTrace && opt["trace-load"] && br) {
+    loadTp = path.join(OUT, `trace-${new URL(url).host.split(".")[0]}-${label}-load.json`.replace(/[^\w.-]/g, "_"));
+    await br.startTracing(page, { path: loadTp, screenshots: false, categories: TRACE_CATS });
+  }
   await page.goto(url, { waitUntil: "load", timeout: 60000 }).catch(() => {});
   await sleep(3000); // hydrate, fonts, the tier sampler's first 60 frames
   const env = await page.evaluate(ENV);
@@ -316,11 +342,12 @@ async function measure(browser, url, prof, label, doTrace) {
     if (P.headed) await page.bringToFront().catch(() => {});
     await page.evaluate(() => scrollTo(0, 0)); await sleep(900);
     const tp = path.join(OUT, `trace-${new URL(url).host.split(".")[0]}-${label}-${key}.json`.replace(/[^\w.-]/g, "_"));
-    const tracing = doTrace && pass === 0 &&(name === "wheel" || name === "touch");
-    if (tracing) await browser.startTracing(page, { path: tp, screenshots: false, categories: ["devtools.timeline", "disabled-by-default-devtools.timeline", "disabled-by-default-devtools.timeline.frame", "toplevel", "gpu", "v8.execute", "v8.compile", "v8", "blink", "cc", "viz", "blink.user_timing"] });
+    const tracing = doTrace && pass === 0 && (name === "wheel" || name === "touch") && !!br;
+    if (tracing && !loadTp) await br.startTracing(page, { path: tp, screenshots: false, categories: TRACE_CATS });
+    await page.evaluate(() => performance.mark("feel-scroll-start"));
     const w = await window_(page, () => PATTERNS[name](page, env, Date.now() + MAX_MS, cdp));
     res.patterns[key] = stats(w, R, env, !P.headed);
-    if (tracing) { await browser.stopTracing(); res.patterns[key].trace = summarizeTrace(tp, env); }
+    if (tracing) { await br.stopTracing(); res.patterns[key].trace = summarizeTrace(loadTp || tp, env); loadTp = ""; }
   }
   if (P.headed) { // settle: one wheel notch mid-page, time until motion stops
     const st = [];
@@ -340,11 +367,30 @@ async function measure(browser, url, prof, label, doTrace) {
   return res;
 }
 
-async function run(url, prof, monX, doTrace) {
+async function run(url, prof, monX, doTrace, mode = "fresh") {
   const P = PROFILES[prof];
-  const label = prof === "desktop" ? `desk@${monX}` : prof;
+  const label = (prof === "desktop" ? `desk@${monX}` : prof) + (mode === "returning" ? "R" : "");
   const args = P.headed ? ["--disable-backgrounding-occluded-windows", "--disable-renderer-backgrounding", "--disable-features=CalculateNativeWinOcclusion", `--window-position=${monX},0`, `--window-size=${P.win || opt.window.replace("x", ",")}`, ...(P.dpr1 ? ["--force-device-scale-factor=1"] : ["--start-maximized"])] : ["--enable-unsafe-swiftshader"];
-  const browser = await chromium.launch({ channel: opt.channel === "chromium" ? undefined : opt.channel, headless: !P.headed, args, timeout: 60000 });
+  const channel = opt.channel === "chromium" ? undefined : opt.channel;
+  if (mode === "returning") { // first visit of a real user: GPU shader caches warm from normal browsing, HTTP cache empty (r6)
+    const dir = path.join(OUT, `profile-${label}-${Date.now()}`.replace(/[^\w.-]/g, "_"));
+    const lp = { channel, headless: !P.headed, args, timeout: 60000, ...ctxOpts(P) };
+    try {
+      const pc = await chromium.launchPersistentContext(dir, lp);
+      const pg = pc.pages()[0] || await pc.newPage();
+      await pg.goto(opt.prime || "https://en.wikipedia.org/wiki/Bahrain", { waitUntil: "load", timeout: 30000 }).catch(() => {});
+      await pg.mouse.move(300, 300).catch(() => {});
+      for (let i = 0; i < 150 && !(await atBottom(pg)); i++) { await pg.mouse.wheel(0, 250).catch(() => {}); await sleep(90); }
+      await sleep(1500);
+      await pc.close();
+      fs.rmSync(path.join(dir, "Default", "Cache"), { recursive: true, force: true }); // HTTP cache only
+    } catch (e) { return { url, profile: label, error: "prime: " + String(e.message || e).slice(0, 140) }; }
+    const pc = await chromium.launchPersistentContext(dir, lp);
+    try { return await withTimeout(measure(null, url, prof, label, doTrace, pc), RUN_MS, label); }
+    catch (e) { return { url, profile: label, error: String(e.message || e).slice(0, 160) }; }
+    finally { await pc.close().catch(() => {}); try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); } catch { /* locked */ } }
+  }
+  const browser = await chromium.launch({ channel, headless: !P.headed, args, timeout: 60000 });
   try { return await withTimeout(measure(browser, url, prof, label, doTrace), RUN_MS, label); }
   catch (e) { return { url, profile: label, error: String(e.message || e).slice(0, 160) }; }
   finally { await browser.close().catch(() => {}); }
@@ -357,11 +403,11 @@ for (const url of urls) {
   for (const prof of opt.profiles.split(",")) {
     if (!PROFILES[prof]) continue;
     const mons = prof === "desktop" ? opt.monitors.split(",") : ["0"];
-    for (const m of mons) {
-      const doTrace = opt.trace && !traced.has(prof) && (opt["trace-profiles"] || "desktop").split(",").includes(prof);
-      if (doTrace) traced.add(prof);
+    for (const m of mons) for (const mode of (opt.modes || "fresh").split(",")) {
+      const doTrace = opt.trace && !traced.has(prof + mode) && (opt["trace-profiles"] || "desktop").split(",").includes(prof);
+      if (doTrace) traced.add(prof + mode);
       console.error(`feel: ${url} ${prof}${prof === "desktop" ? "@" + m : ""} ...`);
-      const r = await run(url, prof, m, doTrace);
+      const r = await run(url, prof, m, doTrace, mode);
       results.push(r);
       fs.writeFileSync(path.join(OUT, "feel.json"), JSON.stringify(results, null, 1));
     }
@@ -390,12 +436,20 @@ for (const r of results) {
     if (s.loafTop.length) console.log(`    loaf: ${s.loafTop.join("; ")}`);
     if (s.long?.length) console.log(`    long>50: ${s.long.join(", ")}`);
     for (const l of s.trace?.longFrames || []) console.log(`    gap ${l.d}ms @${l.sec} y${l.y} [${l.cause}]: ${l.top.join("; ")}`);
+    if (s.trace?.shader) console.log(`    shader: n ${s.trace.shader.n} ${s.trace.shader.ms} ms (pre-scroll ${s.trace.shader.preMs}, in scroll ${s.trace.shader.scrollMs}) top: ${s.trace.shader.top.join("; ")}`);
     if (s.trace) console.log(`    trace: busy% ${JSON.stringify(s.trace.busyPct)} paints/s ${s.trace.paintsPerSec} frames ${JSON.stringify(s.trace.frameEvents)}`);
   }
   if (r.cls > 0.05) console.log(`  ${short(r.url)} ${r.profile} CLS ${r.cls.toFixed(3)}: ${JSON.stringify(r.shifts)}`);
   if (r.tierEv?.length) console.log(`  ${short(r.url)} ${r.profile} TIER DOWNGRADE: ${JSON.stringify(r.tierEv)}`);
   if (r.env) console.log(`  ${short(r.url)} ${r.profile} route ${r.env.path} "${r.env.title}" cpu ${r.env.cpu}`);
   if (r.layers) console.log(`  ${short(r.url)} ${r.profile} layers(max) ${r.layers}  gpu: ${String(r.env.gpu).slice(0, 60)}  screen ${r.env.screen}`);
+}
+console.log("\nsummary: cold / warm as drop% / d60% / worst frame after 1 s (ms)");
+for (const r of results) {
+  if (r.error) { console.log(`  S ${short(r.url)} ${r.profile} ERR ${r.error}`); continue; }
+  const c = r.patterns.wheelC || r.patterns.touchC || r.patterns.wheel || r.patterns.touch, w = r.patterns.wheelW || r.patterns.touchW;
+  const f = (s) => (s ? `${r1(s.drop)}/${r1(s.drop60)}/${Math.round(s.max1)}` : "-");
+  console.log(`  S ${short(r.url)} ${r.profile} ${r.env.ptier}>${r.tierEnd} cold ${f(c)} warm ${f(w)} settle ${r.settle != null ? Math.round(r.settle) : "-"} cls ${r.cls.toFixed(3)} ev ${(r.tierEv || []).map((e) => e.reason).join(",")}`);
 }
 console.log(`\nJSON + traces: ${OUT}`);
 process.exit(0);
