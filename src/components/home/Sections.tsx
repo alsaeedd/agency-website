@@ -11,7 +11,7 @@ import { useIsoLayoutEffect } from "../../isoLayoutEffect";
 import { useLang, localePath } from "../../i18n";
 import { SITES, SERVICES, FLOW, PROCESS, HR_FACTS, HR_SCREENS, CLIENTS, T } from "./copy";
 import type { ArtKind } from "./copy";
-import { addScene, absTop, clamp01, isStatic, writer } from "./scrollStage";
+import { addScene, absTop, clamp01, isStatic, isWeak, writer } from "./scrollStage";
 import "./home.css";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -131,8 +131,12 @@ export function Work() {
     let railW = 1;
     let centers: number[] = [];
     let lastIdx = -1;
+    let weak = false;
     return addScene({
+      warm: sec,
       measure: () => {
+        // weak tiers: no phone parallax, so a dimmed card stays one layer (no render surface per card)
+        weak = isWeak();
         rtl = getComputedStyle(sec).direction === "rtl";
         railW = rail.clientWidth || 1;
         const tw = track.scrollWidth;
@@ -160,7 +164,7 @@ export function Work() {
           }
           w(cards[i], "transform", `scale(${(1 - a * 0.07).toFixed(4)})`);
           w(cards[i], "opacity", (1 - a * 0.5).toFixed(3));
-          w(phones[i], "transform", `translate3d(${((rtl ? 1 : -1) * rel * 36).toFixed(1)}px,0,0)`);
+          if (!weak) w(phones[i], "transform", `translate3d(${((rtl ? 1 : -1) * rel * 36).toFixed(1)}px,0,0)`);
         }
         if (best !== lastIdx) {
           lastIdx = best;
@@ -286,6 +290,7 @@ export function Services() {
     let start = 0;
     let end = 1;
     return addScene({
+      warm: sec,
       measure: () => {
         let acc = absTop(stack);
         const hs: number[] = [];
@@ -505,6 +510,7 @@ export function RalHrBlock() {
     const steps = screens.length - 1;
     let active = -1;
     return addScene({
+      warm: sec,
       measure: () => {
         const top = absTop(tour);
         return [top, top + tour.offsetHeight - window.innerHeight];
@@ -520,10 +526,11 @@ export function RalHrBlock() {
         const intro = clamp01(s * 2.5);
         w(win, "transform", `scale(${(0.94 + 0.06 * intro).toFixed(4)})`);
         w(back, "transform", `translate3d(0,${(-s * 14).toFixed(1)}px,0)`);
-        w(slip, "transform", `translate3d(0,${((1 - intro) * 60 - s * 10).toFixed(1)}px,0)`);
+        // entrance offsets stay inside the pin on short screens (1366x657): slip 40px, phone 28px + a small scale
+        w(slip, "transform", `translate3d(0,${((1 - intro) * 40 - s * 10).toFixed(1)}px,0)`);
         w(slip, "opacity", intro.toFixed(3));
         const ph = clamp01((s - (steps - 1) - 0.2) / 0.6);
-        w(phone, "transform", `translate3d(0,${((1 - ph) * 90).toFixed(1)}px,0)`);
+        w(phone, "transform", `translate3d(0,${((1 - ph) * 28).toFixed(1)}px,0) scale(${(0.94 + 0.06 * ph).toFixed(4)})`);
         w(phone, "opacity", ph.toFixed(3));
         bars.forEach((b, i) => w(b, "transform", `scaleX(${clamp01(s - i - 0.3).toFixed(4)})`));
         const a = Math.min(factEls.length - 1, Math.max(0, Math.floor(s - 0.5)));

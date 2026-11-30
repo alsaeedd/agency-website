@@ -14,6 +14,8 @@ export interface Scene {
   measure: () => [number, number];
   /** Receives the damped progress 0..1 whenever it changes. */
   update: (p: number) => void;
+  /** Section whose images are fetched and decoded before it scrolls in. */
+  warm?: Element;
 }
 
 interface Live extends Scene { s: number; e: number; p: number; last: number }
@@ -26,6 +28,43 @@ let raf = 0;
 
 export const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 export const absTop = (el: Element) => el.getBoundingClientRect().top + window.scrollY;
+/** Phones and weak machines (device tier below 3): skip decorative extra layers. */
+export const isWeak = () => Number(document.documentElement.dataset.ptier ?? 3) < 3;
+
+/**
+ * Fetch and decode a section's lazy images about 1.5 screens before it arrives.
+ * Lazy images inside the clipped Work rail only started loading when a card slid
+ * into view, so the fetch, decode and first raster all landed mid-scroll.
+ * Images that are not rendered on this layout (display: none) are skipped.
+ */
+export function warmImages(sec: Element, margin = "250% 0px") {
+  if (typeof IntersectionObserver === "undefined") return () => {};
+  let dead = false;
+  // one image per idle slot: starting them all in one callback cost 29 ms on the 4x mid phone
+  const idle = (cb: () => void) =>
+    "requestIdleCallback" in window ? window.requestIdleCallback(cb, { timeout: 250 }) : window.setTimeout(cb, 16);
+  const io = new IntersectionObserver((es) => {
+    if (!es.some((e) => e.isIntersecting)) return;
+    io.disconnect();
+    const imgs = Array.from(sec.querySelectorAll("img"));
+    const next = () => {
+      const img = imgs.shift();
+      if (!img || dead) return;
+      if (img.getClientRects().length) {
+        img.loading = "eager";
+        img.decode?.().catch(() => {});
+      }
+      idle(next);
+    };
+    idle(next);
+  }, { rootMargin: margin });
+  io.observe(sec);
+  return () => {
+    dead = true;
+    io.disconnect();
+  };
+}
+
 export const isStatic = () =>
   typeof document !== "undefined" && document.documentElement.dataset.motion === "static";
 
@@ -79,11 +118,13 @@ export function addScene(sc: Scene): () => void {
     window.addEventListener("resize", schedule);
   }
   live.add(l);
+  const cold = sc.warm ? warmImages(sc.warm) : null;
   measureOne(l);
   l.p = clamp01((window.scrollY - l.s) / (l.e - l.s));
   l.last = l.p;
   l.update(l.p);
   return () => {
+    cold?.();
     live.delete(l);
     if (!live.size) {
       gsap.ticker.remove(tick);
