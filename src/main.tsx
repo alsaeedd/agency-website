@@ -23,10 +23,18 @@ applyDeviceTierToDocument()
 
 gsap.registerPlugin(ScrollTrigger)
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <LangContext.Provider value={detectLang()}>
-      <App />
-    </LangContext.Provider>
-  </StrictMode>,
-)
+const boot = () =>
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <LangContext.Provider value={detectLang()}>
+        <App />
+      </LangContext.Provider>
+    </StrictMode>,
+  )
+
+// The prerendered HTML is already complete. When the JS is cached or arrives
+// fast, Chrome runs this module before its first paint, so the hero text (the
+// LCP) would wait for the whole client render. Let the browser paint the
+// prerendered markup first, then take over on the next task.
+if (document.querySelector('#root > *')) requestAnimationFrame(() => setTimeout(boot, 0))
+else boot()

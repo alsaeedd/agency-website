@@ -1,30 +1,20 @@
-# Handoff: build track (R5 checkpoint, part 1 of 2)
+# Handoff: build track (R6 checkpoint, part 1)
 
-## Done in R5 (branch redesign-2027)
-- Full 13-run perf matrix (scratchpad `pw/perf.mjs`) run twice. First run missed: RAL HR mobile CLS 0.164 + 1 long task (84 ms), WPS guide desktop CLS 0.148.
-- Fix 1, RAL HR CLS: the Payday demo button swaps "Run payday again" / "Take the controls"; the width change re-wrapped `.pd-tools` (112 px vs 52 px tall on 390 px), so the client render shifted the whole demo vs the prerender and shifted it again on every swap. Both labels now sit stacked in one grid cell (`.pd-ctl-l`, inactive one `visibility:hidden`, `aria-hidden`), so the button keeps one width. `Payday.tsx` / `Payday.css`.
-- Fix 2, content pages CLS: Inter swap reflowed the article H1 (3 lines to 2, `68ch` column width also changed). `scripts/prerender.mjs` now preloads Inter 400/600 on EN pages and adds a metric-matched `"Inter Fallback"` (local Arial, size-adjust 107.06%) used in `content/pages.css` body font stack.
-- `color-scheme: dark` on `html` (web-design-guidelines).
-- dist grep: em dash only in a `public/404.html` comment, fixed. No HR/accounting vendor names in dist.
-
-## Numbers (final full matrix, preview build)
-| Run | p95 ms | long tasks | LCP ms | CLS | errors | overflow |
-|---|---|---|---|---|---|---|
-| home EN/AR desk 4x | 7.1 | 0 | 1468 / 1372 | 0 | 0 | 0 |
-| home EN mob 4x / 6x | 7.0 / 7.1 | 0 | 848 / 840 | 0 | 0 | 0 |
-| home AR mob 4x / 6x | 7.1 / 7.1 | 0 | 1272 / 2260 | 0 | 0 | 0 |
-| home tier 0 / tier 1 mob 6x | 7.0 / 7.1 | 0 | 1260 / 1552 | 0 | 0 | 0 |
-| home tier 1 desk 4x | 7.0 | 0 | 852 | 0 | 0 | 0 |
-| RAL HR desk 4x / mob 6x | 13.9 / 14.0 | 0 | 1352 / 1132 | 0.005 / 0.001 (was 0.164) | 0 | 0 |
-| WPS guide desk 4x / mob 6x | 7.1 / 7.0 | 0 | 240 / 352 | 0.003 (was 0.148) / 0 | 0 | 0 |
-Targets: desktop p95 < 20, mobile 6x p95 < 34, 0 long tasks, CLS < 0.05, LCP < 2.5 s, 0 errors, 0 overflow. ALL PASS.
-Lighthouse mobile (home, simulated slow 4G): Perf 91, A11y 100, Best Practices 77, SEO 100; LCP 3.0 s, TBT 204 ms, CLS 0.001. BP 77 = AdSense third-party cookies (doubleclick test_cookie) + cookie inspector issue (ads, mkcyber monitor): business choice, not a code bug. Lighthouse LCP 3.0 s misses 2.5 s: profile the LCP element + font/JS chain next.
+## Done in R6 (branch redesign-2027)
+- Visual + UX review (9 shots, contact sheets in scratchpad `pw/rv/sheet*.jpg`, script `pw/review.mjs`): desktop hero, P2P sequence, work, RAL HR teaser, footer; mobile hero + sequence; AR hero; `?tier=0` mobile.
+  - No real issues. Faint elements in some shots (work tags, RAL HR checklist, #start CTA buttons) were mid-entrance; a probe after full scroll + 4 s wait found 0 elements under opacity 0.6 in #work, #ralhr, #start, footer.
+  - AR hero mirrors correctly (nav, prompt pill caret, CTA order). Tier 0: every caption visible and stacked, sequence complete, no blanks.
+- LCP analysis (Lighthouse mobile, local preview): LCP element = `section#home .p2p-hero p.p2p-sub`, all render delay (TTFB 5 ms). Observed (unthrottled) FCP ~450-500 ms although every asset is loaded by 30 ms: the module JS (main + gsap/react vendor chunk) runs before Chrome's first paint, so lantern ties LCP to JS and simulates 3.0-3.6 s.
+- Fix (src/main.tsx): when #root already holds prerendered markup, boot React via `requestAnimationFrame(() => setTimeout(boot, 0))` so the prerendered page paints first. Build OK.
+- Lighthouse after fix: run A LCP 3.5 s, run B LCP 0.9 s (perf 0.79), CLS 0.001 both. Variance is high and this machine is loaded (TBT 760-940 ms vs 204 ms in R5), so the result is not yet proven.
 
 ## Next (part 2)
-1. `npx vite preview --port 4173 --strictPort` in background (kill stale 4173 first).
-2. Visual + UX review, max 8 small screenshots: desktop hero, mid Prompt to Product sequence, work, RAL HR teaser, footer; mobile hero, mobile sequence, AR hero. Check readability, hierarchy, text over visuals, RTL mirroring, broken images; tier 0/1 must look complete (`?tier=0`, `?tier=1`).
-3. web-design-guidelines already skimmed via greps (no `transition: all`, outlines OK, imgs mostly sized). Left: `Sections.tsx` `.wk-logo` and client-logo `<img>` lack width/height (CLS is 0, low priority).
-4. Commit + push `redesign-2027`.
+1. Kill stale 4173, `npm run build`, `npx vite preview --port 4173 --strictPort` (background).
+2. Lighthouse mobile x3 on `/` (median). If LCP still often > 2.5 s: observed FCP ~450 ms is main-thread work before first paint. Options: load `/assets/main-*.js` after first paint (inject the module script from a tiny inline `requestAnimationFrame` loader in prerender.mjs), or split the gsap/react vendor chunk so less JS evaluates up front. Check `bootup-time` + `long-tasks` audits.
+3. Perf matrix (`pw/perf.mjs`, background, summary only): confirm CLS still 0 (client render now swaps the DOM after a paint) and no regressions.
+4. Push redesign-2027, then UAT: `git fetch`; `git merge-base --is-ancestor origin/staging redesign-2027` must pass; `git push origin redesign-2027:staging` (never force). Find the staging Pages project via `npx wrangler pages project list`; watch `npx wrangler pages deployment list --project-name <staging>`; compare asset hashes in dist/index.html vs served HTML.
+5. Live UAT check (Playwright MCP, saved profile): home EN + AR, /ral-hr, one compliance page, insights hub; console errors incl. CSP; scroll the sequence.
 
 ## Older open items
-- Reduced motion check for the new sections; RAL HR demo caption spacing on small phones; native AR review of new strings (footer: "الاستوديو", "ابدأ مشروعك").
+- `Sections.tsx` `.wk-logo` + client-logo `<img>` lack width/height (CLS 0, low priority).
+- Reduced motion check for new sections; RAL HR demo caption spacing on small phones; native AR review of new strings ("الاستوديو", "ابدأ مشروعك").
