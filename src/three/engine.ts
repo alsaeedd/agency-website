@@ -162,6 +162,9 @@ export async function createEngine(o: EngineOpts): Promise<Engine> {
   // geometry + texture upload: draw one island per frame, every child forced visible and unculled,
   // into the real target (never shown: before reveal the canvas is hidden, after it the frame's draw overwrites it)
   const warmQ: THREE.Object3D[] = [];
+  // GPU texture uploads wait for a still frame, one per frame, so they never land inside a scroll
+  const upQ: [THREE.Texture, () => void][] = [];
+  const upload = (t: THREE.Texture) => new Promise<void>((r) => upQ.push([t, r]));
   const warmOne = (root: THREE.Object3D) => {
     if (root.parent !== scene) return;
     const saved: [THREE.Object3D, boolean, boolean][] = [];
@@ -234,16 +237,16 @@ export async function createEngine(o: EngineOpts): Promise<Engine> {
       try {
         const r = await decode(shot);
         if (!r || dead) { r?.tex.dispose(); continue; }
-        await idle();
+        await upload(r.tex);
         if (dead) return;
-        renderer.initTexture(r.tex);
         world.setShot(slot, r.tex, r.w, r.h);
         dirty = true;
       } catch (e) { console.warn("[journey] shot", slot, e); }
     }
   };
 
-  // ---- Blender GLBs (T2+) replace the procedural bodies ----
+  // ---- Blender kits (T2+) replace the procedural stand-ins, in path order ----
+  const KITS = ["a/slab", "a/tunnel", "a/blueprint", "a/laptop", "a/monitor", "a/desk", "a/phone", "b/phones", "b/graph", "b/ralhr", "b/system", "a/logo"];
   const loadGLBs = async () => {
     if (tier < 2 || dead) return;
     const man = await fetch("/3d/manifest.json").then((r) => (r.ok ? r.json() : null)).catch(() => null) as Record<string, Record<string, { file: string }>> | null;
@@ -256,24 +259,31 @@ export async function createEngine(o: EngineOpts): Promise<Engine> {
     const ktx2 = new KTX2Loader().setTranscoderPath("/3d/basis/").detectSupport(renderer);
     const loader = new GLTFLoader().setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder);
     const variant = tier >= 3 && !coarse ? "desktop" : "mobile";
-    for (const kind of ["laptop", "phone", "logo"]) {
-      const f = man[kind]?.[variant]?.file;
-      if (!f || dead) continue;
+    // fetch + decode run ahead (workers); attach, upload and compile stay one kit at a time, in path order
+    const pending = KITS.map((k) => {
+      const f = man[k]?.[variant]?.file;
+      return f ? loader.loadAsync(f.startsWith("/") ? f : `/3d/${f}`).catch((e) => { console.warn("[journey] glb", k, e); return null; }) : Promise.resolve(null);
+    });
+    for (let i = 0; i < KITS.length; i++) {
+      const g = await pending[i];
+      if (dead) break;
+      if (!g) continue;
+      const maps = new Set<THREE.Texture>();
+      g.scene.traverse((ob) => {
+        const m = (ob as THREE.Mesh).material as THREE.MeshBasicMaterial | undefined;
+        if (m && !Array.isArray(m) && m.map) maps.add(m.map);
+      });
+      for (const t of maps) { await upload(t); if (dead) break; }
+      await idle();
+      if (dead) break;
       try {
-        const g = await loader.loadAsync(f.startsWith("/") ? f : `/3d/${f}`);
-        if (dead) break;
-        await idle();
-        g.scene.traverse((ob) => {
-          const m = (ob as THREE.Mesh).material as THREE.MeshBasicMaterial | undefined;
-          if (m && !Array.isArray(m) && m.map) renderer.initTexture(m.map);
-        });
-        world.attachGLB(kind, g.scene);
+        const touched = world.attachGLB(KITS[i].slice(2), g.scene);
         await compileAll();
+        for (const t of touched) if (!warmQ.includes(t)) warmQ.push(t);
         dirty = true;
-      } catch (e) { console.warn("[journey] glb", kind, e); }
+      } catch (e) { console.warn("[journey] kit", KITS[i], e); }
     }
     ktx2.dispose();
-    warmQ.push(...scene.children);
   };
 
   // ---- boot: size, compile everything, warm one frame, then reveal ----
@@ -301,7 +311,8 @@ export async function createEngine(o: EngineOpts): Promise<Engine> {
       const div = idleFrames > 30 ? (tier <= 1 ? 4 : coarse ? 3 : 2) : tier <= 1 && 1000 / base >= 100 ? 2 : 1;
       if (div > 1 && frameNo % div) return;
       // pending warm-ups (GLBs, tier change) only on still frames, one island each
-      if (warmQ.length && !moved) warmOne(warmQ.shift()!);
+      if (!moved && upQ.length) { const [t, r] = upQ.shift()!; renderer.initTexture(t); r(); }
+      else if (warmQ.length && !moved) warmOne(warmQ.shift()!);
       if (moved && idleFrames === 0) sample(iv, now);
       lastP = p; lastVel = vel; lastTime = time; dirty = false;
       draw(p, time, vel);

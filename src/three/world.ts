@@ -33,11 +33,11 @@ export const KEYS: [number, [number, number, number], [number, number, number], 
   [0.705, [-1.3, 0.75, -98.6], [0, 0.2, -110], 46],
   [0.74, [-1.7, 0.95, -107.2], [0, 0.25, -116], 40],
   [0.78, [1.0, 0.55, -110.2], [0, 0.18, -116], 36],
-  [0.83, [2.9, 2.7, -108.4], [0, 0, -114], 40],
-  [0.88, [0, 13, -98], [0, 0, -80], 46],
-  [0.93, [0, 30, -42], [0, 0, -76], 44],
-  [0.975, [0, 37, -14], [0, 0, -74], 44],
-  [1.0, [0, 37.4, -13], [0, 0, -74], 44],
+  [0.83, [2.6, 2.4, -110.5], [0, 0.2, -122], 40],
+  [0.88, [1.0, 6.5, -122], [0, -0.5, -146], 36],
+  [0.93, [-1.0, 17, -124], [-1, -0.8, -146], 34],
+  [0.975, [0, 40, -125], [0, -0.8, -144], 34],
+  [1.0, [0, 40.4, -124.6], [0, -0.8, -144], 34],
 ];
 
 export interface WorldCtx { tier: number; lang: Lang; coarse: boolean; aniso: number }
@@ -48,7 +48,7 @@ export interface World {
   flash: number;
   update(p: number, time: number, vel: number, cam: THREE.PerspectiveCamera): void;
   setShot(slot: string, tex: THREE.Texture, w: number, h: number): void;
-  attachGLB(kind: string, root: THREE.Object3D): void;
+  attachGLB(kind: string, root: THREE.Object3D): THREE.Object3D[];
   setTier(t: number): void;
   showAll(on: boolean): void;
   dispose(): void;
@@ -154,12 +154,13 @@ const SCREEN_VS = /* glsl */ `
 const SCREEN_FS = /* glsl */ `
   uniform sampler2D map;
   uniform float uHas, uOff, uScale, uPower;
+  uniform vec3 uTint;
   varying vec2 vUv;
   void main() {
     #include <clipping_planes_fragment>
     vec3 c;
     if (uHas > 0.5) {
-      c = texture2D(map, vec2(vUv.x, uOff + (1.0 - vUv.y) * uScale)).rgb;
+      c = texture2D(map, vec2(vUv.x, uOff + (1.0 - vUv.y) * uScale)).rgb * uTint;
     } else {
       // never blank: a soft skeleton UI until the real screenshot lands
       c = mix(vec3(0.012, 0.008, 0.03), vec3(0.05, 0.025, 0.1), vUv.y);
@@ -237,7 +238,11 @@ export function buildWorld(ctx: WorldCtx): World {
   const screenRef = (slot: string, aspect: number, clip?: THREE.Plane): ScreenRef => {
     const mat = shader({
       vs: SCREEN_VS, fs: SCREEN_FS, side: THREE.DoubleSide, clip: !!clip,
-      u: { map: { value: null }, uHas: { value: 0 }, uOff: { value: 0 }, uScale: { value: 1 }, uPower: { value: 1 } },
+      u: {
+        map: { value: null }, uHas: { value: 0 }, uOff: { value: 0 }, uScale: { value: 1 }, uPower: { value: 1 },
+        // shots never read as white; the light-theme RAL HR UI is pulled down into the violet night
+        uTint: { value: slot.startsWith("hr-") ? new THREE.Vector3(0.46, 0.42, 0.56) : new THREE.Vector3(0.88, 0.88, 0.88) },
+      },
     });
     if (clip) mat.clippingPlanes = [clip];
     const r = { slot, aspect, mat, scroll: 0 };
@@ -246,7 +251,7 @@ export function buildWorld(ctx: WorldCtx): World {
   };
 
   // ---- devices (procedural stand-ins; GLBs replace the body) ----
-  interface Device { kind: "laptop" | "phone"; group: THREE.Group; proc: THREE.Group; screen: ScreenRef; clip?: THREE.Plane; lid?: THREE.Object3D }
+  interface Device { kind: "laptop" | "phone" | "phoneA"; group: THREE.Group; proc: THREE.Group; screen: ScreenRef; clip?: THREE.Plane; lid?: THREE.Object3D }
   const devices: Device[] = [];
   const LID_Q = new THREE.Quaternion(-0.83, 0, 0, 0.56).normalize();
   const laptop = (slot: string, clip?: THREE.Plane): Device => {
@@ -273,7 +278,7 @@ export function buildWorld(ctx: WorldCtx): World {
     devices.push(d);
     return d;
   };
-  const phone = (slot: string): Device => {
+  const phone = (slot: string, kind: "phone" | "phoneA" = "phone"): Device => {
     const g = new THREE.Group(), proc = new THREE.Group();
     g.add(proc);
     proc.add(new THREE.Mesh(new RoundedBoxGeometry(0.76, 1.52, 0.1, 3, 0.09), matcapMat("#b8a9e0")));
@@ -281,7 +286,7 @@ export function buildWorld(ctx: WorldCtx): World {
     const sm = new THREE.Mesh(new THREE.PlaneGeometry(0.69, 1.47), screen.mat);
     sm.position.z = 0.052;
     proc.add(sm);
-    const d: Device = { kind: "phone", group: g, proc, screen };
+    const d: Device = { kind, group: g, proc, screen };
     devices.push(d);
     return d;
   };
@@ -307,7 +312,7 @@ export function buildWorld(ctx: WorldCtx): World {
   const pools = [
     new THREE.Vector4(0, 0, 0, 0.9), new THREE.Vector4(0, 0, -24, 0.5), new THREE.Vector4(0, 0, -54, 0.9),
     new THREE.Vector4(0, 0, -67, 1.0), new THREE.Vector4(8, 0, -78, 0.8), new THREE.Vector4(2, 0, -96, 0.7),
-    new THREE.Vector4(0, 0, -116, 0.9), new THREE.Vector4(0, 0, -74, 0.0),
+    new THREE.Vector4(0, 0, -116, 0.9), new THREE.Vector4(0, 0, -150, 0.0),
   ];
   const floorU = { uPools: { value: pools }, uCity: { value: 0 }, uTime: timeU, uLav: { value: COL.lav }, uMint: { value: COL.mint } };
   const floor = new THREE.Mesh(
@@ -327,7 +332,7 @@ export function buildWorld(ctx: WorldCtx): World {
           float g1 = grid(vW.xz, 2.4), g2 = grid(vW.xz, 12.0);
           c += uLav * (g1 * 0.018 + g2 * 0.035) * (0.4 + glow);
           c += uLav * glow * 0.05;
-          float r = length(vW.xz - vec2(0.0, -74.0));
+          float r = length(vW.xz - vec2(0.0, -150.0));
           float wave = exp(-pow(r - fract(uTime * 0.12) * 110.0, 2.0) / 40.0);
           c += mix(uLav, uMint, 0.55) * (g1 * 0.5 + g2 * 0.8) * uCity * (0.08 + wave * 0.9);
           gl_FragColor = vec4(c, 1.0);
@@ -369,6 +374,33 @@ export function buildWorld(ctx: WorldCtx): World {
     scene.userData.dustCam = camU;
   }
 
+  // ---- kit state: the Blender GLBs (public/3d/a + b) attach into these ----
+  const s0proc: THREE.Object3D[] = [];
+  let ring1!: THREE.InstancedMesh;
+  let ringRR!: Float32Array;
+  let kitRing: THREE.InstancedMesh | null = null;
+  const ringZ: number[] = [], ringCol: THREE.Color[] = [];
+  const tmpC = new THREE.Color();
+  const clipInv = new THREE.Plane(new THREE.Vector3(0, 1, 0), 10);
+  const wireMats: THREE.LineBasicMaterial[] = [];
+  const bpPanels: { m: THREE.Mesh; mat: THREE.MeshBasicMaterial; from: THREE.Vector3 }[] = [];
+  const BP_CELLS: [number, number][] = [[0, 0], [0.5, 0], [0, 0.3125], [0.5, 0.3125], [0, 0.625], [0.5, 0.625]];
+  const BP_FROM = [[-3.4, 1.5, -56], [3.3, 1.7, -56.3], [-4.3, -0.2, -54.6], [4.1, 0.1, -54.8], [-2.2, 2.9, -57.2], [2.1, 3.0, -57.4]]
+    .map(([x, y, z]) => new THREE.Vector3(x, y, z));
+  const BP_TO = new THREE.Vector3(0, 0.15, -55.42);
+  // kit A desk layout (1 unit = 10 cm) scaled into the studio: monitors land at x -3.6 / 0 / 3.6
+  const S3 = 0.45, MONX = [-15, -7, 1];
+  const K3 = (x: number, y: number, z: number) => new THREE.Vector3(x * S3 + 7 * S3, y * S3 - 1.2, z * S3 - 67.6 + 1.6 * S3);
+  const monG: THREE.Group[] = [];
+  let desk3!: THREE.Mesh, L3!: Device, P3!: Device;
+  const phoneInst: THREE.InstancedMesh[] = [];
+  let nodes5!: THREE.InstancedMesh, icons5!: THREE.InstancedMesh;
+  // the final system diorama (kit B) sits past the RAL HR desk
+  const END = new THREE.Vector3(0, -0.8, -150), S7 = 1.35;
+  let city7!: THREE.InstancedMesh;
+  let markMat: THREE.MeshBasicMaterial | null = null;
+  const pathU = { value: 0 };
+
   // =========================== S0 THE PROMPT ===========================
   const g0 = group("prompt");
   const burstU = { value: 0 };
@@ -386,6 +418,7 @@ export function buildWorld(ctx: WorldCtx): World {
     (edge.material as THREE.ShaderMaterial).blending = THREE.AdditiveBlending;
     (edge.material as THREE.ShaderMaterial).depthWrite = false;
     g0.add(edge);
+    s0proc.push(slab, edge);
 
     // the prompt text (canvas), revealed like typing, then burst into particles
     const msg = rtl ? "عندي فكرة. تقدرون تبنونها؟" : "I have an idea. Can you build it?";
@@ -494,7 +527,7 @@ export function buildWorld(ctx: WorldCtx): World {
   const pulseU = { value: -8 };
   {
     const n = 40;
-    const ring = new THREE.InstancedMesh(new THREE.RingGeometry(2.55, 2.62, 128, 1), shader({
+    const ring = ring1 = new THREE.InstancedMesh(new THREE.RingGeometry(2.55, 2.62, 128, 1), shader({
       add: true, side: THREE.DoubleSide,
       u: { uTime: timeU, uVel: velU, uPulse: pulseU, uA: { value: COL.lav }, uB: { value: COL.vivid }, uC: { value: COL.mint } },
       vs: /* glsl */ `attribute vec4 aR; varying vec2 vL; varying vec4 vR; varying float vZ;
@@ -523,6 +556,7 @@ export function buildWorld(ctx: WorldCtx): World {
       rr.set([rnd(), rnd(), rnd(), rnd()], i * 4);
     }
     ring.geometry.setAttribute("aR", new THREE.InstancedBufferAttribute(rr, 4));
+    ringRR = rr;
     g1.add(ring);
 
     // streaks: data moving forward, stretched by scroll velocity
@@ -667,22 +701,28 @@ export function buildWorld(ctx: WorldCtx): World {
   const webSlots = ["knightsgate-desktop-full", "palmandplate-desktop-full", "kaakbsemsom-desktop-full"];
   const mons: ScreenRef[] = [];
   {
-    const desk = new THREE.Mesh(new RoundedBoxGeometry(16, 0.14, 3.6, 2, 0.06), matcapMat("#4a3a70"));
-    desk.position.set(1, -1.48, -67.3);
-    g3.add(desk);
+    desk3 = new THREE.Mesh(new RoundedBoxGeometry(16, 0.14, 3.6, 2, 0.06), matcapMat("#4a3a70"));
+    desk3.position.set(1, -1.27, -67.3);
+    g3.add(desk3);
     webSlots.forEach((slot, i) => {
       const m = monitor(slot, 3.0, 1.875);
-      const x = (i - 1) * 3.6;
-      m.group.position.set(x, 0.3, -67.6 - Math.abs(i - 1) * -0.35);
+      m.group.position.set(K3(MONX[i], 0, 0).x, 0.3, -67.6);
       m.group.rotation.y = (1 - i) * 0.24;
       g3.add(m.group);
       mons.push(m.screen);
+      monG.push(m.group);
     });
-    const L3 = laptop("custompc-desktop-hero");
-    L3.group.position.set(6.4, -1.41, -66.8);
-    L3.group.rotation.y = -0.55;
-    L3.group.scale.setScalar(0.78);
+    // kit A desk layout: laptop + phone lying flat; the stand-ins sit in the same spots
+    L3 = laptop("custompc-desktop-hero");
+    L3.group.position.copy(K3(9.5, 0, 0.4));
+    L3.group.rotation.y = -0.1396;
+    L3.group.scale.setScalar(S3);
     g3.add(L3.group);
+    P3 = phone("aljawhara-mobile-hero", "phoneA");
+    P3.group.position.copy(K3(13.4, 0.039, 2));
+    P3.group.rotation.set(-1.5708, 0.3491, 0, "YXZ");
+    P3.group.scale.setScalar(S3);
+    g3.add(P3.group);
     sprite(g3, COL.vivid, 0, 1.0, -71, 22, 9, 0.5);
     sprite(g3, COL.lav, 0, -1.4, -67.6, 14, 2.2, 0.35);
   }
@@ -732,8 +772,8 @@ export function buildWorld(ctx: WorldCtx): World {
     ];
     const E: [number, number][] = [[0, 2], [1, 3], [0, 3], [2, 4], [3, 4], [2, 5], [4, 6], [5, 7], [4, 8], [6, 9], [7, 9], [8, 10], [11, 10], [3, 11]];
     const geo = new RoundedBoxGeometry(0.9, 0.9, 0.24, 3, 0.12);
-    const nodes = new THREE.InstancedMesh(geo, rimMat(new THREE.Color("#120a22"), COL.lav, 1.3, 1, 2.0), N.length);
-    const icons = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.5, 0.5), shader({
+    const nodes = nodes5 = new THREE.InstancedMesh(geo, rimMat(new THREE.Color("#120a22"), COL.lav, 1.3, 1, 2.0), N.length);
+    const icons = icons5 = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.5, 0.5), shader({
       transparent: true, depthWrite: false,
       u: { map: { value: iconAtlas(disposables) }, uCol: { value: COL.lavSoft } },
       vs: /* glsl */ `attribute float aCell; varying vec2 vUv; void main() { vUv = (vec2(mod(aCell, 4.0), 3.0 - floor(aCell / 4.0)) + uv) / 4.0; vec3 pos = position; ${MV} #include <fog_vertex>
@@ -813,13 +853,13 @@ export function buildWorld(ctx: WorldCtx): World {
   let logoMats: THREE.MeshBasicMaterial[] = [];
   {
     const cnt = Math.round(2300 * scale);
-    const city = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), shader({
+    const city = city7 = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), shader({
       u: { uRise: riseU, uTime: timeU, uBody: { value: new THREE.Color("#0f0920") }, uTop: { value: new THREE.Color("#3b2a66") }, uWin: { value: COL.lav }, uMint: { value: COL.mint } },
       vs: /* glsl */ `uniform float uRise; varying vec3 vP; varying vec3 vN; varying float vR; varying float vH;
         float h1(float n) { return fract(sin(n * 91.345) * 47453.12); }
         void main() {
           vec3 o = instanceMatrix[3].xyz;
-          float d = length(o.xz - vec2(0.0, -74.0)) / 110.0;
+          float d = length(o.xz - vec2(0.0, -150.0)) / 170.0;
           float r = clamp((uRise * 1.5 - d * 0.9 - h1(float(gl_InstanceID)) * 0.15) / 0.4, 0.0, 1.0);
           r = 1.0 - pow(1.0 - r, 3.0);
           vec3 pos = position; pos.y *= max(r, 0.002);
@@ -882,8 +922,8 @@ export function buildWorld(ctx: WorldCtx): World {
 
     // RAL mark at the centre (procedural stand-in until logo.glb lands)
     logoHolder = new THREE.Group();
-    logoHolder.position.set(0, 9.5, -82);
-    logoHolder.rotation.x = -0.42;
+    logoHolder.position.set(END.x, 4.6, END.z + 2.2);
+    logoHolder.rotation.x = -0.95;
     g7.add(logoHolder);
     logoProc = new THREE.Group();
     const ringMat = new THREE.MeshBasicMaterial({ color: COL.lav, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
@@ -898,7 +938,7 @@ export function buildWorld(ctx: WorldCtx): World {
     }));
     logoMats.push(word.material as THREE.MeshBasicMaterial);
     logoProc.add(word);
-    logoProc.scale.setScalar(1.8);
+    logoProc.scale.setScalar(1.0);
     logoHolder.add(logoProc);
     logoGlow = sprite(logoHolder, COL.vivid, 0, 0, -0.5, 16, 10, 0);
   }
@@ -909,16 +949,14 @@ export function buildWorld(ctx: WorldCtx): World {
   let tierNow = tier;
   let showAllOn = false;
 
-  const WIN: [number, number][] = [[-1, 0.17], [0.05, 0.275], [0.17, 0.353], [0.3, 0.6], [0.46, 0.665], [0.565, 0.79], [0.675, 2], [0.79, 2]];
+  const WIN: [number, number][] = [[-1, 0.17], [0.05, 0.275], [0.17, 0.353], [0.3, 0.6], [0.46, 0.665], [0.565, 0.79], [0.675, 0.93], [0.79, 2]];
 
   const update = (p: number, time: number, vel: number, cam: THREE.PerspectiveCamera) => {
     timeU.value = time;
     velU.value = Math.min(vel, 0.5);
     (scene.userData.dustCam as { value: THREE.Vector3 }).value.copy(cam.position);
-    const wide = p > 0.86;
-    for (let i = 0; i < groups.length; i++) groups[i].visible = showAllOn || wide || (p >= WIN[i][0] && p <= WIN[i][1]);
-    if (wide && !showAllOn) glyphs.visible = false; else glyphs.visible = true;
-    if (p > 0.352 && p < 0.86) L2.group.visible = false; else L2.group.visible = true;
+    for (let i = 0; i < groups.length; i++) groups[i].visible = showAllOn || (p >= WIN[i][0] && p <= WIN[i][1]);
+    L2.group.visible = p <= 0.352 || showAllOn;
 
     fog.density = lerp(0.034, 0.0065, smooth(0.83, 0.93, p));
     floorU.uCity.value = smooth(0.84, 0.95, p);
@@ -937,6 +975,13 @@ export function buildWorld(ctx: WorldCtx): World {
 
     // S1
     pulseU.value = -7 - ((time * 0.35 + p * 6) % 1) * 36;
+    if (kitRing && (g1.visible || showAllOn)) {
+      for (let i = 0; i < ringZ.length; i++) {
+        const pl = Math.exp(-Math.pow((ringZ[i] - pulseU.value) / 2.4, 2));
+        kitRing.setColorAt(i, tmpC.copy(ringCol[i]).multiplyScalar(0.3 + 1.8 * pl + velU.value * 2));
+      }
+      if (kitRing.instanceColor) kitRing.instanceColor.needsUpdate = true;
+    }
 
     // S2: wireframe converge -> solid sweep -> screen on -> flash on the dive
     asmU.value = smooth(0.175, 0.25, p);
@@ -946,6 +991,20 @@ export function buildWorld(ctx: WorldCtx): World {
     sweep.position.set(0, clip.constant, LAP2.z - 0.6);
     (sweep.material as THREE.MeshBasicMaterial).opacity = Math.sin(sw * Math.PI) * 0.9;
     L2.screen.mat.uniforms.uPower.value = smooth(0.268, 0.288, p);
+    // kit wire LINES show above the sweep plane, the solid below it
+    clipInv.constant = -clip.constant;
+    for (const m of wireMats) m.opacity = smooth(0.17, 0.215, p) * 0.85;
+    // blueprint UI panels float in, then fly into the laptop screen
+    if (g2.visible || showAllOn) bpPanels.forEach((b, i) => {
+      const k = i / 5;
+      const intro = smooth(0.165 + k * 0.02, 0.2 + k * 0.02, p);
+      const e = smooth(0.2 + k * 0.012, 0.255 + k * 0.01, p);
+      b.m.position.lerpVectors(b.from, BP_TO, e * e);
+      b.m.quaternion.copy(cam.quaternion);
+      b.m.scale.setScalar(lerp(1.15, 0.3, e));
+      b.mat.opacity = intro * (1 - e) * 0.95;
+      b.m.visible = showAllOn || b.mat.opacity > 0.003;
+    });
     world.flash = smooth(0.338, 0.352, p) * (1 - smooth(0.352, 0.372, p));
 
     // S3: each monitor scrolls its full-page site while the camera rests on it
@@ -962,11 +1021,15 @@ export function buildWorld(ctx: WorldCtx): World {
       const k = i - 1.5;
       d.group.position.set(8 + lerp(k * 0.55, k * 1.55, f), lerp(-0.2 - Math.abs(k) * 0.12, -0.1, f), -78 + lerp(Math.abs(k) * 0.25, 0, f));
       d.group.rotation.set(0, lerp(-k * 0.12, -0.18, f), lerp(-k * 0.2, 0, f));
-      tmpV.set(0.25, 1.15, 0.12).multiplyScalar(1.55).applyEuler(d.group.rotation).add(d.group.position);
+      tmpV.set(0.275, 0.69, 0.07).multiplyScalar(1.55).applyEuler(d.group.rotation).add(d.group.position);
       dp.set([tmpV.x, tmpV.y, tmpV.z], i * 3);
       d.screen.scroll = 0;
     });
     if (g4.visible || showAllOn) (g4.userData as { dg: THREE.BufferGeometry }).dg.attributes.position.needsUpdate = true;
+    if (phoneInst.length && (g4.visible || showAllOn)) {
+      phones.forEach((d, i) => { d.group.updateMatrix(); for (const im of phoneInst) im.setMatrixAt(i, d.group.matrix); });
+      for (const im of phoneInst) im.instanceMatrix.needsUpdate = true;
+    }
     dotU.value = smooth(0.53, 0.56, p);
 
     // S5
@@ -988,6 +1051,8 @@ export function buildWorld(ctx: WorldCtx): World {
     // S7
     riseU.value = smooth(0.835, 0.95, p);
     railU.value = smooth(0.85, 0.95, p);
+    pathU.value = smooth(0.87, 0.97, p);
+    if (markMat) markMat.color.setScalar(lerp(0.12, 1, smooth(0.93, 0.985, p)));
     const lg = smooth(0.9, 0.975, p);
     logoHolder.scale.setScalar(lerp(0.6, 1, lg));
     logoGlow.material.opacity = lg * 0.8;
@@ -998,19 +1063,302 @@ export function buildWorld(ctx: WorldCtx): World {
 
   let typeStart = -1;
 
-  const world: World = {
-    scene, screens, flash: 0, update,
-    setShot(slot, tex, w, h) {
-      for (const s of screens) if (s.slot === slot) {
-        s.mat.uniforms.map.value = tex;
-        s.mat.uniforms.uHas.value = 1;
-        s.mat.uniforms.uScale.value = Math.min(1, w / s.aspect / h);
+  // ---- Blender kits: bake each (meshopt-quantized) mesh into float geometry in the kit root frame ----
+  const tmpM = new THREE.Matrix4();
+  const comp = (a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, i: number, c: number) =>
+    c === 0 ? a.getX(i) : c === 1 ? a.getY(i) : c === 2 ? a.getZ(i) : a.getW(i);
+  // screens: UVs normalised to 0..1 with v up (glTF ships v down), so SCREEN_FS scrolls the right way
+  const screenUV = (g: THREE.BufferGeometry) => {
+    const uv = g.attributes.uv;
+    if (!uv) { ensureUV(g, "xy"); return g; }
+    const n = uv.count, a = new Float32Array(n * 2);
+    let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity;
+    for (let i = 0; i < n; i++) { const x = uv.getX(i), y = uv.getY(i); u0 = Math.min(u0, x); u1 = Math.max(u1, x); v0 = Math.min(v0, y); v1 = Math.max(v1, y); }
+    for (let i = 0; i < n; i++) { a[i * 2] = (uv.getX(i) - u0) / (u1 - u0 || 1); a[i * 2 + 1] = 1 - (uv.getY(i) - v0) / (v1 - v0 || 1); }
+    g.setAttribute("uv", new THREE.BufferAttribute(a, 2));
+    return g;
+  };
+  const bake = (o: THREE.Mesh, root: THREE.Object3D, screen = false) => {
+    const src = o.geometry, p = src.attributes.position, n = p.count;
+    tmpM.copy(root.matrixWorld).invert().multiply(o.matrixWorld);
+    const pos = new Float32Array(n * 3), v = new THREE.Vector3();
+    for (let i = 0; i < n; i++) { v.fromBufferAttribute(p, i).applyMatrix4(tmpM); pos[i * 3] = v.x; pos[i * 3 + 1] = v.y; pos[i * 3 + 2] = v.z; }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    for (const key of ["uv", "color"]) {
+      const at = src.attributes[key];
+      if (!at) continue;
+      const s = at.itemSize, a = new Float32Array(n * s);
+      for (let i = 0; i < n; i++) for (let c = 0; c < s; c++) a[i * s + c] = comp(at, i, c);
+      g.setAttribute(key, new THREE.BufferAttribute(a, s));
+    }
+    if (src.index) g.setIndex(src.index);
+    if (screen) screenUV(g);
+    g.computeBoundingSphere();
+    return g;
+  };
+  const screenGeo = (src: THREE.BufferGeometry) => screenUV(src.clone());
+  interface Part { name: string; mesh: THREE.Mesh; line: boolean }
+  const partsOf = (root: THREE.Object3D) => {
+    root.updateMatrixWorld(true);
+    const out: Part[] = [];
+    root.traverse((o) => {
+      const line = !!(o as THREE.LineSegments).isLineSegments;
+      if ((o as THREE.Mesh).isMesh || line) out.push({ name: o.name || o.parent?.name || "", mesh: o as THREE.Mesh, line });
+    });
+    return out;
+  };
+  const fromPart = (pt: Part, root: THREE.Object3D, mat?: THREE.Material, screen = false, geo?: THREE.BufferGeometry) => {
+    const g = geo ?? bake(pt.mesh, root, screen), m = mat ?? (pt.mesh.material as THREE.Material);
+    const o = pt.line ? new THREE.LineSegments(g, m) : new THREE.Mesh(g, m);
+    o.name = pt.name;
+    return o;
+  };
+  const glassy = (m: THREE.Material, op: number, add = false) => {
+    const b = m as THREE.MeshBasicMaterial;
+    b.transparent = true; b.opacity = op; b.depthWrite = false;
+    if (add) b.blending = THREE.AdditiveBlending;
+    return b;
+  };
+  const hideKids = (g: THREE.Object3D) => { for (const c of g.children) c.visible = false; };
+  const screensOf = (c: THREE.Object3D, mat: THREE.Material) => c.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (m.isMesh && /screen/i.test(m.name)) { m.geometry = screenGeo(m.geometry); m.material = mat; }
+  });
+  const pathMat = shader({
+    add: true, u: { uR: pathU, uTime: timeU, uA: { value: COL.lav }, uC: { value: COL.mint } },
+    vs: /* glsl */ `varying vec2 vUv; void main() { vUv = uv; vec3 pos = position; ${MV} #include <fog_vertex>
+}`,
+    fs: /* glsl */ `uniform float uR, uTime; uniform vec3 uA, uC; varying vec2 vUv;
+      void main() {
+        if (vUv.y > uR) discard;
+        float head = exp(-pow((vUv.y - uR) * 25.0, 2.0));
+        float run = exp(-pow(fract(vUv.y * 2.0 - uTime * 0.3) - 0.5, 2.0) * 50.0);
+        gl_FragColor = vec4(uA * 0.55 + uC * (head * 2.0 + run * 0.9), 1.0);
+        ${OUT}
+      }`,
+  });
+  disposables.push(pathMat);
+
+  const attachKit = (kind: string, root: THREE.Object3D): THREE.Object3D[] => {
+    const parts = partsOf(root);
+    const P = (re: RegExp) => parts.find((x) => re.test(x.name));
+    switch (kind) {
+      case "slab": {
+        // deep glass prompt bar + baked glow floor; the typed text, caret and send button stay live
+        const s = 4.7 / 3.6, h = new THREE.Group();
+        h.position.set(0, 0.35 - 0.41 * s, 0.075 - 0.35 * s);
+        h.scale.setScalar(s);
+        for (const pt of parts) {
+          if (/Text|Caret/.test(pt.name)) continue;
+          const m = fromPart(pt, root);
+          if (/Floor/.test(pt.name)) { glassy(pt.mesh.material as THREE.Material, 1, true); m.renderOrder = -1; }
+          h.add(m);
+          if (pt.name === "Slab") {
+            const r = new THREE.Mesh(m.geometry, glassy((pt.mesh.material as THREE.Material).clone(), 0.16));
+            r.scale.y = -1;
+            h.add(r);
+          }
+        }
+        for (const o of s0proc) o.visible = false;
+        g0.add(h);
+        return [g0];
       }
-    },
-    attachGLB(kind, root) {
-      if (kind === "logo") {
+      case "tunnel": {
+        const rp = P(/Ring/), np = P(/Node/);
+        if (!rp || !np) return [];
+        const rm = glassy(rp.mesh.material as THREE.Material, 1, true);
+        rm.side = THREE.DoubleSide;
+        const n = ring1.count;
+        const R = new THREE.InstancedMesh(bake(rp.mesh, root), rm, n);
+        const pos = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
+        for (let i = 0; i < n; i++) {
+          ring1.getMatrixAt(i, tmpM);
+          tmpM.decompose(pos, q, sc);
+          sc.setScalar(sc.x * 2.585);
+          R.setMatrixAt(i, tmpM.compose(pos, q, sc));
+          ringZ.push(pos.z);
+          ringCol.push(ringRR[i * 4] > 0.9 ? COL.mint.clone() : COL.lav.clone().lerp(COL.vivid, ringRR[i * 4 + 1]));
+          R.setColorAt(i, ringCol[i]);
+        }
+        ring1.visible = false;
+        g1.add(R);
+        kitRing = R;
+        const nn = tier >= 3 ? 320 : 180;
+        const N = new THREE.InstancedMesh(bake(np.mesh, root), glassy(np.mesh.material as THREE.Material, 1, true), nn);
+        for (let i = 0; i < nn; i++) {
+          ring1.getMatrixAt(Math.floor(rnd() * n), tmpM);
+          tmpM.decompose(pos, q, sc);
+          const a = rnd() * 6.283, r = 2.585 * sc.x * (0.97 + rnd() * 0.06);
+          pos.set(Math.cos(a) * r, 0.35 + Math.sin(a) * r, pos.z);
+          q.identity();
+          sc.setScalar(1.3 * (0.6 + rnd() * 0.8));
+          N.setMatrixAt(i, tmpM.compose(pos, q, sc));
+          N.setColorAt(i, rnd() < 0.03 ? COL.mint : tmpC.copy(COL.lavSoft).multiplyScalar(0.6 + rnd() * 0.8));
+        }
+        g1.add(N);
+        return [g1];
+      }
+      case "blueprint": {
+        const pp = P(/Panel/);
+        if (!pp) return [];
+        const g = bake(pp.mesh, root), base = pp.mesh.material as THREE.MeshBasicMaterial;
+        BP_CELLS.forEach(([ox, oy], i) => {
+          const mat = glassy(base.clone(), 0, true);
+          mat.side = THREE.DoubleSide;
+          if (base.map) { mat.map = base.map.clone(); mat.map.offset.set(ox, oy); }
+          const m = new THREE.Mesh(g, mat);
+          m.visible = false;
+          g2.add(m);
+          bpPanels.push({ m, mat, from: BP_FROM[i] });
+        });
+        return [g2];
+      }
+      case "laptop": {
+        for (const d of devices) {
+          if (d.kind !== "laptop") continue;
+          const c = root.clone(true);
+          const kill: THREE.Object3D[] = [];
+          c.traverse((o) => {
+            if ((o as THREE.LineSegments).isLineSegments) {
+              if (!d.clip) { kill.push(o); return; }
+              const lm = new THREE.LineBasicMaterial({ color: COL.lav, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+              lm.clippingPlanes = [clipInv];
+              (o as THREE.LineSegments).material = lm;
+              wireMats.push(lm);
+              return;
+            }
+            const mesh = o as THREE.Mesh;
+            if (!mesh.isMesh) return;
+            if (/screen/i.test(mesh.name)) { mesh.geometry = screenGeo(mesh.geometry); mesh.material = d.screen.mat; }
+            else if (d.clip) { const mm = (mesh.material as THREE.Material).clone(); mm.clippingPlanes = [d.clip]; mesh.material = mm; }
+          });
+          for (const o of kill) o.removeFromParent();
+          d.proc.visible = false;
+          d.group.add(c);
+        }
+        return [g2, g3];
+      }
+      case "monitor": {
+        monG.forEach((g, i) => {
+          const c = root.clone(true);
+          screensOf(c, mons[i].mat);
+          hideKids(g);
+          g.add(c);
+          g.position.copy(K3(MONX[i], 0, -1.6));
+          g.rotation.set(0, 0, 0);
+          g.scale.setScalar(S3);
+        });
+        return [g3];
+      }
+      case "desk": {
         const c = root.clone(true);
-        c.scale.setScalar(6.5);
+        c.position.copy(K3(0, 0, 0));
+        c.scale.setScalar(S3);
+        desk3.visible = false;
+        g3.add(c);
+        return [g3];
+      }
+      case "phone": {
+        const c = root.clone(true);
+        screensOf(c, P3.screen.mat);
+        P3.proc.visible = false;
+        P3.group.add(c);
+        return [g3];
+      }
+      case "phones": {
+        // S4: body, island and dot instanced across the four phones; one screen mesh per phone (own shot)
+        const geo = new Map(parts.map((pt) => [pt, bake(pt.mesh, root, /Screen/.test(pt.name))]));
+        for (const pt of parts) {
+          if (/Screen/.test(pt.name)) continue;
+          const im = new THREE.InstancedMesh(geo.get(pt)!, pt.mesh.material as THREE.Material, phones.length);
+          im.frustumCulled = false;
+          g4.add(im);
+          phoneInst.push(im);
+        }
+        const sp = P(/Screen/);
+        for (const d of phones) {
+          d.proc.visible = false;
+          if (sp) d.group.add(new THREE.Mesh(geo.get(sp)!, d.screen.mat));
+        }
+        // S6: the RAL HR phone, plain meshes
+        for (const pt of parts) hrPhone.group.add(fromPart(pt, root, /Screen/.test(pt.name) ? hrPhone.screen.mat : undefined, false, geo.get(pt)));
+        hrPhone.proc.visible = false;
+        return [g4, g6];
+      }
+      case "graph": {
+        const np = P(/S5_Node/);
+        if (!np) return [];
+        const n = nodes5.count;
+        const node = new THREE.InstancedMesh(bake(np.mesh, root), np.mesh.material as THREE.Material, n);
+        const cells = icons5.geometry.attributes.aCell as THREE.BufferAttribute;
+        const types = ["Mail", "Chat", "Sheet", "Person"];
+        const byType = types.map(() => [] as number[]);
+        for (let i = 0; i < n; i++) {
+          nodes5.getMatrixAt(i, tmpM);
+          node.setMatrixAt(i, tmpM);
+          byType[Math.round(cells.getX(i)) % 4].push(i);
+        }
+        g5.add(node);
+        types.forEach((t, k) => {
+          const gp = P(new RegExp("Glyph_" + t));
+          if (!gp || !byType[k].length) return;
+          const im = new THREE.InstancedMesh(bake(gp.mesh, root), gp.mesh.material as THREE.Material, byType[k].length);
+          byType[k].forEach((i, j) => { nodes5.getMatrixAt(i, tmpM); im.setMatrixAt(j, tmpM); });
+          g5.add(im);
+        });
+        nodes5.visible = false;
+        icons5.visible = false;
+        return [g5];
+      }
+      case "ralhr": {
+        const dp = P(/S6_Desk/), sp = P(/S6_Monitor_Screen/);
+        if (!dp || !sp) return [];
+        const s = 4.0 / 1.44, h = new THREE.Group();
+        h.position.set(0, 0.45 - 0.74 * s, -116.4 - 0.02 * s);
+        h.scale.setScalar(s);
+        h.add(fromPart(dp, root), fromPart(sp, root, hrMon.screen.mat, true));
+        hideKids(hrMon.group);
+        g6.add(h);
+        return [g6];
+      }
+      case "system": {
+        const h = new THREE.Group();
+        h.position.set(END.x, -2.2 + 0.7 * S7, END.z);
+        h.scale.setScalar(S7);
+        const slotOf = (nm: string) => (/Laptop/.test(nm) ? "custompc-desktop-hero" : /Phone0/.test(nm) ? "palmandplate-mobile-hero"
+          : /Phone1/.test(nm) ? "letterlock-mobile-hero" : /Phone2/.test(nm) ? "aljawhara-mobile-hero" : /Phone3/.test(nm) ? "hr-mobile-pay"
+          : /HR/.test(nm) ? hrMon.screen.slot : "hr-payslip");
+        for (const pt of parts) {
+          if (/Screen/.test(pt.name)) {
+            const slot = slotOf(pt.name), ref = screenRef(slot, 1.6);
+            const ex = screens.find((x) => x.slot === slot && x.mat.uniforms.uHas.value > 0.5);
+            if (ex) for (const k of ["map", "uHas", "uScale"]) ref.mat.uniforms[k].value = ex.mat.uniforms[k].value;
+            h.add(fromPart(pt, root, ref.mat, true));
+          } else if (/Path/.test(pt.name)) h.add(fromPart(pt, root, pathMat));
+          else {
+            if (/Mark/.test(pt.name)) markMat = pt.mesh.material as THREE.MeshBasicMaterial;
+            // the bake reads bright against the night: pull the city down so the void stays dominant
+            else (pt.mesh.material as THREE.MeshBasicMaterial).color?.multiplyScalar(0.68);
+            h.add(fromPart(pt, root));
+          }
+        }
+        // the procedural blocks step back so the diorama owns the centre
+        const at = new THREE.Vector3();
+        let k = 0;
+        for (let i = 0; i < city7.count; i++) {
+          city7.getMatrixAt(i, tmpM);
+          at.setFromMatrixPosition(tmpM);
+          if (Math.hypot(at.x - END.x, at.z - END.z) > 7.4 * S7 + 2) city7.setMatrixAt(k++, tmpM);
+        }
+        city7.count = k;
+        city7.instanceMatrix.needsUpdate = true;
+        g7.add(h);
+        return [g7];
+      }
+      case "logo": {
+        const c = root.clone(true);
+        c.scale.setScalar(1.9);
         const mats: THREE.MeshBasicMaterial[] = [];
         c.traverse((o) => {
           const mesh = o as THREE.Mesh;
@@ -1023,27 +1371,22 @@ export function buildWorld(ctx: WorldCtx): World {
         logoProc.visible = false;
         logoHolder.add(c);
         logoMats = [...mats];
-        return;
+        return [g7];
       }
-      for (const d of devices) {
-        if (d.kind !== kind) continue;
-        const c = root.clone(true);
-        c.traverse((o) => {
-          const mesh = o as THREE.Mesh;
-          if (!mesh.isMesh) return;
-          if (/screen/i.test(mesh.name)) {
-            ensureUV(mesh.geometry, kind === "laptop" ? "xz" : "xy");
-            mesh.material = d.screen.mat;
-          } else if (d.clip) {
-            const mm = (mesh.material as THREE.Material).clone();
-            mm.clippingPlanes = [d.clip];
-            mesh.material = mm;
-          }
-        });
-        d.proc.visible = false;
-        d.group.add(c);
+    }
+    return [];
+  };
+
+  const world: World = {
+    scene, screens, flash: 0, update,
+    setShot(slot, tex, w, h) {
+      for (const s of screens) if (s.slot === slot) {
+        s.mat.uniforms.map.value = tex;
+        s.mat.uniforms.uHas.value = 1;
+        s.mat.uniforms.uScale.value = Math.min(1, w / s.aspect / h);
       }
     },
+    attachGLB: (kind, root) => attachKit(kind, root),
     setTier(t) {
       tierNow = t;
       const s = t >= 3 ? 1 : t === 2 ? 0.6 : 0.4;

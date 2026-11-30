@@ -1,35 +1,38 @@
-# HANDOFF: v2 3D journey engine (branch `v2-engine`, round 3 checkpoint)
+# HANDOFF: v2 3D journey engine (branch `v2-engine`, round 4 checkpoint)
 
-## State
-- Engine: `src/three/{bus,world,engine}.ts` (8 procedural islands, rail camera, comp pass T2+, real shots, GLBs T2+). Journey UI: `src/components/Journey/*`. Stills: `public/journey/*.webp`.
-- Debug: `?jdebug` gives `window.__journey {goto, still, ready, stats}`; `?tier=0..3` forces a tier. Scratch sweep used this round: journey-only touch sweep with rAF intervals + LoAF mapped to progress (rebuild from feel.mjs helpers; it does NOT apply feel's GPU/memory probe, so add that to get a real T1).
+## Wired (round 4): all 12 Blender kits replace the procedural stand-ins (T2+)
+- `engine.ts` loads `KITS` in path order from `/3d/manifest.json` (desktop variant at T3 fine pointer, else mobile). Fetch + decode run ahead; attach, upload, compile go one kit at a time. Every texture upload (kit maps AND screenshots) waits in `upQ` for a still frame, one per frame, so none lands inside a scroll. Only the touched scene groups get re-warmed.
+- `world.ts` `attachKit(kind, root)` bakes each meshopt mesh to float geometry in kit space (`bake`), normalises + flips screen UVs (`screenUV`), returns the groups it touched.
+  - S0 slab (glass bar + mirror + glow floor; live text/caret/send kept). S1 tunnel ring instanced on the 40 old ring matrices with setColorAt pulse, 320/180 instanced nodes. S2 six Blueprint_Panel cells fly into the laptop; kit wire LINES clip opposite to the solid. S3 kit desk + 3 monitors + laptop + flat phone on the kit layout (scale 0.45). S4 kit B phones instanced (body/island/dot) + per-phone screens; S6 RAL HR phone too. S5 kit nodes + 4 glyph types instanced on the old node matrices. S6 kit desk + monitor (scale 2.78). S7 kit B system diorama at (0,-0.8,-150) scale 1.35, Path = reveal shader, Mark fades in, procedural city cleared from the disc, new end camera keys.
+- Shader: `uTint` on every screen (0.88 grey; hr-* shots 0.46/0.42/0.56 violet, per assets handoff). S7 kit city colour x0.68.
+- Merged `origin/v2-assets` (8721bad). meshopt `useWorkers` breaks after Vite minify (`workerProcess is not defined`): do not enable.
 
-## Round 3 (this checkpoint)
-- Freeze root cause: three keys programs on output colour space (render target = linear, canvas = sRGB). compileAll compiled for the canvas while T2+ renders into the comp RT, so every hidden island recompiled synchronously on first appearance. compileAll now targets the real RT; recompiles after a tier drop.
-- Warm-up: before reveal, one island per rAF is drawn with every child forced visible + unculled (geometry/texture upload). After GLBs load or a tier drop, the same warm runs one island per still frame.
-- Phones: DPR cap T2 coarse 1.0 (was 1.25), T1 coarse 0.85; no MSAA on coarse; settled frames render every 3rd frame on phones, every 4th on T1 (desktop stays every 2nd). Matrix updates only for visible top-level groups. S4 dot buffer upload only while S4 is visible.
+## Per-tier numbers (journey-shots, headless Edge 960x540, T3)
+| | before (procedural) | after (kits) |
+|---|---|---|
+| end scene calls / tris | 9 / 33.5k | 21 / 73.6k |
+| console errors | 0 | 0 |
+| bytes T3 / T2 | n/a | 3.6 MB / 1.4 MB (budget 4 / 2.5) |
+T2 phone and T1 not measured this round. No feel.mjs run yet.
 
-## Numbers (vite preview, after round 3)
-| Run | Result |
-|---|---|
-| feel mid (4x, T2) | 12.1% overall (was 14.6); journey under 8.6% (not in worst 4); worst = work 40.6%, clients 23.3% (home agent) |
-| feel low (6x, T1) | 22.7% overall (was 35.3); journey 31.4%; work 59.3% |
-| journey-only sweep, mid 4x, T2 | run 1: 3.5% drop, run 2: 0.5%, then 0.6%; all frames over 50 ms sit at p = 0.000 (boot uploads at the hero, none mid-journey) |
-| journey-only sweep, 6x CPU, T2 | 0.5% / 0.2%, max 35 ms, 0 frames over 50 ms |
-| feel desktop wheel | journey 3.2% (round 2: 0.3%); work 19%, services 17.1%. Recheck on a quiet machine (other agents were running) |
-- Build passes, tsc clean, 0 console errors in sweeps.
+## Rubric (eyeball, 960x540 only; full 1440/390 pass NOT done)
+| scene | verdict | note |
+|---|---|---|
+| 0 prompt | pass | hero CTA buttons overlap the slab (layout, not engine) |
+| 1 idea | pass | nodes now 1.3x, tunnel reads |
+| 2 scope | pass | wire laptop + blueprint cells |
+| 3 web | weak | monitors straight + framing tight; laptop/phone off frame at p .43 |
+| 4 apps | pass | real app screens |
+| 5 auto | pass | tubes are still procedural cyan, kit tube unused |
+| 6 hr | pass | tint fixed; cards hug left edge |
+| 7 end | pass | diorama above copy, copy on dark; logo a little big |
 
-## Remaining (in order)
-1. Desktop journey 3.2%: rerun feel desktop alone; if real, suspect the post-GLB warm queue (one heavy unculled island per still frame) or syncMatrices; target < 1%.
-2. Boot stalls at p = 0 (frames 63 to 146 ms while still at the hero): shot `initTexture` + GLB warm on SwiftShader. Split big textures or delay GLB warm until first scroll pause; recheck "no frame > 50 ms".
-3. T1: run feel low (journey 31.4%). If still > 8%, add a stills mode inside the sticky stage (current scene's still, crossfade by progress, light translate parallax, same layout height) and switch T1 coarse to it.
-4. Fallback stills: check scope/auto (24 KB, maybe too dark), `?tier=0`, WebGL off.
-5. Phone portrait framing + AR (RTL) overlays at 390 and 768.
-6. Rubric pass (ART-DIRECTION.md on origin/redesign-2027) for all 8 rests at 1440x900 + 390x844, second pass on failures. Not started: no scene scored yet.
-7. Final: build, 0 console errors, no em dashes.
+## Left, in order
+1. T1 stills-with-parallax mode (Journey.tsx), re-render 8 `public/journey/*.webp` with kits, check `?tier=0` + WebGL off.
+2. Measure boot stalls at hero after the upload queue (feel.mjs, before/after same run).
+3. Rubric pass at 1440x900 + 390x844 next to igloo; S3 framing (angle monitors or widen cam), S5 use kit tubes.
+4. Phone portrait + AR overlay copy at 390.
+5. `npm run build` (full, incl. SSR + prerender), no em dashes.
 
 ## Gotchas
-- engine.ts and App.tsx use CRLF: scripted edits must normalise line endings.
-- Worktree `node_modules`: junction to a worktree that has `@types/three` (main checkout lacks it; tsc fails there).
-- three ShaderChunks have no trailing newline; keep MV/OUT strings ending in newlines. `compileAsync` hides GLSL errors: use the hook in journey-shots.mjs.
-- Other worktrees hold local `v2-engine`; push with `git push origin HEAD:v2-engine`, use a free preview port (this round 4483).
+CRLF in world/engine/Journey (scripted edits must normalise). node_modules is a junction (ignored). Push: `git push origin HEAD:v2-engine`.
