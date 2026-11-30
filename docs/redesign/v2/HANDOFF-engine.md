@@ -31,3 +31,12 @@
 
 ## Gotchas
 CRLF in world/engine/Journey (scripted edits normalise). Worktree now has its own `npm ci` node_modules (junction lacked @types/three and Vite blocked fonts outside root). meshopt workers stay off. Push: `git push origin HEAD:v2-engine`.
+
+## Stills mode (T0/T1, no WebGL2)
+- `src/components/Journey/JourneyStills.tsx` + `.css`. T0/T1, no WebGL2, or a failed engine import adds `.jr--stills`: same sticky stage, overlay copy, HUD and one damped `p` (Journey.tsx); `createStills().frame(p)` replaces `engine.frame`. No three.js/GLB request (checked ?tier=0, ?tier=1, `--disable-webgl`: 0 requests, 0 console errors).
+- Layers: back glow (slow), the still (translateY + push-in scale per scene), front haze (fast, opposite). The next still fades in on top at the midpoint between copy windows (from `OVERLAYS`); the covered one is hidden. Loads the current scene + 2 ahead, one at a time, shown only after `img.decode()`; `fetchpriority=high` on the first (idea, dimmed 0.32 behind the hero).
+- Reduced motion: same static stack, now keyed on `html[data-reduced-motion="true"]` or `.jr--static` (was `data-motion="static"`, which also caught T0).
+- feel.mjs, one run, this machine's rAF is 145 Hz: low 6x journey section drop 11.9% stills vs 17.6% 3D; mid 4x row 7.3% vs 10.3%, journey section under 2.4% vs 9.6%. Low misses < 8% at 145 Hz (p95 13.9 ms, so no drops at 60 Hz). Next: every-other-frame writes at 120 Hz+, or re-measure at 60 Hz.
+- Layout 320/390/768 EN + AR: no horizontal scroll. S3 portrait: busy still text under the copy (scrim holds).
+- TODO: re-render `public/journey/*.webp` with `scripts/perf/journey-shots.mjs` once scene composition is final (current stills predate r5; there is no `prompt` still). AVIF not added.
+- Seen: tier 3 also fetched all 8 webps (the lazy `display:none` `.jr-still` imgs in the overlays, pre-existing). Worth checking.
