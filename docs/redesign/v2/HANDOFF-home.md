@@ -37,4 +37,4 @@ Captures (reduced): scratchpad `cap.mjs` contact sheets, 1440x900 EN+AR, 390x844
 4. 2560 wide: wrap is wider now but type caps (clamp max) still read small; consider a section-only type step.
 
 ## Final gates
-AUDIT_LINE
+`layout-audit.mjs` 12 viewports EN+AR: 0 issues. `npm run build` passes. `grep -rI` em dash in dist: 0 files.
