@@ -64,5 +64,279 @@
         ""
       ]
     }
+  },
+  "a/slab": {
+    "kit": "a",
+    "scene": 0,
+    "meta": "a/assets.json",
+    "desktop": {
+      "file": "a/slab.glb",
+      "bytes": 123312,
+      "tris": 1152,
+      "texture": null,
+      "nodes": [
+        "Slab_Text"
+      ]
+    },
+    "mobile": {
+      "file": "a/slab-mobile.glb",
+      "bytes": 53632,
+      "tris": 1152,
+      "texture": null,
+      "nodes": [
+        "Slab_Text"
+      ]
+    }
+  },
+  "a/tunnel": {
+    "kit": "a",
+    "scene": 1,
+    "meta": "a/assets.json",
+    "desktop": {
+      "file": "a/tunnel.glb",
+      "bytes": 8888,
+      "tris": 276,
+      "texture": null,
+      "nodes": []
+    },
+    "mobile": {
+      "file": "a/tunnel-mobile.glb",
+      "bytes": 8888,
+      "tris": 276,
+      "texture": null,
+      "nodes": []
+    }
+  },
+  "a/blueprint": {
+    "kit": "a",
+    "scene": 2,
+    "meta": "a/assets.json",
+    "desktop": {
+      "file": "a/blueprint.glb",
+      "bytes": 39128,
+      "tris": 18,
+      "texture": null,
+      "nodes": []
+    },
+    "mobile": {
+      "file": "a/blueprint-mobile.glb",
+      "bytes": 39128,
+      "tris": 18,
+      "texture": null,
+      "nodes": []
+    }
+  },
+  "a/laptop": {
+    "kit": "a",
+    "scene": 2,
+    "meta": "a/assets.json",
+    "desktop": {
+      "file": "a/laptop.glb",
+      "bytes": 612584,
+      "tris": 9468,
+      "texture": null,
+      "nodes": [
+        "Laptop_Screen"
+      ]
+    },
+    "mobile": {
+      "file": "a/laptop-mobile.glb",
+      "bytes": 282744,
+      "tris": 9468,
+      "texture": null,
+      "nodes": [
+        "Laptop_Screen"
+      ]
+    }
+  },
+  "a/monitor": {
+    "kit": "a",
+    "scene": 3,
+    "meta": "a/assets.json",
+    "desktop": {
+      "file": "a/monitor.glb",
+      "bytes": 120708,
+      "tris": 1582,
+      "texture": null,
+      "nodes": [
+        "Monitor_Screen"
+      ]
+    },
+    "mobile": {
+      "file": "a/monitor-mobile.glb",
+      "bytes": 49396,
+      "tris": 1582,
+      "texture": null,
+      "nodes": [
+        "Monitor_Screen"
+      ]
+    }
+  },
+  "a/desk": {
+    "kit": "a",
+    "scene": 3,
+    "meta": "a/assets.json",
+    "desktop": {
+      "file": "a/desk.glb",
+      "bytes": 351952,
+      "tris": 3280,
+      "texture": null,
+      "nodes": []
+    },
+    "mobile": {
+      "file": "a/desk-mobile.glb",
+      "bytes": 129036,
+      "tris": 3280,
+      "texture": null,
+      "nodes": []
+    }
+  },
+  "a/phone": {
+    "kit": "a",
+    "scene": 3,
+    "meta": "a/assets.json",
+    "desktop": {
+      "file": "a/phone.glb",
+      "bytes": 160040,
+      "tris": 2260,
+      "texture": null,
+      "nodes": [
+        "Phone_Screen"
+      ]
+    },
+    "mobile": {
+      "file": "a/phone-mobile.glb",
+      "bytes": 67792,
+      "tris": 2260,
+      "texture": null,
+      "nodes": [
+        "Phone_Screen"
+      ]
+    }
+  },
+  "a/logo": {
+    "kit": "a",
+    "scene": 7,
+    "meta": "a/assets.json",
+    "desktop": {
+      "file": "a/logo.glb",
+      "bytes": 657552,
+      "tris": 10616,
+      "texture": null,
+      "nodes": []
+    },
+    "mobile": {
+      "file": "a/logo-mobile.glb",
+      "bytes": 144732,
+      "tris": 10616,
+      "texture": null,
+      "nodes": []
+    }
+  },
+  "b/phones": {
+    "kit": "b",
+    "scene": 4,
+    "meta": "b/assets.json",
+    "desktop": {
+      "file": "b/phones.glb",
+      "bytes": 130120,
+      "tris": 3612,
+      "texture": "1024px etc1s",
+      "nodes": [
+        "S4_Phone_Screen"
+      ]
+    },
+    "mobile": {
+      "file": "b/phones-mobile.glb",
+      "bytes": 70732,
+      "tris": 3612,
+      "texture": "512px etc1s",
+      "nodes": [
+        "S4_Phone_Screen"
+      ]
+    }
+  },
+  "b/graph": {
+    "kit": "b",
+    "scene": 5,
+    "meta": "b/assets.json",
+    "desktop": {
+      "file": "b/graph.glb",
+      "bytes": 206004,
+      "tris": 1734,
+      "texture": "1024px etc1s",
+      "nodes": []
+    },
+    "mobile": {
+      "file": "b/graph-mobile.glb",
+      "bytes": 102164,
+      "tris": 1734,
+      "texture": "512px etc1s",
+      "nodes": []
+    }
+  },
+  "b/ralhr": {
+    "kit": "b",
+    "scene": 6,
+    "meta": "b/assets.json",
+    "desktop": {
+      "file": "b/ralhr.glb",
+      "bytes": 423036,
+      "tris": 3484,
+      "texture": "2048px etc1s",
+      "nodes": [
+        "S6_Monitor_Screen",
+        "S6_Card_Screen"
+      ]
+    },
+    "mobile": {
+      "file": "b/ralhr-mobile.glb",
+      "bytes": 154036,
+      "tris": 3484,
+      "texture": "1024px etc1s",
+      "nodes": [
+        "S6_Monitor_Screen",
+        "S6_Card_Screen"
+      ]
+    }
+  },
+  "b/system": {
+    "kit": "b",
+    "scene": 7,
+    "meta": "b/assets.json",
+    "desktop": {
+      "file": "b/system.glb",
+      "bytes": 765708,
+      "tris": 20876,
+      "texture": "2048px etc1s",
+      "nodes": [
+        "S7_Screen_Laptop",
+        "S7_Screen_Phone0",
+        "S7_Screen_Phone1",
+        "S7_Screen_Phone2",
+        "S7_Screen_Phone3",
+        "S7_Screen_HR",
+        "S7_Screen_Card0",
+        "S7_Screen_Card1",
+        "S7_Screen_Card2"
+      ]
+    },
+    "mobile": {
+      "file": "b/system-mobile.glb",
+      "bytes": 472332,
+      "tris": 20876,
+      "texture": "1024px etc1s",
+      "nodes": [
+        "S7_Screen_Laptop",
+        "S7_Screen_Phone0",
+        "S7_Screen_Phone1",
+        "S7_Screen_Phone2",
+        "S7_Screen_Phone3",
+        "S7_Screen_HR",
+        "S7_Screen_Card0",
+        "S7_Screen_Card1",
+        "S7_Screen_Card2"
+      ]
+    }
   }
 }

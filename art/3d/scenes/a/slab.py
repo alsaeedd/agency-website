@@ -26,14 +26,14 @@ for lp in f.loops:
 floor = bm_to_obj("Slab_Floor", bm, anodized("Floor", (0.01, 0.008, 0.014), rough=(0.25, 0.45), metallic=0.0, coat=0.5, fine=60.0, tint=0.1, bump=0.0))
 ral_rig(1.3, center=(0, 0, 0.4))
 area("Bounce", (0, 0, Z0 * 0.45), (0, 0, -1), 90, 3.2, RIM_PURPLE, 0.5)
-area("BounceWide", (0.3, 0, Z0 * 0.5), (0.3, 0, -1), 50, 5.0, (0.6, 0.3, 1.0), 2.2)
+area("BounceWide", (0.3, 0, Z0 * 0.5), (0.3, 0, -1), 30, 3.6, (0.52, 0.4, 0.86), 1.5)
 
 
 def vignette(s):
     h, w = s.shape[:2]
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
     r = np.sqrt(((xx + 0.5) / w * 2 - 1) ** 2 + ((yy + 0.5) / h * 2 - 1) ** 2)
-    k = np.clip((1.0 - r) / 0.65, 0, 1)
+    k = np.clip((0.8 - r) / 0.5, 0, 1)
     k = k * k * (3 - 2 * k)
     return VOID_SRGB + (s - VOID_SRGB) * k[..., None]
 

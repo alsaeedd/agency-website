@@ -49,7 +49,7 @@ C.area("ScreenGlow", (0, -0.1, MZ), (0, -1.5, 0.0), 35, 1.4, (0.75, 0.68, 1.0), 
 C.area("Backlight", (0, 0.2, MZ + 0.2), (0, 0.6, 0), 80, 0.8, (0.71, 0.31, 1.0))      # purple bias-light pool
 
 C.unwrap([mon, card], margin=0.004)
-img = C.bake([mon, card], "ralhr", SIZE, margin=8, gain=1.2)
+img = C.bake([mon, card], "ralhr", SIZE, margin=8, gain=1.05)
 C.apply_baked([mon, card], img, "ralhr")
 inv = AT.inverted()
 for o in (card, cscr):

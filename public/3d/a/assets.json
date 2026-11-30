@@ -12,12 +12,12 @@
   },
   "totals": {
     "scenes0to3": {
-      "desktop": 1422252,
-      "mobile": 616764
+      "desktop": 1416612,
+      "mobile": 630616
     },
     "all": {
-      "desktop": 2065036,
-      "mobile": 760064
+      "desktop": 2074164,
+      "mobile": 775348
     }
   },
   "assets": {
@@ -44,8 +44,8 @@
         "mobile": "/3d/a/slab-mobile.glb"
       },
       "bytes": {
-        "desktop": 130380,
-        "mobile": 55596
+        "desktop": 123312,
+        "mobile": 53632
       },
       "tris": {
         "desktop": 1152,
@@ -89,8 +89,8 @@
         "mobile": "/3d/a/tunnel-mobile.glb"
       },
       "bytes": {
-        "desktop": 8772,
-        "mobile": 8772
+        "desktop": 8888,
+        "mobile": 8888
       },
       "tris": {
         "desktop": 276,
@@ -199,7 +199,7 @@
       },
       "bytes": {
         "desktop": 39128,
-        "mobile": 22556
+        "mobile": 39128
       },
       "tris": {
         "desktop": 18,
@@ -214,7 +214,7 @@
           "512x512 uastc"
         ],
         "mobile": [
-          "256x256 uastc"
+          "512x512 uastc"
         ]
       },
       "nodes": [
@@ -247,8 +247,8 @@
         "mobile": "/3d/a/laptop-mobile.glb"
       },
       "bytes": {
-        "desktop": 611008,
-        "mobile": 283176
+        "desktop": 612584,
+        "mobile": 282744
       },
       "tris": {
         "desktop": 9468,
@@ -394,8 +394,8 @@
         "mobile": "/3d/a/desk-mobile.glb"
       },
       "bytes": {
-        "desktop": 352248,
-        "mobile": 129476
+        "desktop": 351952,
+        "mobile": 129036
       },
       "tris": {
         "desktop": 3280,
@@ -440,7 +440,7 @@
         "mobile": "/3d/a/phone-mobile.glb"
       },
       "bytes": {
-        "desktop": 160008,
+        "desktop": 160040,
         "mobile": 67792
       },
       "tris": {
@@ -481,8 +481,8 @@
         "mobile": "/3d/a/logo-mobile.glb"
       },
       "bytes": {
-        "desktop": 642784,
-        "mobile": 143300
+        "desktop": 657552,
+        "mobile": 144732
       },
       "tris": {
         "desktop": 10616,
