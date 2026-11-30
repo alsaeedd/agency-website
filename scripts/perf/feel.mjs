@@ -11,14 +11,14 @@
  *   input, and scores frame pacing against the refresh rate it measures on the page.
  *
  * Run:  node scripts/perf/feel.mjs <url> [url ...] [options]
- *   --profiles desktop,mid,low  rows to run (default: all three)
+ *   --profiles desktop,oldlap,mid,low  rows to run (default: desktop,mid,low; oldlap = headed 1366x768 DPR 1, 4x CPU)
  *        desktop  headed Edge, real GPU + vsync, maximized, wheel notches / trackpad bursts / PageDown
  *        mid      emulated mid phone 390x844 dpr3, touch flings, 4x CPU, Adreno 730, 8 cores, 8 GB (T2)
  *        low      emulated low phone 360x780 dpr2, touch flings, 6x CPU, Mali-G57, 8 cores, 4 GB (T1)
  *   --monitors 0[,1920,-1920]   desktop window x positions, one desktop run per monitor (default 0 = primary)
  *   --window 1920x1080          desktop window size (the site tiers on width: under 1024 px is not T3)
  *   --patterns wheel,pad,keys   desktop input patterns (phones always use touch flings)
- *   --trace                     CDP trace of the first desktop wheel pass: per-thread busy %, top costs,
+ *   --trace [--trace-profiles desktop,mid]  CDP trace of the first wheel/touch pass per profile (+ top GPU/raster costs per long frame): per-thread busy %, top costs,
  *                               painted area per frame, compositor dropped frames
  *   --max-s 20                  cap seconds per pattern (every pattern also stops at the page bottom)
  *   --out <dir>                 JSON + traces (default: <os tmp>/feel-<timestamp>)
@@ -92,6 +92,7 @@ if (opt.summarize) { console.log(JSON.stringify(summarizeTrace(opt.summarize, { 
 const ANDROID = (m) => `Mozilla/5.0 (Linux; Android 14; ${m}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36`;
 const PROFILES = {
   desktop: { headed: true, cpu: 1 },
+  oldlap: { headed: true, cpu: 4, win: "1366,768", dpr1: true }, // old laptop: 1366x768, DPR 1, 4x CPU, real wheel
   mid: { headed: false, cpu: 4, vp: { width: 390, height: 844 }, dpr: 3, ua: ANDROID("Pixel 7"), dev: { gpu: "Adreno (TM) 730", cores: 8, mem: 8 } },
   low: { headed: false, cpu: 6, vp: { width: 360, height: 780 }, dpr: 2, ua: ANDROID("SM-A145F"), dev: { gpu: "Mali-G57 MC2", cores: 8, mem: 4 } },
 };
@@ -109,7 +110,8 @@ function probe(dev) {
       }
     } catch { /* ignore */ }
   }
-  const F = (window.__feel = { lastIn: 0, rec: false, frames: [], loaf: [], lt: [], cls: 0, lcp: 0, tierEv: [] });
+  const F = (window.__feel = { lastIn: 0, rec: false, frames: [], loaf: [], lt: [], cls: 0, lcp: 0, tierEv: [], shifts: [] });
+  const desc = (n) => { if (n && n.nodeType !== 1) n = n.parentElement; if (!n) return "?"; const c = typeof n.className === "string" ? n.className.trim().split(/\s+/).slice(0, 2).join(".") : ""; return n.tagName.toLowerCase() + (n.id ? "#" + n.id : "") + (c ? "." + c : ""); };
   const obs = (type, cb) => { try { new PerformanceObserver((l) => l.getEntries().forEach(cb)).observe({ type, buffered: true }); } catch { /* unsupported */ } };
   obs("long-animation-frame", (e) => F.loaf.push({
     t: e.startTime, d: e.duration, b: e.blockingDuration,
@@ -117,12 +119,12 @@ function probe(dev) {
     s: (e.scripts || []).map((s) => ({ u: (s.sourceURL || "").split("/").pop().split("?")[0], f: s.sourceFunctionName || "", i: s.invoker || "", d: s.duration, fl: s.forcedStyleAndLayoutDuration || 0 })),
   }));
   obs("longtask", (e) => F.lt.push({ t: e.startTime, d: e.duration }));
-  obs("layout-shift", (e) => { if (!e.hadRecentInput) F.cls += e.value; });
+  obs("layout-shift", (e) => { if (e.hadRecentInput) return; F.cls += e.value; F.shifts.push({ t: Math.round(e.startTime), v: +e.value.toFixed(4), src: (e.sources || []).slice(0, 3).map((s) => `${desc(s.node)} y${Math.round(s.previousRect.y)}>${Math.round(s.currentRect.y)} h${Math.round(s.previousRect.height)}>${Math.round(s.currentRect.height)}`) }); });
   obs("largest-contentful-paint", (e) => { F.lcp = e.startTime; });
   addEventListener("ral:tier", (e) => F.tierEv.push({ t: Math.round(performance.now()), ...(e.detail || {}) }));
   for (const ev of ["wheel", "touchend", "keydown"]) addEventListener(ev, () => { F.lastIn = performance.now(); }, { capture: true, passive: true });
   let last = 0;
-  const tick = (t) => { if (F.rec && last) F.frames.push([t, t - last, scrollY]); last = t; requestAnimationFrame(tick); };
+  const tick = (t) => { if (F.rec && last) { F.frames.push([t, t - last, scrollY]); if (t - last > 50) performance.mark(`feel-long:${Math.round(t - last)}:${Math.round(scrollY)}`); } last = t; requestAnimationFrame(tick); };
   requestAnimationFrame(tick);
 }
 
@@ -202,6 +204,8 @@ function stats(w, R, env, phone) {
     const s = env.secs.filter((x) => y >= x.top && y < x.top + x.h).sort((p, q) => p.h - q.h)[0];
     (bySec[s ? s.id : "?"] ||= []).push(f[1]);
   }
+  const secOf = (y) => { const s = env.secs.filter((x) => y + env.vh / 2 >= x.top && y + env.vh / 2 < x.top + x.h).sort((p, q) => p.h - q.h)[0]; return s ? s.id : "?"; };
+  const long = fr.filter((f) => f[1] > 50).map((f) => `${Math.round(f[1])}@${secOf(f[2])}`);
   const sections = Object.entries(bySec).filter(([, v]) => v.length >= 30)
     .map(([id, v]) => ({ id, n: v.length, p95: pct(v, 0.95), drop: phone ? d60(v) : (v.reduce((m, d) => m + Math.max(0, Math.round(d / R) - 1), 0) / v.length) * 100 }))
     .sort((p, q) => q.p95 - p.p95);
@@ -209,7 +213,7 @@ function stats(w, R, env, phone) {
   for (const l of w.loaf) for (const s of l.s) { const k = `${s.i} ${s.u}`.slice(0, 90); scripts[k] = (scripts[k] || 0) + s.d; }
   return {
     vis: w.vis, throttled: pct(dts, 0.5) > 4 * R,
-    frames: dts.length, drop60: d60(dts), drop: dts.length ? (missed / (dts.length + missed)) * 100 : 0,
+    long, frames: dts.length, drop60: d60(dts), drop: dts.length ? (missed / (dts.length + missed)) * 100 : 0,
     p50: pct(dts, 0.5), p95: pct(dts, 0.95), p99: pct(dts, 0.99), max: dts.length ? Math.max(...dts) : 0,
     stall: act.length ? (act.filter((v) => v <= 0.5).length / act.length) * 100 : 0, jump: pct(act.filter((v) => v > 0.5), 0.95),
     loafWorst: [...w.loaf].sort((p, q) => q.d - p.d).slice(0, 3).map((l) => ({ d: Math.round(l.d), b: Math.round(l.b), sl: Math.round(l.sl), s: l.s.slice(0, 2).map((s) => `${s.i} ${s.u} ${s.f} ${Math.round(s.d)}`) })),
@@ -225,9 +229,10 @@ function summarizeTrace(file, env) {
   const tn = new Map();
   for (const e of ev) if (e.ph === "M" && e.name === "thread_name") tn.set(e.pid + ":" + e.tid, e.args.name);
   let t0 = Infinity, t1 = 0, paints = 0;
-  const iv = {}, cost = {}, inst = {};
+  const iv = {}, cost = {}, inst = {}, xs = [], marks = [];
   for (const e of ev) {
     if (/^(DroppedFrame|BeginFrame|DrawFrame|NeedsBeginFrameChanged)$/.test(e.name)) inst[e.name] = (inst[e.name] || 0) + 1;
+    if (String(e.name).startsWith("feel-long:")) marks.push(e);
     if (e.ph !== "X" || !e.dur) continue;
     t0 = Math.min(t0, e.ts); t1 = Math.max(t1, e.ts + e.dur);
     let th = tn.get(e.pid + ":" + e.tid) || "?";
@@ -235,6 +240,7 @@ function summarizeTrace(file, env) {
     if (!/VSync|^[?]$/.test(th)) (iv[th] ||= []).push([e.ts, e.ts + e.dur]);
     if (!/RunTask$/.test(e.name)) { const k = th + " | " + e.name; cost[k] = (cost[k] || 0) + e.dur; }
     if (e.name === "Paint") paints++;
+    if (!/RunTask$|ThreadController|SequenceManager|MessagePump|TaskGraphRunner|^ThreadPool_/.test(e.name)) xs.push([e.ts, e.ts + e.dur, th + "|" + e.name]);
   }
   const span = Math.max(1, t1 - t0), busy = {};
   for (const [th, a] of Object.entries(iv)) { a.sort((p, q) => p[0] - q[0]); let sum = 0, cs = -1, ce = -1; for (const [b0, b1] of a) { if (b0 > ce) { if (ce > cs) sum += ce - cs; cs = b0; ce = b1; } else if (b1 > ce) ce = b1; } if (ce > cs) sum += ce - cs; busy[th] = sum; }
@@ -243,6 +249,12 @@ function summarizeTrace(file, env) {
     busyPct: Object.fromEntries(Object.entries(busy).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => [k, r1((v / span) * 100)])),
     topCostsMs: Object.entries(cost).sort((a, b) => b[1] - a[1]).slice(0, 14).map(([k, v]) => `${k} ${Math.round(v / 1000)}`),
     paintsPerSec: r1(paints / (span / 1e6)), frameEvents: inst,
+    longFrames: [...new Map(marks.map((m) => [m.name, m])).values()].map((m) => {
+      const [, d, y] = m.name.split(":").map(Number), a = m.ts - (d + 4) * 1000, b = m.ts, ov = {};
+      for (const [s, e, k] of xs) if (e > a && s < b) ov[k] = (ov[k] || 0) + Math.min(e, b) - Math.max(s, a);
+      const sec = (env.secs || []).filter((x) => y + env.vh / 2 >= x.top && y + env.vh / 2 < x.top + x.h).sort((p, q) => p.h - q.h)[0];
+      return { d, y, sec: sec ? sec.id : "?", top: Object.entries(ov).sort((p, q) => q[1] - p[1]).slice(0, 6).map(([k, v]) => `${k} ${Math.round(v / 1000)}`) };
+    }),
   };
 }
 
@@ -300,15 +312,15 @@ async function measure(browser, url, prof, label, doTrace) {
     res.settle = pct(st, 0.5);
   }
   if (P.headed) res.layers = await layerCount(cdp, page, env);
-  const end = await page.evaluate(() => ({ cls: __feel.cls, lcp: __feel.lcp, tierEv: __feel.tierEv, ptier: document.documentElement.dataset.ptier ?? "-", lenis: /\blenis\b/.test(document.documentElement.className) }));
-  Object.assign(res, { cls: end.cls, lcp: end.lcp, tierEnd: end.ptier, lenisEnd: end.lenis, tierEv: end.tierEv, errors });
+  const end = await page.evaluate(() => ({ shifts: __feel.shifts.sort((p, q) => q.v - p.v).slice(0, 5), cls: __feel.cls, lcp: __feel.lcp, tierEv: __feel.tierEv, ptier: document.documentElement.dataset.ptier ?? "-", lenis: /\blenis\b/.test(document.documentElement.className) }));
+  Object.assign(res, { shifts: end.shifts, cls: end.cls, lcp: end.lcp, tierEnd: end.ptier, lenisEnd: end.lenis, tierEv: end.tierEv, errors });
   return res;
 }
 
 async function run(url, prof, monX, doTrace) {
   const P = PROFILES[prof];
   const label = prof === "desktop" ? `desk@${monX}` : prof;
-  const args = P.headed ? ["--disable-backgrounding-occluded-windows", "--disable-renderer-backgrounding", "--disable-features=CalculateNativeWinOcclusion", `--window-position=${monX},0`, `--window-size=${opt.window.replace("x", ",")}`, "--start-maximized"] : ["--enable-unsafe-swiftshader"];
+  const args = P.headed ? ["--disable-backgrounding-occluded-windows", "--disable-renderer-backgrounding", "--disable-features=CalculateNativeWinOcclusion", `--window-position=${monX},0`, `--window-size=${P.win || opt.window.replace("x", ",")}`, ...(P.dpr1 ? ["--force-device-scale-factor=1"] : ["--start-maximized"])] : ["--enable-unsafe-swiftshader"];
   const browser = await chromium.launch({ channel: opt.channel === "chromium" ? undefined : opt.channel, headless: !P.headed, args, timeout: 60000 });
   try { return await withTimeout(measure(browser, url, prof, label, doTrace), RUN_MS, label); }
   catch (e) { return { url, profile: label, error: String(e.message || e).slice(0, 160) }; }
@@ -318,13 +330,13 @@ async function run(url, prof, monX, doTrace) {
 // ---------- main ----------
 const results = [];
 for (const url of urls) {
-  let traced = false;
+  const traced = new Set();
   for (const prof of opt.profiles.split(",")) {
     if (!PROFILES[prof]) continue;
     const mons = prof === "desktop" ? opt.monitors.split(",") : ["0"];
     for (const m of mons) {
-      const doTrace = opt.trace && !traced && prof === "desktop";
-      traced ||= doTrace;
+      const doTrace = opt.trace && !traced.has(prof) && (opt["trace-profiles"] || "desktop").split(",").includes(prof);
+      if (doTrace) traced.add(prof);
       console.error(`feel: ${url} ${prof}${prof === "desktop" ? "@" + m : ""} ...`);
       const r = await run(url, prof, m, doTrace);
       results.push(r);
@@ -353,8 +365,11 @@ for (const r of results) {
     if (p !== "wheel" && p !== "touch") continue;
     console.log(`  ${short(r.url)} ${r.profile} ${p}: ` + s.sections.map((x) => `${x.id} ${r1(x.p95)}/${r1(x.drop)}%`).join(", "));
     if (s.loafTop.length) console.log(`    loaf: ${s.loafTop.join("; ")}`);
+    if (s.long?.length) console.log(`    long>50: ${s.long.join(", ")}`);
+    for (const l of s.trace?.longFrames || []) console.log(`    gap ${l.d}ms @${l.sec} y${l.y}: ${l.top.join("; ")}`);
     if (s.trace) console.log(`    trace: busy% ${JSON.stringify(s.trace.busyPct)} paints/s ${s.trace.paintsPerSec} frames ${JSON.stringify(s.trace.frameEvents)}`);
   }
+  if (r.cls > 0.05) console.log(`  ${short(r.url)} ${r.profile} CLS ${r.cls.toFixed(3)}: ${JSON.stringify(r.shifts)}`);
   if (r.tierEv?.length) console.log(`  ${short(r.url)} ${r.profile} TIER DOWNGRADE: ${JSON.stringify(r.tierEv)}`);
   if (r.layers) console.log(`  ${short(r.url)} ${r.profile} layers(max) ${r.layers}  gpu: ${String(r.env.gpu).slice(0, 60)}  screen ${r.env.screen}`);
 }

@@ -250,7 +250,12 @@ function Closing({ team, plan }: { team: number; plan: number }) {
         </div>
         <div className="hp-wa-body">
           <p className="hp-wa-in">{t("Hi! Tell us a little about your team and we will take it from there.")}</p>
-          <p className="hp-wa-out">{typing ? <><span ref={out} /><span className="hp-caret" aria-hidden="true" /></> : msg}</p>
+          {/* Ghost bubble with the full message holds the final height, so the
+              typing reply never pushes the topics, button and footer (phone CLS). */}
+          <div className="hp-wa-slot">
+            <p className="hp-wa-out hp-wa-ghost" aria-hidden="true">{msg}</p>
+            <p className="hp-wa-out">{typing ? <><span ref={out} /><span className="hp-caret" aria-hidden="true" /></> : msg}</p>
+          </div>
         </div>
         <p className="hp-wa-q">{t("Add what matters most to you")}</p>
         <div className="hp-wa-topics" role="group" aria-label={t("What matters most to you")}>

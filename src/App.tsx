@@ -3,6 +3,7 @@ import { useIsoLayoutEffect } from "./isoLayoutEffect";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
+import { LENIS_OPTIONS } from "./lib/lenis";
 import Navbar from "./components/Navbar";
 import Journey from "./components/Journey/Journey";
 import { setLenis } from "./three/bus";
@@ -44,7 +45,7 @@ function App() {
     ScrollTrigger.config({ limitCallbacks: true, ignoreMobileResize: true });
     ScrollTrigger.defaults({ fastScrollEnd: true, preventOverlaps: true });
 
-    // Lenis on every desktop pointer (v2 journey: snappy, ~250 ms settle).
+    // Lenis on every desktop pointer (shared feel, see lib/lenis.ts).
     // Touch keeps native momentum; the journey camera damps either way.
     let lenis: Lenis | null = null;
     const tick = (time: number) => lenis?.raf(time * 1000);
@@ -57,7 +58,7 @@ function App() {
       setLenis(null);
     };
     if (!profile.reducedMotion && !profile.coarse) {
-      lenis = new Lenis({ lerp: 0.2, smoothWheel: true, syncTouch: false, autoRaf: false });
+      lenis = new Lenis(LENIS_OPTIONS);
       lenisRef.current = lenis;
       setLenis(lenis);
       // One loop: Lenis ticks first (prioritized), the journey reads it after.
