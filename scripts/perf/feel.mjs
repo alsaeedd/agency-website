@@ -20,7 +20,7 @@
  *   --patterns wheel,pad,keys   desktop input patterns (phones always use touch flings)
  *   --trace [--trace-profiles desktop,mid]  CDP trace of the first wheel/touch pass per profile (+ top GPU/raster costs per long frame): per-thread busy %, top costs,
  *                               painted area per frame, compositor dropped frames
- *   --warm                      run every pattern twice in the same page: C = cold (first raster/decode), W = warm (GPU + image cache hot); --trace traces the warm pass
+ *   --warm                      run every pattern twice in the same page: C = cold (first raster/decode), W = warm (GPU + image cache hot); --trace traces the cold pass (warm has no long frames)
  *   --max-s 20                  cap seconds per pattern (every pattern also stops at the page bottom)
  *   --out <dir>                 JSON + traces (default: <os tmp>/feel-<timestamp>)
  *   --channel msedge            or chrome / chromium
@@ -66,7 +66,7 @@ const opt = { profiles: "desktop,mid,low", monitors: "0", window: "1920x1080", p
 const urls = [];
 for (let i = 0; i < argv.length; i++) {
   const a = argv[i];
-  if (a === "--trace") opt.trace = true;
+  if (a === "--trace" || a === "--warm") opt[a.slice(2)] = true;
   else if (a.startsWith("--")) { const [k, v] = a.slice(2).split("="); opt[k] = v ?? argv[++i]; }
   else urls.push(a);
 }
@@ -297,7 +297,7 @@ async function measure(browser, url, prof, label, doTrace) {
     if (P.headed) await page.bringToFront().catch(() => {});
     await page.evaluate(() => scrollTo(0, 0)); await sleep(900);
     const tp = path.join(OUT, `trace-${new URL(url).host.split(".")[0]}-${label}-${key}.json`.replace(/[^\w.-]/g, "_"));
-    const tracing = doTrace && pass === passes - 1 && (name === "wheel" || name === "touch");
+    const tracing = doTrace && pass === 0 &&(name === "wheel" || name === "touch");
     if (tracing) await browser.startTracing(page, { path: tp, screenshots: false, categories: ["devtools.timeline", "disabled-by-default-devtools.timeline", "disabled-by-default-devtools.timeline.frame", "toplevel", "gpu", "v8.execute", "blink.user_timing"] });
     const w = await window_(page, () => PATTERNS[name](page, env, Date.now() + MAX_MS, cdp));
     res.patterns[key] = stats(w, R, env, !P.headed);
