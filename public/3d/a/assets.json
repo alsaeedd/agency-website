@@ -1,0 +1,508 @@
+{
+  "kit": "a",
+  "units": "1 unit = 10 cm, glTF Y-up, fronts face +Z",
+  "basis": "/3d/basis/",
+  "shots": "/shots/manifest.json",
+  "screenRule": "Screens are unlit MeshBasicMaterial, map.flipY = false, sRGB, colour ~0xe6e6e6 so shots never read as white. tall full-page shot: texture.repeat.y = 900 / shotHeight, scroll offset.y from 0 to 1 - repeat.y (flipY=false)",
+  "budget": {
+    "scenes0to3": {
+      "desktop": 2500000,
+      "mobile": 1000000
+    }
+  },
+  "totals": {
+    "scenes0to3": {
+      "desktop": 1422252,
+      "mobile": 616764
+    },
+    "all": {
+      "desktop": 2065036,
+      "mobile": 760064
+    }
+  },
+  "assets": {
+    "slab": {
+      "scene": 0,
+      "screens": [
+        {
+          "mesh": "Slab_Text",
+          "aspect": 14,
+          "use": "canvas texture with the typed prompt, transparent, additive"
+        }
+      ],
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "scale": 1
+      },
+      "notes": "Slab_Caret is mint: blink its visibility. Slab_Floor carries the baked glow pool and fades to #0c0715; mirror the slab below it for the reflection.",
+      "files": {
+        "desktop": "/3d/a/slab.glb",
+        "mobile": "/3d/a/slab-mobile.glb"
+      },
+      "bytes": {
+        "desktop": 130380,
+        "mobile": 55596
+      },
+      "tris": {
+        "desktop": 1152,
+        "mobile": 1152
+      },
+      "lines": {
+        "desktop": 0,
+        "mobile": 0
+      },
+      "textures": {
+        "desktop": [
+          "1024x1024 etc1s",
+          "512x512 etc1s"
+        ],
+        "mobile": [
+          "512x512 etc1s",
+          "256x256 etc1s"
+        ]
+      },
+      "nodes": [
+        "Slab",
+        "Slab_Caret",
+        "Slab_Floor",
+        "Slab_Text"
+      ]
+    },
+    "tunnel": {
+      "scene": 1,
+      "screens": [],
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "scale": 2.4
+      },
+      "notes": "meshopt quantization keeps a scale on each node: bake node.matrixWorld into the geometry before instancing. InstancedMesh kit:~120 Tunnel_Ring (radius 1 around +Z, random roll) every 0.5 units down -Z, ~360 Tunnel_Node. Unlit, additive; pulses via setColorAt. 1 in ~50 nodes may go mint (#4af5c0, live only).",
+      "files": {
+        "desktop": "/3d/a/tunnel.glb",
+        "mobile": "/3d/a/tunnel-mobile.glb"
+      },
+      "bytes": {
+        "desktop": 8772,
+        "mobile": 8772
+      },
+      "tris": {
+        "desktop": 276,
+        "mobile": 276
+      },
+      "lines": {
+        "desktop": 0,
+        "mobile": 0
+      },
+      "textures": {
+        "desktop": [
+          "256x16 uastc"
+        ],
+        "mobile": [
+          "256x16 uastc"
+        ]
+      },
+      "nodes": [
+        "Tunnel_Node",
+        "Tunnel_Ring"
+      ]
+    },
+    "blueprint": {
+      "scene": 2,
+      "screens": [],
+      "cells": [
+        {
+          "id": "landing",
+          "offset": [
+            0,
+            0
+          ],
+          "repeat": [
+            1,
+            1
+          ]
+        },
+        {
+          "id": "dashboard",
+          "offset": [
+            0.5,
+            0
+          ],
+          "repeat": [
+            1,
+            1
+          ]
+        },
+        {
+          "id": "cards",
+          "offset": [
+            0,
+            0.3125
+          ],
+          "repeat": [
+            1,
+            1
+          ]
+        },
+        {
+          "id": "mobile",
+          "offset": [
+            0.5,
+            0.3125
+          ],
+          "repeat": [
+            1,
+            1
+          ]
+        },
+        {
+          "id": "form",
+          "offset": [
+            0,
+            0.625
+          ],
+          "repeat": [
+            1,
+            1
+          ]
+        },
+        {
+          "id": "table",
+          "offset": [
+            0.5,
+            0.625
+          ],
+          "repeat": [
+            1,
+            1
+          ]
+        }
+      ],
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "scale": 1
+      },
+      "notes": "Blueprint_Panel UVs cover cell 0; other cells via texture.offset (glTF UV, flipY=false). Additive + DoubleSide, black is clear.",
+      "files": {
+        "desktop": "/3d/a/blueprint.glb",
+        "mobile": "/3d/a/blueprint-mobile.glb"
+      },
+      "bytes": {
+        "desktop": 39128,
+        "mobile": 22556
+      },
+      "tris": {
+        "desktop": 18,
+        "mobile": 18
+      },
+      "lines": {
+        "desktop": 0,
+        "mobile": 0
+      },
+      "textures": {
+        "desktop": [
+          "512x512 uastc"
+        ],
+        "mobile": [
+          "256x256 uastc"
+        ]
+      },
+      "nodes": [
+        "Blueprint_Panel"
+      ]
+    },
+    "laptop": {
+      "scene": 2,
+      "also": [
+        3
+      ],
+      "screens": [
+        {
+          "mesh": "Laptop_Screen",
+          "aspect": 1.6,
+          "use": "desktop hero 1440x900 (or tall full-page shot: texture.repeat.y = 900 / shotHeight, scroll offset.y from 0 to 1 - repeat.y (flipY=false))"
+        }
+      ],
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "scale": 1
+      },
+      "notes": "Laptop_Lid pivots on the hinge: rotation.x 0 = closed, baked open. Laptop_Wire + Laptop_LidWire are LINES for the scene 2 blueprint wipe (clip solid vs wire with a moving plane); hide them in scene 3.",
+      "files": {
+        "desktop": "/3d/a/laptop.glb",
+        "mobile": "/3d/a/laptop-mobile.glb"
+      },
+      "bytes": {
+        "desktop": 611008,
+        "mobile": 283176
+      },
+      "tris": {
+        "desktop": 9468,
+        "mobile": 9468
+      },
+      "lines": {
+        "desktop": 5961,
+        "mobile": 5961
+      },
+      "textures": {
+        "desktop": [
+          "2048x2048 etc1s"
+        ],
+        "mobile": [
+          "1024x1024 etc1s"
+        ]
+      },
+      "nodes": [
+        "Laptop_LidWire",
+        "Laptop_Screen",
+        "Laptop_Wire",
+        "",
+        ""
+      ]
+    },
+    "monitor": {
+      "scene": 3,
+      "screens": [
+        {
+          "mesh": "Monitor_Screen",
+          "aspect": 1.6,
+          "use": "desktop hero 1440x900 or tall full-page shot: texture.repeat.y = 900 / shotHeight, scroll offset.y from 0 to 1 - repeat.y (flipY=false)"
+        }
+      ],
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "scale": 1
+      },
+      "notes": "Reuse one GLB for all three monitors (clone, share geometry + texture).",
+      "files": {
+        "desktop": "/3d/a/monitor.glb",
+        "mobile": "/3d/a/monitor-mobile.glb"
+      },
+      "bytes": {
+        "desktop": 120708,
+        "mobile": 49396
+      },
+      "tris": {
+        "desktop": 1582,
+        "mobile": 1582
+      },
+      "lines": {
+        "desktop": 0,
+        "mobile": 0
+      },
+      "textures": {
+        "desktop": [
+          "1024x1024 etc1s"
+        ],
+        "mobile": [
+          "512x512 etc1s"
+        ]
+      },
+      "nodes": [
+        "Monitor_Screen",
+        ""
+      ]
+    },
+    "desk": {
+      "scene": 3,
+      "screens": [],
+      "layout": {
+        "monitors": [
+          {
+            "asset": "monitor",
+            "position": [
+              -15,
+              0,
+              -1.6
+            ]
+          },
+          {
+            "asset": "monitor",
+            "position": [
+              -7,
+              0,
+              -1.6
+            ]
+          },
+          {
+            "asset": "monitor",
+            "position": [
+              1,
+              0,
+              -1.6
+            ]
+          }
+        ],
+        "laptop": {
+          "asset": "laptop",
+          "position": [
+            9.5,
+            0,
+            0.4
+          ],
+          "rotation": [
+            0,
+            -0.1396,
+            0
+          ]
+        },
+        "phone": {
+          "asset": "phone",
+          "position": [
+            13.4,
+            0.039,
+            2
+          ],
+          "rotation": [
+            -1.5708,
+            0.3491,
+            0
+          ],
+          "order": "YXZ",
+          "note": "lying flat, screen up"
+        }
+      },
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "scale": 1
+      },
+      "notes": "Desk top surface is y = 0; shadows, AO and screen spill of the layout below are baked in.",
+      "files": {
+        "desktop": "/3d/a/desk.glb",
+        "mobile": "/3d/a/desk-mobile.glb"
+      },
+      "bytes": {
+        "desktop": 352248,
+        "mobile": 129476
+      },
+      "tris": {
+        "desktop": 3280,
+        "mobile": 3280
+      },
+      "lines": {
+        "desktop": 0,
+        "mobile": 0
+      },
+      "textures": {
+        "desktop": [
+          "2048x2048 etc1s"
+        ],
+        "mobile": [
+          "1024x1024 etc1s"
+        ]
+      },
+      "nodes": [
+        "Desk"
+      ]
+    },
+    "phone": {
+      "scene": 3,
+      "screens": [
+        {
+          "mesh": "Phone_Screen",
+          "aspect": 0.46208530805687204,
+          "use": "mobile 390x844"
+        }
+      ],
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "scale": 1
+      },
+      "notes": "Upright, screen faces +Z. Desk pose in desk.layout.phone.",
+      "files": {
+        "desktop": "/3d/a/phone.glb",
+        "mobile": "/3d/a/phone-mobile.glb"
+      },
+      "bytes": {
+        "desktop": 160008,
+        "mobile": 67792
+      },
+      "tris": {
+        "desktop": 2260,
+        "mobile": 2260
+      },
+      "lines": {
+        "desktop": 0,
+        "mobile": 0
+      },
+      "textures": {
+        "desktop": [
+          "1024x1024 etc1s"
+        ],
+        "mobile": [
+          "512x512 etc1s"
+        ]
+      },
+      "nodes": [
+        "Phone_Screen",
+        ""
+      ]
+    },
+    "logo": {
+      "scene": 7,
+      "screens": [],
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "scale": 1
+      },
+      "notes": "Deep dark glass RAL mark (proof-asset fix). Not part of the scene 0-3 budget.",
+      "files": {
+        "desktop": "/3d/a/logo.glb",
+        "mobile": "/3d/a/logo-mobile.glb"
+      },
+      "bytes": {
+        "desktop": 642784,
+        "mobile": 143300
+      },
+      "tris": {
+        "desktop": 10616,
+        "mobile": 10616
+      },
+      "lines": {
+        "desktop": 0,
+        "mobile": 0
+      },
+      "textures": {
+        "desktop": [
+          "1024x1024 uastc"
+        ],
+        "mobile": [
+          "512x512 etc1s"
+        ]
+      },
+      "nodes": [
+        "RAL_Logo"
+      ]
+    }
+  }
+}
