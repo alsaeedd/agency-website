@@ -180,7 +180,7 @@ export function Work() {
         <div className="hm-wrap wk-head">
           <Head eyebrow={L.workEyebrow} id="wk-h" intro={L.workIntro}>{L.workH}</Head>
           <div className="wk-count" aria-hidden="true">
-            <p><span className="wk-idx">01</span><span className="wk-of"> / {pad2(SITES.length)}</span></p>
+            <p dir="ltr"><span className="wk-idx">01</span><span className="wk-of"> / {pad2(SITES.length)}</span></p>
             <span className="wk-meter"><i /></span>
             <span className="wk-of">{L.workOf}</span>
           </div>
@@ -331,7 +331,7 @@ export function Services() {
               <div className="sv-shell">
                 <div className="sv-core">
                   <div className="sv-text">
-                    <span className="sv-num">{pad2(i + 1)} <span>/ 04</span></span>
+                    <span className="sv-num" dir="ltr">{pad2(i + 1)} <span>/ 04</span></span>
                     <h3 className="sv-t">{s.t}</h3>
                     <p className="sv-d">{s.d}</p>
                     <ul className="sv-e">{s.e.map((e) => <li key={e}>{e}</li>)}</ul>
@@ -360,9 +360,11 @@ export function Process() {
     const sec = ref.current;
     if (!sec) return;
     const field = sec.querySelector<HTMLElement>(".pr-field")!;
-    const svg = sec.querySelector<SVGSVGElement>(".pr-svg")!;
+    const svg = sec.querySelector<SVGSVGElement>(".pr-svg--track")!;
+    const svgD = sec.querySelector<SVGSVGElement>(".pr-svg--draw")!;
+    const reveal = sec.querySelector<HTMLElement>(".pr-reveal")!;
     const trackP = svg.querySelector<SVGPathElement>(".pr-track")!;
-    const drawP = svg.querySelector<SVGPathElement>(".pr-draw")!;
+    const drawP = svgD.querySelector<SVGPathElement>(".pr-draw")!;
     const head = sec.querySelector<HTMLElement>(".pr-head")!;
     const steps = Array.from(sec.querySelectorAll<HTMLElement>(".pr-step"));
     const nodes = steps.map((s) => s.querySelector<HTMLElement>(".pr-node")!);
@@ -370,8 +372,7 @@ export function Process() {
     const N = 240;
     const sx = new Float32Array(N);
     const sy = new Float32Array(N);
-    const sl = new Float32Array(N);
-    let len = 1;
+    let fh = 1;
     let y0 = 0;
     let y1 = 1;
     let nodeY: number[] = [];
@@ -395,18 +396,17 @@ export function Process() {
         d += ` C${ax},${ay + m} ${bx},${by - m} ${bx},${by}`;
       }
       d += ` L${pts[pts.length - 1][0]},${y1}`;
+      fh = fr.height;
       svg.setAttribute("viewBox", `0 0 ${fr.width} ${fr.height}`);
+      svgD.setAttribute("viewBox", `0 0 ${fr.width} ${fr.height}`);
       trackP.setAttribute("d", d);
       drawP.setAttribute("d", d);
-      len = drawP.getTotalLength() || 1;
+      const len = drawP.getTotalLength() || 1;
       for (let j = 0; j < N; j++) {
-        const l = (len * j) / (N - 1);
-        const pt = drawP.getPointAtLength(l);
+        const pt = drawP.getPointAtLength((len * j) / (N - 1));
         sx[j] = pt.x;
         sy[j] = pt.y;
-        sl[j] = l;
       }
-      drawP.style.strokeDasharray = `${len} ${len}`;
       const top = absTop(field);
       const line = window.innerHeight * 0.62;
       return [top + y0 - line, top + y1 - line];
@@ -425,10 +425,14 @@ export function Process() {
       const jp = Math.max(0, j - 1);
       const span = sy[j] - sy[jp];
       const f = span > 0.01 ? clamp01((yt - sy[jp]) / span) : 1;
-      const l = sl[jp] + (sl[j] - sl[jp]) * f;
       const x = sx[jp] + (sx[j] - sx[jp]) * f;
       const y = sy[jp] + (sy[j] - sy[jp]) * f;
-      w(drawP, "stroke-dashoffset", (len - l).toFixed(1));
+      // The path only ever runs downward, so "drawn up to yt" is a horizontal cut.
+      // Two counter-moving transforms (clip box up, line back down) reveal it on the
+      // compositor: the line is rastered once instead of repainting the SVG per frame.
+      const cut = Math.max(0, fh - yt).toFixed(1);
+      w(reveal, "transform", `translate3d(0,-${cut}px,0)`);
+      w(svgD, "transform", `translate3d(0,${cut}px,0)`);
       w(head, "transform", `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`);
       w(head, "opacity", p > 0.001 && p < 0.999 ? "1" : "0");
       steps.forEach((s, i) => {
@@ -453,16 +457,20 @@ export function Process() {
       <div className="hm-wrap">
         <Head eyebrow={L.procEyebrow} id="pr-h" intro={L.procIntro}>{L.procH}</Head>
         <div className="pr-field">
-          <svg className="pr-svg" aria-hidden="true" preserveAspectRatio="none">
-            <defs>
-              <linearGradient id="pr-grad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stopColor="#d1c4e9" />
-                <stop offset="1" stopColor="#a78bfa" />
-              </linearGradient>
-            </defs>
+          <svg className="pr-svg pr-svg--track" aria-hidden="true" preserveAspectRatio="none">
             <path className="pr-track" />
-            <path className="pr-draw" stroke="url(#pr-grad)" />
           </svg>
+          <div className="pr-reveal" aria-hidden="true">
+            <svg className="pr-svg pr-svg--draw" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="pr-grad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stopColor="#d1c4e9" />
+                  <stop offset="1" stopColor="#a78bfa" />
+                </linearGradient>
+              </defs>
+              <path className="pr-draw" stroke="url(#pr-grad)" />
+            </svg>
+          </div>
           <span className="pr-head" aria-hidden="true" />
           <ol className="pr-steps">
             {PROCESS[lang].map((s, i) => (
