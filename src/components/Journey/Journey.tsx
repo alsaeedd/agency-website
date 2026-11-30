@@ -255,7 +255,7 @@ export default function Journey({ onContactClick, onWork }: Props) {
     const ric = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
     const boot = () => {
       import("../../three/engine")
-        .then((m) => m.createEngine({ host, lang, tier: profile.ptier, coarse: profile.coarse }))
+        .then((m) => m.createEngine({ host, lang, tier: getDeviceProfile().ptier, coarse: profile.coarse }))
         .then((e) => {
           if (disposed) { e.dispose(); return; }
           engine = e;

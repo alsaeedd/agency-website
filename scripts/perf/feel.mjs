@@ -68,7 +68,7 @@ for (let i = 0; i < argv.length; i++) {
   const a = argv[i];
   if (a === "--trace" || a === "--warm") opt[a.slice(2)] = true;
   else if (a.startsWith("--")) { const [k, v] = a.slice(2).split("="); opt[k] = v ?? argv[++i]; }
-  else urls.push(a);
+  else urls.push(normUrl(a));
 }
 if (!urls.length && !opt.summarize) {
   console.error("usage: node scripts/perf/feel.mjs <url> [url ...] [--profiles desktop,mid,low] [--monitors 0,1920] [--trace]");
@@ -137,7 +137,7 @@ const ENV = () => {
     id: el.id || String(el.className).split(" ")[0] || el.tagName.toLowerCase(),
     top: Math.round(el.getBoundingClientRect().top + scrollY), h: Math.round(el.offsetHeight),
   })).filter((s) => s.h > 120);
-  return { ptier: h.dataset.ptier ?? "-", motion: h.dataset.motion ?? "", lenis: /\blenis\b/.test(h.className), dpr: devicePixelRatio,
+  return { path: location.pathname, title: document.title.slice(0, 32), cpu: window.__ralCpu ?? null, ptier: h.dataset.ptier ?? "-", motion: h.dataset.motion ?? "", lenis: /\blenis\b/.test(h.className), dpr: devicePixelRatio,
     screen: `${screen.width}x${screen.height}@${screenX}`, vw: innerWidth, vh: innerHeight, max: document.scrollingElement.scrollHeight - innerHeight, gpu, secs };
 };
 const atBottom = (page) => page.evaluate(() => scrollY >= document.scrollingElement.scrollHeight - innerHeight - 4).catch(() => true);
@@ -208,7 +208,7 @@ function stats(w, R, env, phone) {
   const secOf = (y) => { const s = env.secs.filter((x) => y + env.vh / 2 >= x.top && y + env.vh / 2 < x.top + x.h).sort((p, q) => p.h - q.h)[0]; return s ? s.id : "?"; };
   const long = fr.filter((f) => f[1] > 50).map((f) => `${Math.round(f[1])}@${secOf(f[2])}`);
   const sections = Object.entries(bySec).filter(([, v]) => v.length >= 30)
-    .map(([id, v]) => ({ id, n: v.length, p95: pct(v, 0.95), drop: phone ? d60(v) : (v.reduce((m, d) => m + Math.max(0, Math.round(d / R) - 1), 0) / v.length) * 100 }))
+    .map(([id, v]) => ({ id, n: v.length, p95: pct(v, 0.95), max: Math.max(...v), drop: phone ? d60(v) : (v.reduce((m, d) => m + Math.max(0, Math.round(d / R) - 1), 0) / v.length) * 100 }))
     .sort((p, q) => q.p95 - p.p95);
   const scripts = {};
   for (const l of w.loaf) for (const s of l.s) { const k = `${s.i} ${s.u}`.slice(0, 90); scripts[k] = (scripts[k] || 0) + s.d; }
@@ -221,7 +221,7 @@ function stats(w, R, env, phone) {
     loafWorst: [...w.loaf].sort((p, q) => q.d - p.d).slice(0, 3).map((l) => ({ d: Math.round(l.d), b: Math.round(l.b), sl: Math.round(l.sl), s: l.s.slice(0, 2).map((s) => `${s.i} ${s.u} ${s.f} ${Math.round(s.d)}`) })),
     loafN: w.loaf.length, loafMax: Math.max(0, ...w.loaf.map((l) => l.d)), loafSL: Math.max(0, ...w.loaf.map((l) => l.sl)),
     ltN: w.lt.length, ltMax: Math.max(0, ...w.lt.map((l) => l.d)),
-    sections: sections.slice(0, 4), loafTop: Object.entries(scripts).sort((p, q) => q[1] - p[1]).slice(0, 4).map(([k, v]) => `${k} ${Math.round(v)}ms`),
+    sections: sections.slice(0, 10), loafTop: Object.entries(scripts).sort((p, q) => q[1] - p[1]).slice(0, 4).map(([k, v]) => `${k} ${Math.round(v)}ms`),
   };
 }
 
@@ -296,6 +296,7 @@ async function measure(browser, url, prof, label, doTrace) {
   const P = PROFILES[prof];
   const ctx = await browser.newContext(P.headed ? { viewport: null } : { viewport: P.vp, deviceScaleFactor: P.dpr, isMobile: true, hasTouch: true, userAgent: P.ua });
   await ctx.addInitScript(probe, P.dev || null);
+  if (opt.nofx) await ctx.addInitScript((css) => document.addEventListener("DOMContentLoaded", () => { const s = document.createElement("style"); s.id = "feel-nofx"; s.textContent = css; document.head.appendChild(s); }), nofxCss(opt.nofx));
   const page = await ctx.newPage();
   page.setDefaultTimeout(20000);
   let errors = 0;
@@ -385,7 +386,7 @@ for (const r of results) {
   if (r.error) continue;
   for (const [p, s] of Object.entries(r.patterns)) {
     if (!/^(wheel|touch)/.test(p)) continue;
-    console.log(`  ${short(r.url)} ${r.profile} ${p}: ` + s.sections.map((x) => `${x.id} ${r1(x.p95)}/${r1(x.drop)}%`).join(", "));
+    console.log(`  ${short(r.url)} ${r.profile} ${p}: ` + s.sections.map((x) => `${x.id} ${r1(x.p95)}/${r1(x.drop)}%/${Math.round(x.max)}`).join(", "));
     if (s.loafTop.length) console.log(`    loaf: ${s.loafTop.join("; ")}`);
     if (s.long?.length) console.log(`    long>50: ${s.long.join(", ")}`);
     for (const l of s.trace?.longFrames || []) console.log(`    gap ${l.d}ms @${l.sec} y${l.y} [${l.cause}]: ${l.top.join("; ")}`);
@@ -393,7 +394,16 @@ for (const r of results) {
   }
   if (r.cls > 0.05) console.log(`  ${short(r.url)} ${r.profile} CLS ${r.cls.toFixed(3)}: ${JSON.stringify(r.shifts)}`);
   if (r.tierEv?.length) console.log(`  ${short(r.url)} ${r.profile} TIER DOWNGRADE: ${JSON.stringify(r.tierEv)}`);
+  if (r.env) console.log(`  ${short(r.url)} ${r.profile} route ${r.env.path} "${r.env.title}" cpu ${r.env.cpu}`);
   if (r.layers) console.log(`  ${short(r.url)} ${r.profile} layers(max) ${r.layers}  gpu: ${String(r.env.gpu).slice(0, 60)}  screen ${r.env.screen}`);
 }
 console.log(`\nJSON + traces: ${OUT}`);
 process.exit(0);
+
+/** /ral-hr -> /ral-hr/ (Cloudflare redirects; vite preview served home for it, r4) */
+function normUrl(u) { try { const x = new URL(u); if (!/\.[a-z0-9]+$/i.test(x.pathname) && !x.pathname.endsWith("/")) x.pathname += "/"; return x.href; } catch { return u; } }
+/** --nofx filter,backdrop,shadow,mask,blend,willchange,gradient: strip those CSS props page-wide (cold raster bisect, r5) */
+function nofxCss(list) {
+  const M = { filter: "filter:none", backdrop: "backdrop-filter:none;-webkit-backdrop-filter:none", shadow: "box-shadow:none;text-shadow:none", mask: "mask-image:none;-webkit-mask-image:none", blend: "mix-blend-mode:normal", willchange: "will-change:auto", gradient: "background-image:none" };
+  return "*,*::before,*::after{" + String(list).split(",").map((k) => M[k] || "").join(";").split(";").filter(Boolean).map((d) => d + "!important").join(";") + "}";
+}

@@ -124,6 +124,36 @@ function stampWhenStill(p: DeviceProfile) {
   go();
 }
 
+/**
+ * Startup CPU check (r5). Desktop GPU heuristics cannot see a slow CPU (an
+ * old laptop with a fine GPU), which then started at T3 and dropped
+ * mid-scroll. Best-of-N of a fixed integer loop, run once in idle before the
+ * journey boots (its idle callback is queued after this one), capped at
+ * ~20 ms total. A slow core starts at T2; the journey reads the tier at boot.
+ */
+const CPU_LOOP = 400000;
+/** best-of-N ms above which a T3 candidate starts at T2 (calibrated r5, see PERF-FINAL) */
+const CPU_SLOW_MS = 1.0;
+let cpuSink = 0;
+function cpuRun(): number {
+  const t0 = performance.now();
+  let x = 1;
+  for (let i = 0; i < CPU_LOOP; i++) x = (Math.imul(x ^ i, 0x9e3779b1) + (x >>> 7)) | 0;
+  cpuSink ^= x;
+  return performance.now() - t0;
+}
+function cpuCheck() {
+  const p = getDeviceProfile();
+  let best = Infinity;
+  const t0 = performance.now();
+  for (let k = 0; k < 5 && performance.now() - t0 < 20; k++) best = Math.min(best, cpuRun());
+  (window as Window & { __ralCpu?: number }).__ralCpu = Math.round(best * 100) / 100 + (cpuSink & 0);
+  if (cached !== p || p.ptier !== 3 || best <= CPU_SLOW_MS) return;
+  cached = { ...p, ptier: 2, tier: legacy(2), dpr: dprFor(2, window.devicePixelRatio || 1), antialias: false };
+  stampWhenStill(cached);
+  window.dispatchEvent(new CustomEvent("ral:tier", { detail: { tier: 2, reason: "cpu" } }));
+}
+
 /** Drop one tier (never below 0). Fires "ral:tier" on window. */
 export function downgradeTier(reason: string) {
   const p = getDeviceProfile();
@@ -140,7 +170,7 @@ export function downgradeTier(reason: string) {
  *  - 2 s windows: p90 > 20 ms three windows in a row -> drop one tier
  *  - stalls: 3 frames > 50 ms within 5 s while scrolling, after the first
  *    second of scrolling -> drop one tier.
- *  - the stall and p90 rules share ONE live drop per page load, then the
+ *  - boot-median, stall and p90 share ONE live drop per page load, then the
  *    sampler stops (r4: oldlap went 3 > 2 > 1, stall then p90, on cold
  *    first-raster frames that a lower tier does not fix).
  *    Catches weak GPUs whose average fps is fine but whose raster hitches
@@ -206,7 +236,7 @@ function startFpsSampler() {
     if (dt > 0 && dt < 250) {
       if (boot.length < 60) {
         boot.push(dt);
-        if (boot.length === 60 && pct(boot, 0.5) > 22) downgradeTier("boot-median");
+        if (boot.length === 60 && pct(boot, 0.5) > 22) { downgradeTier("boot-median"); return; }
       } else {
         if (!winStart) winStart = t;
         win.push(dt);
@@ -238,5 +268,9 @@ export function applyDeviceTierToDocument(): DeviceProfile {
   // downgrade never flips this, so the layout cannot jump mid-scroll.
   if (p.ptier === 0 && typeof document !== "undefined") document.documentElement.dataset.motion = "static";
   if (p.ptier > 0) startFpsSampler();
+  if (p.ptier === 3 && !forced && typeof window !== "undefined") {
+    if ("requestIdleCallback" in window) window.requestIdleCallback(cpuCheck, { timeout: 500 });
+    else setTimeout(cpuCheck, 50);
+  }
   return p;
 }
