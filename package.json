@@ -8,7 +8,7 @@
     "build": "tsc -b && vite build && vite build --ssr src/entry-server.tsx --outDir dist-ssr && node scripts/prerender.mjs",
     "lint": "eslint .",
     "preview": "vite preview",
-    "build:3d": "node art/3d/build.mjs"
+    "build:3d": "node art/3d/build-all.mjs"
   },
   "engines": {
     "node": ">=20.0.0"

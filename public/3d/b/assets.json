@@ -5,14 +5,14 @@
    "files": {
     "desktop": {
      "file": "3d/b/phones.glb",
-     "bytes": 130128,
+     "bytes": 130120,
      "texture": 1024,
      "codec": "etc1s",
      "tris": 3612
     },
     "mobile": {
      "file": "3d/b/phones-mobile.glb",
-     "bytes": 70756,
+     "bytes": 70732,
      "texture": 512,
      "codec": "etc1s",
      "tris": 3612
@@ -109,17 +109,17 @@
    "files": {
     "desktop": {
      "file": "3d/b/graph.glb",
-     "bytes": 195396,
+     "bytes": 206004,
      "texture": 1024,
      "codec": "etc1s",
-     "tris": 1742
+     "tris": 1734
     },
     "mobile": {
      "file": "3d/b/graph-mobile.glb",
-     "bytes": 99748,
+     "bytes": 102164,
      "texture": 512,
      "codec": "etc1s",
-     "tris": 1742
+     "tris": 1734
     }
    },
    "instance": "S5_Node x nodes; S5_Glyph_<type> on top of each node (same matrix); S5_Tube + S5_TubeCore per edge",
@@ -336,14 +336,14 @@
    "files": {
     "desktop": {
      "file": "3d/b/ralhr.glb",
-     "bytes": 431604,
+     "bytes": 423036,
      "texture": 2048,
      "codec": "etc1s",
      "tris": 3484
     },
     "mobile": {
      "file": "3d/b/ralhr-mobile.glb",
-     "bytes": 155380,
+     "bytes": 154036,
      "texture": 1024,
      "codec": "etc1s",
      "tris": 3484
@@ -515,14 +515,14 @@
    "files": {
     "desktop": {
      "file": "3d/b/system.glb",
-     "bytes": 779064,
+     "bytes": 766452,
      "texture": 2048,
      "codec": "etc1s",
      "tris": 20876
     },
     "mobile": {
      "file": "3d/b/system-mobile.glb",
-     "bytes": 477184,
+     "bytes": 472076,
      "texture": 1024,
      "codec": "etc1s",
      "tris": 20876
@@ -735,12 +735,12 @@
  },
  "totals": {
   "desktop": {
-   "bytes": 1536192,
+   "bytes": 1525612,
    "budget": 2500000,
    "ok": true
   },
   "mobile": {
-   "bytes": 803068,
+   "bytes": 799008,
    "budget": 1000000,
    "ok": true
   }

@@ -24,7 +24,7 @@ face = C.rounded_rect_plane("Face", NW - 0.16, NH - 0.16, 0.22, NT / 2 + 0.001, 
 node = C.join([node, face], "S5_Node")
 C.transform_mesh(node, UP)
 
-S, W, T, Z = 0.13, 0.026, 0.02, NT / 2 + 0.012
+S, W, T, Z = 0.17, 0.036, 0.024, NT / 2 + 0.012
 rect = lambda n, h: polyline(n, [(-S, -h), (S, -h), (S, h), (-S, h), (-S, -h)], W, T, gly, Z)  # noqa: E731
 mail = C.join([rect("S5_Glyph_Mail", 0.7 * S), polyline("MV", [(-S, 0.7 * S), (0, 0), (S, 0.7 * S)], W, T, gly, Z)],
               "S5_Glyph_Mail")
@@ -41,7 +41,7 @@ glyphs = [mail, chat, sheet, person]
 for g in glyphs:
     C.transform_mesh(g, UP)
 
-tube_ = tube("S5_Tube", 0.05, 18, C.principled("TubeGlass", (0.30, 0.22, 0.62), rough=0.05))
-core = tube("S5_TubeCore", 0.014, 8, flat("PulseMint", MINT, MINT, 3.0))
+tube_ = tube("S5_Tube", 0.03, 14, C.principled("TubeGlass", (0.2, 0.15, 0.42), rough=0.05))
+core = tube("S5_TubeCore", 0.009, 8, flat("PulseMint", MINT, MINT, 3.0))
 rig(1.0, (0, 0, 0))
 finish([node] + glyphs, [tube_, core], "graph", SIZE, SIZES)

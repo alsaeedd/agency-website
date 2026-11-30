@@ -116,4 +116,4 @@ for d in uvl.data:
     u0, v0 = d.uv
     d.uv = (u0 * 0.5, 1 - (1 - v0) * (CH / S))
 transform_mesh(panel, Matrix.Rotation(math.pi / 2, 4, "X"))
-export_tiers_a([panel], "blueprint", [(mat, img, {"desktop": 512, "mobile": 256})])
+export_tiers_a([panel], "blueprint", [(mat, img, {"desktop": 512, "mobile": 512})])
