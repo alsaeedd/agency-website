@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef } from "react";
+import { useRef } from "react";
+import { useIsoLayoutEffect } from "../isoLayoutEffect";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import logoMain from "../../assets/logo_main.png";
@@ -42,7 +43,7 @@ export default function About() {
   const logoRef = useRef<HTMLDivElement>(null);
   const auraRef = useRef<HTMLDivElement>(null);
 
-  useLayoutEffect(() => {
+  useIsoLayoutEffect(() => {
     if (!sectionRef.current) return;
 
     const isWeak = isWeakDevice();

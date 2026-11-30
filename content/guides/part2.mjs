@@ -93,7 +93,7 @@ const gratuityEn = {
   <li><strong>Accuracy matters every month.</strong> If the registered wage is wrong, the contribution is wrong, and the error repeats until someone notices.</li>
   <li><strong>Service before the change may be handled differently.</strong> How service built up before the scheme started is treated, and who pays for it, is a detail you must confirm for your own workforce.</li>
 </ul>
-<p>We deliberately do not quote contribution rates or start dates here. They are set by the SIO and can be adjusted. Check the current rules, rates and any transition arrangements directly with the SIO before you budget or settle a final payment.</p>
+<p>The scheme started on 1 March 2024 under SIO Decision No. 109 of 2023: the employer pays 4.2% of the wage each month for the first three years of service and 8.4% after that, and service before March 2024 is still paid by the employer under the Labour Law. Our <a href="/bahrain-hr-compliance/end-of-service/">end of service worked example</a> shows how to split the two. Rates can be adjusted, so check the SIO before you budget or settle a final payment.</p>
 
 <h2>What else goes into a final settlement</h2>
 <p>End of service is usually only one line in the final payment. A complete settlement normally considers:</p>
@@ -391,7 +391,7 @@ const gratuityAr = {
   <li><strong>الدقة مهمة كل شهر.</strong> إذا كان الأجر المسجّل خاطئًا فالاشتراك خاطئ، ويتكرر الخطأ حتى يلاحظه أحد.</li>
   <li><strong>الخدمة السابقة للتغيير قد تُعامل بشكل مختلف.</strong> طريقة معاملة الخدمة المتراكمة قبل بدء النظام، ومن يتحمّل كلفتها، تفصيل يجب أن تتأكد منه لعمالك.</li>
 </ul>
-<p>نحن لا نذكر هنا نسب الاشتراك أو تواريخ البدء عن قصد، لأن الهيئة هي التي تحددها وقد تعدّلها. تحقق من القواعد والنسب الحالية وأي ترتيبات انتقالية مباشرة مع هيئة التأمين الاجتماعي قبل وضع الميزانية أو تسوية أي دفعة نهائية.</p>
+<p>بدأ النظام في 1 مارس 2024 بموجب قرار الهيئة رقم 109 لسنة 2023: يدفع صاحب العمل 4.2% من الأجر شهريًا في السنوات الثلاث الأولى من الخدمة و8.4% بعدها، أما الخدمة قبل مارس 2024 فلا يزال صاحب العمل يدفعها وفق قانون العمل. ويوضح <a href="/ar/bahrain-hr-compliance/end-of-service/">المثال المحلول لمكافأة نهاية الخدمة</a> كيفية الفصل بين الجزأين. وقد تُعدَّل النسب، فراجع الهيئة قبل وضع الميزانية أو تسوية أي دفعة نهائية.</p>
 
 <h2>ما الذي يدخل أيضًا في التسوية النهائية</h2>
 <p>مكافأة نهاية الخدمة عادة بند واحد فقط في الدفعة النهائية. التسوية الكاملة تشمل في العادة:</p>

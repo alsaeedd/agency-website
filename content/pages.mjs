@@ -14,6 +14,7 @@ const privacyBody = readFileSync(new URL('./privacy-body.html', import.meta.url)
 const termsBody = readFileSync(new URL('./terms-body.html', import.meta.url), 'utf8')
 import { hrArticles } from './articles-hr.mjs'
 import { guidesEn, guideCardsEn } from './guides/index.mjs'
+import { complianceEn, complianceCardEn } from './compliance.mjs'
 
 const hrCards = hrArticles
   .map((a) => `  <li>
@@ -327,6 +328,7 @@ ${hrCards}
 </ul>
 <h2 class="guides-head">Reference guides</h2>
 <ul class="cards">
+${complianceCardEn}
 ${guideCardsEn}
 </ul>
 <p>Want to talk about any of these for your own business? <a href="/contact/">Get in touch</a>.</p>
@@ -520,6 +522,7 @@ ${guideCardsEn}
 
   ...hrArticles,
   ...guidesEn,
+  ...complianceEn,
 
   // ── Terms ───────────────────────────────────────────────────────────────
   {

@@ -14,7 +14,7 @@ export const hrArticles = [
     published: D,
     readMinutes: 7,
     tag: 'Payroll',
-    title: 'WPS payroll in Bahrain: a practical guide for employers',
+    title: 'WPS payroll in Bahrain explained for SMEs: a practical guide',
     description:
       'How the LMRA Wage Protection System works for Bahrain employers, what a WPS salary file contains, why files get rejected, and how to build a monthly payroll routine that passes first time.',
     eyebrow: 'Insights · Payroll',
@@ -103,7 +103,7 @@ export const hrArticles = [
     body: `
 <h2>Who the SIO is</h2>
 <p>The Social Insurance Organization (SIO) administers Bahrain's social insurance schemes. For private sector employers, that means registering your business and your employees with the SIO and paying monthly contributions on their wages. Those contributions fund benefits such as retirement pensions for Bahraini employees, insurance against work injuries, and unemployment insurance.</p>
-<p>We deliberately do not quote contribution percentages in this article. The rates, the wage limits they apply to, and how they are split between employer and employee are set by law and have been revised in recent years. The SIO website and its employer services are the authoritative source. What does not change much is the mechanism, and that is what this guide explains.</p>
+<p>We deliberately do not quote contribution percentages in this article. The rates, the wage limits they apply to, and how they are split between employer and employee are set by law and have been revised in recent years. The SIO website and its employer services are the authoritative source. What does not change much is the mechanism, and that is what this guide explains.</p> <p>For the 2026 figures with official sources, see <a href="/bahrain-hr-compliance/sio/">SIO contribution rates for 2026</a>, which we review and date.</p>
 
 <h2>Bahraini and non-Bahraini employees are treated differently</h2>
 <p>This is the single most important thing to understand. The schemes that apply to an employee depend on their nationality:</p>
@@ -291,11 +291,11 @@ export const hrArticles = [
     published: D,
     readMinutes: 8,
     tag: 'HR',
-    title: 'Choosing an HR system in Bahrain: a practical checklist',
+    title: 'How to choose an HR system in Bahrain (2026): a practical checklist',
     description:
       'What a Bahrain business should look for in an HR and payroll system: local payroll rules, WPS and SIO, document expiry, Arabic support, data protection, mobile access and a sensible migration plan.',
     eyebrow: 'Insights · HR',
-    h1: 'Choosing an HR system in Bahrain: <span class="serif">a practical checklist.</span>',
+    h1: 'How to choose an HR system in Bahrain: <span class="serif">a 2026 checklist.</span>',
     lead:
       'Most HR software is built for a generic market and then adapted. In Bahrain, the details that matter most are local: LMRA, SIO, CPR numbers, end of service, and a workforce that mixes nationalities and languages. Here is a checklist for separating a good fit from a polished demo.',
     updated: D,

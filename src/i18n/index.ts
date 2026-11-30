@@ -34,7 +34,12 @@ export const AR_PATHS = [
   "/insights/payroll-month-end-checklist/",
   "/insights/new-hire-onboarding-checklist-bahrain/",
   "/insights/choosing-a-custom-software-vendor/",
-  "/insights/automating-workflows-with-ai-safely/"
+  "/insights/automating-workflows-with-ai-safely/",
+  "/bahrain-hr-compliance/",
+  "/bahrain-hr-compliance/wps/",
+  "/bahrain-hr-compliance/sio/",
+  "/bahrain-hr-compliance/end-of-service/",
+  "/bahrain-hr-compliance/lmra-bahrainisation/"
 ];
 
 const bare = (p: string) => p.split("#")[0].split("?")[0];

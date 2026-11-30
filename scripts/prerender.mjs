@@ -263,7 +263,7 @@ ${lds.map((l) => `<script type="application/ld+json">${JSON.stringify(l).replace
     ${byline}
     ${answerHtml}
     <div class="prose">
-${p.body}${faqHtml}${sourcesHtml}${reviewedHtml}
+${p.body}${p.more || ''}${faqHtml}${sourcesHtml}${reviewedHtml}
     </div>
   </article>
 </main>
