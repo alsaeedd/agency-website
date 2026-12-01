@@ -1,0 +1,1846 @@
+{
+  "generated": "2026-11-30",
+  "note": "Real screenshots at deviceScaleFactor 2. RAL HR = demo tenant data.",
+  "images": [
+    {
+      "id": "letterlock-desktop-hero",
+      "project": "Letterlock",
+      "slug": "letterlock",
+      "label": "Desktop hero",
+      "kind": "desktop",
+      "url": "https://letterlock.raltech.dev",
+      "w": 2048,
+      "h": 1280,
+      "variants": [
+        {
+          "format": "avif",
+          "w": 2048,
+          "h": 1280,
+          "path": "/shots/letterlock-desktop-hero-2048.avif",
+          "bytes": 38406,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 2048,
+          "h": 1280,
+          "path": "/shots/letterlock-desktop-hero-2048.webp",
+          "bytes": 65930,
+          "quality": 84
+        },
+        {
+          "format": "avif",
+          "w": 1024,
+          "h": 640,
+          "path": "/shots/letterlock-desktop-hero-1024.avif",
+          "bytes": 17816,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 1024,
+          "h": 640,
+          "path": "/shots/letterlock-desktop-hero-1024.webp",
+          "bytes": 26696,
+          "quality": 84
+        }
+      ]
+    },
+    {
+      "id": "knightsgate-desktop-hero",
+      "project": "Knights Gate Advisers",
+      "slug": "knightsgate",
+      "label": "Desktop hero",
+      "kind": "desktop",
+      "url": "https://www.kgadvisers.com",
+      "w": 2048,
+      "h": 1280,
+      "variants": [
+        {
+          "format": "avif",
+          "w": 2048,
+          "h": 1280,
+          "path": "/shots/knightsgate-desktop-hero-2048.avif",
+          "bytes": 69011,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 2048,
+          "h": 1280,
+          "path": "/shots/knightsgate-desktop-hero-2048.webp",
+          "bytes": 117476,
+          "quality": 84
+        },
+        {
+          "format": "avif",
+          "w": 1024,
+          "h": 640,
+          "path": "/shots/knightsgate-desktop-hero-1024.avif",
+          "bytes": 33307,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 1024,
+          "h": 640,
+          "path": "/shots/knightsgate-desktop-hero-1024.webp",
+          "bytes": 49230,
+          "quality": 84
+        }
+      ]
+    },
+    {
+      "id": "palmandplate-desktop-hero",
+      "project": "Palm & Plate",
+      "slug": "palmandplate",
+      "label": "Desktop hero",
+      "kind": "desktop",
+      "url": "https://www.palmandplate.com",
+      "w": 2048,
+      "h": 1280,
+      "variants": [
+        {
+          "format": "avif",
+          "w": 2048,
+          "h": 1280,
+          "path": "/shots/palmandplate-desktop-hero-2048.avif",
+          "bytes": 77927,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 2048,
+          "h": 1280,
+          "path": "/shots/palmandplate-desktop-hero-2048.webp",
+          "bytes": 122902,
+          "quality": 84
+        },
+        {
+          "format": "avif",
+          "w": 1024,
+          "h": 640,
+          "path": "/shots/palmandplate-desktop-hero-1024.avif",
+          "bytes": 37239,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 1024,
+          "h": 640,
+          "path": "/shots/palmandplate-desktop-hero-1024.webp",
+          "bytes": 53490,
+          "quality": 84
+        }
+      ]
+    },
+    {
+      "id": "letterlock-mobile-hero",
+      "project": "Letterlock",
+      "slug": "letterlock",
+      "label": "Mobile hero",
+      "kind": "mobile",
+      "url": "https://letterlock.raltech.dev",
+      "w": 780,
+      "h": 1688,
+      "variants": [
+        {
+          "format": "avif",
+          "w": 780,
+          "h": 1688,
+          "path": "/shots/letterlock-mobile-hero-780.avif",
+          "bytes": 34088,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 780,
+          "h": 1688,
+          "path": "/shots/letterlock-mobile-hero-780.webp",
+          "bytes": 60590,
+          "quality": 84
+        },
+        {
+          "format": "avif",
+          "w": 390,
+          "h": 844,
+          "path": "/shots/letterlock-mobile-hero-390.avif",
+          "bytes": 18357,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 390,
+          "h": 844,
+          "path": "/shots/letterlock-mobile-hero-390.webp",
+          "bytes": 26910,
+          "quality": 84
+        }
+      ]
+    },
+    {
+      "id": "knightsgate-desktop-mid",
+      "project": "Knights Gate Advisers",
+      "slug": "knightsgate",
+      "label": "Desktop mid-page",
+      "kind": "desktop",
+      "url": "https://www.kgadvisers.com",
+      "w": 2048,
+      "h": 1280,
+      "variants": [
+        {
+          "format": "avif",
+          "w": 2048,
+          "h": 1280,
+          "path": "/shots/knightsgate-desktop-mid-2048.avif",
+          "bytes": 35864,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 2048,
+          "h": 1280,
+          "path": "/shots/knightsgate-desktop-mid-2048.webp",
+          "bytes": 57542,
+          "quality": 84
+        },
+        {
+          "format": "avif",
+          "w": 1024,
+          "h": 640,
+          "path": "/shots/knightsgate-desktop-mid-1024.avif",
+          "bytes": 15887,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 1024,
+          "h": 640,
+          "path": "/shots/knightsgate-desktop-mid-1024.webp",
+          "bytes": 22504,
+          "quality": 84
+        }
+      ]
+    },
+    {
+      "id": "custompc-desktop-hero",
+      "project": "CustomPC Bahrain",
+      "slug": "custompc",
+      "label": "Desktop hero",
+      "kind": "desktop",
+      "url": "https://www.custompcbh.com",
+      "w": 2048,
+      "h": 1280,
+      "variants": [
+        {
+          "format": "avif",
+          "w": 2048,
+          "h": 1280,
+          "path": "/shots/custompc-desktop-hero-2048.avif",
+          "bytes": 30525,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 2048,
+          "h": 1280,
+          "path": "/shots/custompc-desktop-hero-2048.webp",
+          "bytes": 50692,
+          "quality": 84
+        },
+        {
+          "format": "avif",
+          "w": 1024,
+          "h": 640,
+          "path": "/shots/custompc-desktop-hero-1024.avif",
+          "bytes": 17250,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 1024,
+          "h": 640,
+          "path": "/shots/custompc-desktop-hero-1024.webp",
+          "bytes": 24422,
+          "quality": 84
+        }
+      ]
+    },
+    {
+      "id": "palmandplate-desktop-mid",
+      "project": "Palm & Plate",
+      "slug": "palmandplate",
+      "label": "Desktop mid-page",
+      "kind": "desktop",
+      "url": "https://www.palmandplate.com",
+      "w": 2048,
+      "h": 1280,
+      "variants": [
+        {
+          "format": "avif",
+          "w": 2048,
+          "h": 1280,
+          "path": "/shots/palmandplate-desktop-mid-2048.avif",
+          "bytes": 76135,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 2048,
+          "h": 1280,
+          "path": "/shots/palmandplate-desktop-mid-2048.webp",
+          "bytes": 117268,
+          "quality": 84
+        },
+        {
+          "format": "avif",
+          "w": 1024,
+          "h": 640,
+          "path": "/shots/palmandplate-desktop-mid-1024.avif",
+          "bytes": 35557,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 1024,
+          "h": 640,
+          "path": "/shots/palmandplate-desktop-mid-1024.webp",
+          "bytes": 49526,
+          "quality": 84
+        }
+      ]
+    },
+    {
+      "id": "custompc-desktop-mid",
+      "project": "CustomPC Bahrain",
+      "slug": "custompc",
+      "label": "Desktop mid-page",
+      "kind": "desktop",
+      "url": "https://www.custompcbh.com",
+      "w": 2048,
+      "h": 1280,
+      "variants": [
+        {
+          "format": "avif",
+          "w": 2048,
+          "h": 1280,
+          "path": "/shots/custompc-desktop-mid-2048.avif",
+          "bytes": 31288,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 2048,
+          "h": 1280,
+          "path": "/shots/custompc-desktop-mid-2048.webp",
+          "bytes": 54846,
+          "quality": 84
+        },
+        {
+          "format": "avif",
+          "w": 1024,
+          "h": 640,
+          "path": "/shots/custompc-desktop-mid-1024.avif",
+          "bytes": 15041,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 1024,
+          "h": 640,
+          "path": "/shots/custompc-desktop-mid-1024.webp",
+          "bytes": 21680,
+          "quality": 84
+        }
+      ]
+    },
+    {
+      "id": "knightsgate-desktop-full",
+      "project": "Knights Gate Advisers",
+      "slug": "knightsgate",
+      "label": "Desktop full page",
+      "kind": "full",
+      "url": "https://www.kgadvisers.com",
+      "w": 1440,
+      "h": 6000,
+      "variants": [
+        {
+          "format": "avif",
+          "w": 1440,
+          "h": 6000,
+          "path": "/shots/knightsgate-desktop-full-1440.avif",
+          "bytes": 216167,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 1440,
+          "h": 6000,
+          "path": "/shots/knightsgate-desktop-full-1440.webp",
+          "bytes": 252486,
+          "quality": 72
+        }
+      ]
+    },
+    {
+      "id": "custompc-mobile-hero",
+      "project": "CustomPC Bahrain",
+      "slug": "custompc",
+      "label": "Mobile hero",
+      "kind": "mobile",
+      "url": "https://www.custompcbh.com",
+      "w": 780,
+      "h": 1688,
+      "variants": [
+        {
+          "format": "avif",
+          "w": 780,
+          "h": 1688,
+          "path": "/shots/custompc-mobile-hero-780.avif",
+          "bytes": 21465,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 780,
+          "h": 1688,
+          "path": "/shots/custompc-mobile-hero-780.webp",
+          "bytes": 32856,
+          "quality": 84
+        },
+        {
+          "format": "avif",
+          "w": 390,
+          "h": 844,
+          "path": "/shots/custompc-mobile-hero-390.avif",
+          "bytes": 10514,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 390,
+          "h": 844,
+          "path": "/shots/custompc-mobile-hero-390.webp",
+          "bytes": 14022,
+          "quality": 84
+        }
+      ]
+    },
+    {
+      "id": "knightsgate-mobile-hero",
+      "project": "Knights Gate Advisers",
+      "slug": "knightsgate",
+      "label": "Mobile hero",
+      "kind": "mobile",
+      "url": "https://www.kgadvisers.com",
+      "w": 780,
+      "h": 1688,
+      "variants": [
+        {
+          "format": "avif",
+          "w": 780,
+          "h": 1688,
+          "path": "/shots/knightsgate-mobile-hero-780.avif",
+          "bytes": 35390,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 780,
+          "h": 1688,
+          "path": "/shots/knightsgate-mobile-hero-780.webp",
+          "bytes": 62576,
+          "quality": 84
+        },
+        {
+          "format": "avif",
+          "w": 390,
+          "h": 844,
+          "path": "/shots/knightsgate-mobile-hero-390.avif",
+          "bytes": 19133,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 390,
+          "h": 844,
+          "path": "/shots/knightsgate-mobile-hero-390.webp",
+          "bytes": 29014,
+          "quality": 84
+        }
+      ]
+    },
+    {
+      "id": "palmandplate-desktop-full",
+      "project": "Palm & Plate",
+      "slug": "palmandplate",
+      "label": "Desktop full page",
+      "kind": "full",
+      "url": "https://www.palmandplate.com",
+      "w": 1440,
+      "h": 6000,
+      "variants": [
+        {
+          "format": "avif",
+          "w": 1440,
+          "h": 6000,
+          "path": "/shots/palmandplate-desktop-full-1440.avif",
+          "bytes": 216615,
+          "quality": 50
+        },
+        {
+          "format": "webp",
+          "w": 1440,
+          "h": 6000,
+          "path": "/shots/palmandplate-desktop-full-1440.webp",
+          "bytes": 236260,
+          "quality": 42
+        }
+      ]
+    },
+    {
+      "id": "kaakbsemsom-desktop-hero",
+      "project": "Kaak Bsemsom",
+      "slug": "kaakbsemsom",
+      "label": "Desktop hero",
+      "kind": "desktop",
+      "url": "https://www.kaakbsemsom.com",
+      "w": 2048,
+      "h": 1280,
+      "variants": [
+        {
+          "format": "avif",
+          "w": 2048,
+          "h": 1280,
+          "path": "/shots/kaakbsemsom-desktop-hero-2048.avif",
+          "bytes": 51686,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 2048,
+          "h": 1280,
+          "path": "/shots/kaakbsemsom-desktop-hero-2048.webp",
+          "bytes": 87402,
+          "quality": 84
+        },
+        {
+          "format": "avif",
+          "w": 1024,
+          "h": 640,
+          "path": "/shots/kaakbsemsom-desktop-hero-1024.avif",
+          "bytes": 26631,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 1024,
+          "h": 640,
+          "path": "/shots/kaakbsemsom-desktop-hero-1024.webp",
+          "bytes": 38374,
+          "quality": 84
+        }
+      ]
+    },
+    {
+      "id": "yellowsports-desktop-hero",
+      "project": "Yellow Sports",
+      "slug": "yellowsports",
+      "label": "Desktop hero",
+      "kind": "desktop",
+      "url": "https://www.yellowsportsbh.com",
+      "w": 2048,
+      "h": 1280,
+      "variants": [
+        {
+          "format": "avif",
+          "w": 2048,
+          "h": 1280,
+          "path": "/shots/yellowsports-desktop-hero-2048.avif",
+          "bytes": 40619,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 2048,
+          "h": 1280,
+          "path": "/shots/yellowsports-desktop-hero-2048.webp",
+          "bytes": 72846,
+          "quality": 84
+        },
+        {
+          "format": "avif",
+          "w": 1024,
+          "h": 640,
+          "path": "/shots/yellowsports-desktop-hero-1024.avif",
+          "bytes": 21089,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 1024,
+          "h": 640,
+          "path": "/shots/yellowsports-desktop-hero-1024.webp",
+          "bytes": 32150,
+          "quality": 84
+        }
+      ]
+    },
+    {
+      "id": "palmandplate-mobile-hero",
+      "project": "Palm & Plate",
+      "slug": "palmandplate",
+      "label": "Mobile hero",
+      "kind": "mobile",
+      "url": "https://www.palmandplate.com",
+      "w": 780,
+      "h": 1688,
+      "variants": [
+        {
+          "format": "avif",
+          "w": 780,
+          "h": 1688,
+          "path": "/shots/palmandplate-mobile-hero-780.avif",
+          "bytes": 44610,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 780,
+          "h": 1688,
+          "path": "/shots/palmandplate-mobile-hero-780.webp",
+          "bytes": 72208,
+          "quality": 84
+        },
+        {
+          "format": "avif",
+          "w": 390,
+          "h": 844,
+          "path": "/shots/palmandplate-mobile-hero-390.avif",
+          "bytes": 22656,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 390,
+          "h": 844,
+          "path": "/shots/palmandplate-mobile-hero-390.webp",
+          "bytes": 32638,
+          "quality": 84
+        }
+      ]
+    },
+    {
+      "id": "kaakbsemsom-desktop-mid",
+      "project": "Kaak Bsemsom",
+      "slug": "kaakbsemsom",
+      "label": "Desktop mid-page",
+      "kind": "desktop",
+      "url": "https://www.kaakbsemsom.com",
+      "w": 2048,
+      "h": 1280,
+      "variants": [
+        {
+          "format": "avif",
+          "w": 2048,
+          "h": 1280,
+          "path": "/shots/kaakbsemsom-desktop-mid-2048.avif",
+          "bytes": 123664,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 2048,
+          "h": 1280,
+          "path": "/shots/kaakbsemsom-desktop-mid-2048.webp",
+          "bytes": 181006,
+          "quality": 84
+        },
+        {
+          "format": "avif",
+          "w": 1024,
+          "h": 640,
+          "path": "/shots/kaakbsemsom-desktop-mid-1024.avif",
+          "bytes": 46162,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 1024,
+          "h": 640,
+          "path": "/shots/kaakbsemsom-desktop-mid-1024.webp",
+          "bytes": 62464,
+          "quality": 84
+        }
+      ]
+    },
+    {
+      "id": "yellowsports-desktop-full",
+      "project": "Yellow Sports",
+      "slug": "yellowsports",
+      "label": "Desktop full page",
+      "kind": "full",
+      "url": "https://www.yellowsportsbh.com",
+      "w": 1440,
+      "h": 5413,
+      "variants": [
+        {
+          "format": "avif",
+          "w": 1440,
+          "h": 5413,
+          "path": "/shots/yellowsports-desktop-full-1440.avif",
+          "bytes": 217569,
+          "quality": 56
+        },
+        {
+          "format": "webp",
+          "w": 1440,
+          "h": 5413,
+          "path": "/shots/yellowsports-desktop-full-1440.webp",
+          "bytes": 239646,
+          "quality": 66
+        }
+      ]
+    },
+    {
+      "id": "lastone-desktop-hero",
+      "project": "Last 1",
+      "slug": "lastone",
+      "label": "Desktop hero",
+      "kind": "desktop",
+      "url": "https://lastoneco.com",
+      "w": 2048,
+      "h": 1280,
+      "variants": [
+        {
+          "format": "avif",
+          "w": 2048,
+          "h": 1280,
+          "path": "/shots/lastone-desktop-hero-2048.avif",
+          "bytes": 50645,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 2048,
+          "h": 1280,
+          "path": "/shots/lastone-desktop-hero-2048.webp",
+          "bytes": 85046,
+          "quality": 84
+        },
+        {
+          "format": "avif",
+          "w": 1024,
+          "h": 640,
+          "path": "/shots/lastone-desktop-hero-1024.avif",
+          "bytes": 23167,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 1024,
+          "h": 640,
+          "path": "/shots/lastone-desktop-hero-1024.webp",
+          "bytes": 37318,
+          "quality": 84
+        }
+      ]
+    },
+    {
+      "id": "kaakbsemsom-desktop-full",
+      "project": "Kaak Bsemsom",
+      "slug": "kaakbsemsom",
+      "label": "Desktop full page",
+      "kind": "full",
+      "url": "https://www.kaakbsemsom.com",
+      "w": 1440,
+      "h": 4110,
+      "variants": [
+        {
+          "format": "avif",
+          "w": 1440,
+          "h": 4110,
+          "path": "/shots/kaakbsemsom-desktop-full-1440.avif",
+          "bytes": 205214,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 1440,
+          "h": 4110,
+          "path": "/shots/kaakbsemsom-desktop-full-1440.webp",
+          "bytes": 226930,
+          "quality": 78
+        }
+      ]
+    },
+    {
+      "id": "yellowsports-mobile-hero",
+      "project": "Yellow Sports",
+      "slug": "yellowsports",
+      "label": "Mobile hero",
+      "kind": "mobile",
+      "url": "https://www.yellowsportsbh.com",
+      "w": 780,
+      "h": 1688,
+      "variants": [
+        {
+          "format": "avif",
+          "w": 780,
+          "h": 1688,
+          "path": "/shots/yellowsports-mobile-hero-780.avif",
+          "bytes": 23267,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 780,
+          "h": 1688,
+          "path": "/shots/yellowsports-mobile-hero-780.webp",
+          "bytes": 43424,
+          "quality": 84
+        },
+        {
+          "format": "avif",
+          "w": 390,
+          "h": 844,
+          "path": "/shots/yellowsports-mobile-hero-390.avif",
+          "bytes": 12863,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 390,
+          "h": 844,
+          "path": "/shots/yellowsports-mobile-hero-390.webp",
+          "bytes": 20162,
+          "quality": 84
+        }
+      ]
+    },
+    {
+      "id": "earningsync-desktop-hero",
+      "project": "EarningSync",
+      "slug": "earningsync",
+      "label": "Desktop hero",
+      "kind": "desktop",
+      "url": "https://earningsync.com",
+      "w": 2048,
+      "h": 1280,
+      "variants": [
+        {
+          "format": "avif",
+          "w": 2048,
+          "h": 1280,
+          "path": "/shots/earningsync-desktop-hero-2048.avif",
+          "bytes": 30164,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 2048,
+          "h": 1280,
+          "path": "/shots/earningsync-desktop-hero-2048.webp",
+          "bytes": 46200,
+          "quality": 84
+        },
+        {
+          "format": "avif",
+          "w": 1024,
+          "h": 640,
+          "path": "/shots/earningsync-desktop-hero-1024.avif",
+          "bytes": 14321,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 1024,
+          "h": 640,
+          "path": "/shots/earningsync-desktop-hero-1024.webp",
+          "bytes": 20266,
+          "quality": 84
+        }
+      ]
+    },
+    {
+      "id": "kaakbsemsom-mobile-hero",
+      "project": "Kaak Bsemsom",
+      "slug": "kaakbsemsom",
+      "label": "Mobile hero",
+      "kind": "mobile",
+      "url": "https://www.kaakbsemsom.com",
+      "w": 780,
+      "h": 1688,
+      "variants": [
+        {
+          "format": "avif",
+          "w": 780,
+          "h": 1688,
+          "path": "/shots/kaakbsemsom-mobile-hero-780.avif",
+          "bytes": 23383,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 780,
+          "h": 1688,
+          "path": "/shots/kaakbsemsom-mobile-hero-780.webp",
+          "bytes": 39738,
+          "quality": 84
+        },
+        {
+          "format": "avif",
+          "w": 390,
+          "h": 844,
+          "path": "/shots/kaakbsemsom-mobile-hero-390.avif",
+          "bytes": 12322,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 390,
+          "h": 844,
+          "path": "/shots/kaakbsemsom-mobile-hero-390.webp",
+          "bytes": 17822,
+          "quality": 84
+        }
+      ]
+    },
+    {
+      "id": "earningsync-desktop-mid",
+      "project": "EarningSync",
+      "slug": "earningsync",
+      "label": "Desktop mid-page",
+      "kind": "desktop",
+      "url": "https://earningsync.com",
+      "w": 2048,
+      "h": 1280,
+      "variants": [
+        {
+          "format": "avif",
+          "w": 2048,
+          "h": 1280,
+          "path": "/shots/earningsync-desktop-mid-2048.avif",
+          "bytes": 52766,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 2048,
+          "h": 1280,
+          "path": "/shots/earningsync-desktop-mid-2048.webp",
+          "bytes": 76894,
+          "quality": 84
+        },
+        {
+          "format": "avif",
+          "w": 1024,
+          "h": 640,
+          "path": "/shots/earningsync-desktop-mid-1024.avif",
+          "bytes": 22110,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 1024,
+          "h": 640,
+          "path": "/shots/earningsync-desktop-mid-1024.webp",
+          "bytes": 29590,
+          "quality": 84
+        }
+      ]
+    },
+    {
+      "id": "lastone-desktop-mid",
+      "project": "Last 1",
+      "slug": "lastone",
+      "label": "Desktop mid-page",
+      "kind": "desktop",
+      "url": "https://lastoneco.com",
+      "w": 2048,
+      "h": 1280,
+      "variants": [
+        {
+          "format": "avif",
+          "w": 2048,
+          "h": 1280,
+          "path": "/shots/lastone-desktop-mid-2048.avif",
+          "bytes": 51016,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 2048,
+          "h": 1280,
+          "path": "/shots/lastone-desktop-mid-2048.webp",
+          "bytes": 79744,
+          "quality": 84
+        },
+        {
+          "format": "avif",
+          "w": 1024,
+          "h": 640,
+          "path": "/shots/lastone-desktop-mid-1024.avif",
+          "bytes": 23499,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 1024,
+          "h": 640,
+          "path": "/shots/lastone-desktop-mid-1024.webp",
+          "bytes": 33736,
+          "quality": 84
+        }
+      ]
+    },
+    {
+      "id": "earningsync-desktop-full",
+      "project": "EarningSync",
+      "slug": "earningsync",
+      "label": "Desktop full page",
+      "kind": "full",
+      "url": "https://earningsync.com",
+      "w": 1440,
+      "h": 3357,
+      "variants": [
+        {
+          "format": "avif",
+          "w": 1440,
+          "h": 3357,
+          "path": "/shots/earningsync-desktop-full-1440.avif",
+          "bytes": 103541,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 1440,
+          "h": 3357,
+          "path": "/shots/earningsync-desktop-full-1440.webp",
+          "bytes": 148344,
+          "quality": 84
+        }
+      ]
+    },
+    {
+      "id": "aljawhara-desktop-hero",
+      "project": "Al Johara",
+      "slug": "aljawhara",
+      "label": "Desktop hero",
+      "kind": "desktop",
+      "url": "",
+      "w": 2048,
+      "h": 1280,
+      "variants": [
+        {
+          "format": "avif",
+          "w": 2048,
+          "h": 1280,
+          "path": "/shots/aljawhara-desktop-hero-2048.avif",
+          "bytes": 13009,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 2048,
+          "h": 1280,
+          "path": "/shots/aljawhara-desktop-hero-2048.webp",
+          "bytes": 22596,
+          "quality": 84
+        },
+        {
+          "format": "avif",
+          "w": 1024,
+          "h": 640,
+          "path": "/shots/aljawhara-desktop-hero-1024.avif",
+          "bytes": 5381,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 1024,
+          "h": 640,
+          "path": "/shots/aljawhara-desktop-hero-1024.webp",
+          "bytes": 8500,
+          "quality": 84
+        }
+      ]
+    },
+    {
+      "id": "earningsync-mobile-hero",
+      "project": "EarningSync",
+      "slug": "earningsync",
+      "label": "Mobile hero",
+      "kind": "mobile",
+      "url": "https://earningsync.com",
+      "w": 780,
+      "h": 1688,
+      "variants": [
+        {
+          "format": "avif",
+          "w": 780,
+          "h": 1688,
+          "path": "/shots/earningsync-mobile-hero-780.avif",
+          "bytes": 24780,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 780,
+          "h": 1688,
+          "path": "/shots/earningsync-mobile-hero-780.webp",
+          "bytes": 42292,
+          "quality": 84
+        },
+        {
+          "format": "avif",
+          "w": 390,
+          "h": 844,
+          "path": "/shots/earningsync-mobile-hero-390.avif",
+          "bytes": 13744,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 390,
+          "h": 844,
+          "path": "/shots/earningsync-mobile-hero-390.webp",
+          "bytes": 19666,
+          "quality": 84
+        }
+      ]
+    },
+    {
+      "id": "aljawhara-mobile-hero",
+      "project": "Al Johara",
+      "slug": "aljawhara",
+      "label": "Mobile hero",
+      "kind": "mobile",
+      "url": "",
+      "w": 780,
+      "h": 1688,
+      "variants": [
+        {
+          "format": "avif",
+          "w": 780,
+          "h": 1688,
+          "path": "/shots/aljawhara-mobile-hero-780.avif",
+          "bytes": 17839,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 780,
+          "h": 1688,
+          "path": "/shots/aljawhara-mobile-hero-780.webp",
+          "bytes": 27748,
+          "quality": 84
+        },
+        {
+          "format": "avif",
+          "w": 390,
+          "h": 844,
+          "path": "/shots/aljawhara-mobile-hero-390.avif",
+          "bytes": 8385,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 390,
+          "h": 844,
+          "path": "/shots/aljawhara-mobile-hero-390.webp",
+          "bytes": 11484,
+          "quality": 84
+        }
+      ]
+    },
+    {
+      "id": "lastone-desktop-full",
+      "project": "Last 1",
+      "slug": "lastone",
+      "label": "Desktop full page",
+      "kind": "full",
+      "url": "https://lastoneco.com",
+      "w": 1440,
+      "h": 6000,
+      "variants": [
+        {
+          "format": "avif",
+          "w": 1440,
+          "h": 6000,
+          "path": "/shots/lastone-desktop-full-1440.avif",
+          "bytes": 142453,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 1440,
+          "h": 6000,
+          "path": "/shots/lastone-desktop-full-1440.webp",
+          "bytes": 247938,
+          "quality": 84
+        }
+      ]
+    },
+    {
+      "id": "lastone-mobile-hero",
+      "project": "Last 1",
+      "slug": "lastone",
+      "label": "Mobile hero",
+      "kind": "mobile",
+      "url": "https://lastoneco.com",
+      "w": 780,
+      "h": 1688,
+      "variants": [
+        {
+          "format": "avif",
+          "w": 780,
+          "h": 1688,
+          "path": "/shots/lastone-mobile-hero-780.avif",
+          "bytes": 37782,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 780,
+          "h": 1688,
+          "path": "/shots/lastone-mobile-hero-780.webp",
+          "bytes": 65280,
+          "quality": 84
+        },
+        {
+          "format": "avif",
+          "w": 390,
+          "h": 844,
+          "path": "/shots/lastone-mobile-hero-390.avif",
+          "bytes": 19548,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 390,
+          "h": 844,
+          "path": "/shots/lastone-mobile-hero-390.webp",
+          "bytes": 30150,
+          "quality": 84
+        }
+      ]
+    },
+    {
+      "id": "hr-dashboard",
+      "project": "RAL HR",
+      "slug": "ralhr",
+      "label": "Dashboard",
+      "kind": "desktop",
+      "url": "https://hr.raltech.dev/",
+      "w": 2048,
+      "h": 1280,
+      "variants": [
+        {
+          "format": "avif",
+          "w": 2048,
+          "h": 1280,
+          "path": "/shots/hr-dashboard-2048.avif",
+          "bytes": 63772,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 2048,
+          "h": 1280,
+          "path": "/shots/hr-dashboard-2048.webp",
+          "bytes": 84958,
+          "quality": 84
+        },
+        {
+          "format": "avif",
+          "w": 1024,
+          "h": 640,
+          "path": "/shots/hr-dashboard-1024.avif",
+          "bytes": 24399,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 1024,
+          "h": 640,
+          "path": "/shots/hr-dashboard-1024.webp",
+          "bytes": 34138,
+          "quality": 84
+        }
+      ]
+    },
+    {
+      "id": "hr-payroll",
+      "project": "RAL HR",
+      "slug": "ralhr",
+      "label": "Payroll",
+      "kind": "desktop",
+      "url": "https://hr.raltech.dev/payroll",
+      "w": 2048,
+      "h": 1280,
+      "variants": [
+        {
+          "format": "avif",
+          "w": 2048,
+          "h": 1280,
+          "path": "/shots/hr-payroll-2048.avif",
+          "bytes": 58864,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 2048,
+          "h": 1280,
+          "path": "/shots/hr-payroll-2048.webp",
+          "bytes": 85424,
+          "quality": 84
+        },
+        {
+          "format": "avif",
+          "w": 1024,
+          "h": 640,
+          "path": "/shots/hr-payroll-1024.avif",
+          "bytes": 25144,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 1024,
+          "h": 640,
+          "path": "/shots/hr-payroll-1024.webp",
+          "bytes": 33840,
+          "quality": 84
+        }
+      ]
+    },
+    {
+      "id": "hr-payslip",
+      "project": "RAL HR",
+      "slug": "ralhr",
+      "label": "Payslip",
+      "kind": "desktop",
+      "url": "https://hr.raltech.dev/pay/608da255-5d04-4c76-9e44-cb1172d342c6",
+      "w": 2048,
+      "h": 1280,
+      "variants": [
+        {
+          "format": "avif",
+          "w": 2048,
+          "h": 1280,
+          "path": "/shots/hr-payslip-2048.avif",
+          "bytes": 69782,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 2048,
+          "h": 1280,
+          "path": "/shots/hr-payslip-2048.webp",
+          "bytes": 90580,
+          "quality": 84
+        },
+        {
+          "format": "avif",
+          "w": 1024,
+          "h": 640,
+          "path": "/shots/hr-payslip-1024.avif",
+          "bytes": 27593,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 1024,
+          "h": 640,
+          "path": "/shots/hr-payslip-1024.webp",
+          "bytes": 37052,
+          "quality": 84
+        }
+      ]
+    },
+    {
+      "id": "hr-sio",
+      "project": "RAL HR",
+      "slug": "ralhr",
+      "label": "Social insurance (SIO) register",
+      "kind": "desktop",
+      "url": "https://hr.raltech.dev/reports/sio",
+      "w": 2048,
+      "h": 1280,
+      "variants": [
+        {
+          "format": "avif",
+          "w": 2048,
+          "h": 1280,
+          "path": "/shots/hr-sio-2048.avif",
+          "bytes": 57931,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 2048,
+          "h": 1280,
+          "path": "/shots/hr-sio-2048.webp",
+          "bytes": 82580,
+          "quality": 84
+        },
+        {
+          "format": "avif",
+          "w": 1024,
+          "h": 640,
+          "path": "/shots/hr-sio-1024.avif",
+          "bytes": 25282,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 1024,
+          "h": 640,
+          "path": "/shots/hr-sio-1024.webp",
+          "bytes": 33460,
+          "quality": 84
+        }
+      ]
+    },
+    {
+      "id": "hr-eosb",
+      "project": "RAL HR",
+      "slug": "ralhr",
+      "label": "End of service liability",
+      "kind": "desktop",
+      "url": "https://hr.raltech.dev/reports/eosb-liability",
+      "w": 2048,
+      "h": 1280,
+      "variants": [
+        {
+          "format": "avif",
+          "w": 2048,
+          "h": 1280,
+          "path": "/shots/hr-eosb-2048.avif",
+          "bytes": 48128,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 2048,
+          "h": 1280,
+          "path": "/shots/hr-eosb-2048.webp",
+          "bytes": 68462,
+          "quality": 84
+        },
+        {
+          "format": "avif",
+          "w": 1024,
+          "h": 640,
+          "path": "/shots/hr-eosb-1024.avif",
+          "bytes": 20765,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 1024,
+          "h": 640,
+          "path": "/shots/hr-eosb-1024.webp",
+          "bytes": 27676,
+          "quality": 84
+        }
+      ]
+    },
+    {
+      "id": "hr-leave",
+      "project": "RAL HR",
+      "slug": "ralhr",
+      "label": "Leave overview",
+      "kind": "desktop",
+      "url": "https://hr.raltech.dev/leave/overview",
+      "w": 2048,
+      "h": 1280,
+      "variants": [
+        {
+          "format": "avif",
+          "w": 2048,
+          "h": 1280,
+          "path": "/shots/hr-leave-2048.avif",
+          "bytes": 69464,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 2048,
+          "h": 1280,
+          "path": "/shots/hr-leave-2048.webp",
+          "bytes": 103122,
+          "quality": 84
+        },
+        {
+          "format": "avif",
+          "w": 1024,
+          "h": 640,
+          "path": "/shots/hr-leave-1024.avif",
+          "bytes": 29642,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 1024,
+          "h": 640,
+          "path": "/shots/hr-leave-1024.webp",
+          "bytes": 41136,
+          "quality": 84
+        }
+      ]
+    },
+    {
+      "id": "hr-bahrainisation",
+      "project": "RAL HR",
+      "slug": "ralhr",
+      "label": "Bahrainisation",
+      "kind": "desktop",
+      "url": "https://hr.raltech.dev/reports/bahrainisation",
+      "w": 2048,
+      "h": 1280,
+      "variants": [
+        {
+          "format": "avif",
+          "w": 2048,
+          "h": 1280,
+          "path": "/shots/hr-bahrainisation-2048.avif",
+          "bytes": 54812,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 2048,
+          "h": 1280,
+          "path": "/shots/hr-bahrainisation-2048.webp",
+          "bytes": 75974,
+          "quality": 84
+        },
+        {
+          "format": "avif",
+          "w": 1024,
+          "h": 640,
+          "path": "/shots/hr-bahrainisation-1024.avif",
+          "bytes": 22344,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 1024,
+          "h": 640,
+          "path": "/shots/hr-bahrainisation-1024.webp",
+          "bytes": 31486,
+          "quality": 84
+        }
+      ]
+    },
+    {
+      "id": "hr-org",
+      "project": "RAL HR",
+      "slug": "ralhr",
+      "label": "Org chart",
+      "kind": "desktop",
+      "url": "https://hr.raltech.dev/org",
+      "w": 2048,
+      "h": 1280,
+      "variants": [
+        {
+          "format": "avif",
+          "w": 2048,
+          "h": 1280,
+          "path": "/shots/hr-org-2048.avif",
+          "bytes": 56216,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 2048,
+          "h": 1280,
+          "path": "/shots/hr-org-2048.webp",
+          "bytes": 77822,
+          "quality": 84
+        },
+        {
+          "format": "avif",
+          "w": 1024,
+          "h": 640,
+          "path": "/shots/hr-org-1024.avif",
+          "bytes": 24605,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 1024,
+          "h": 640,
+          "path": "/shots/hr-org-1024.webp",
+          "bytes": 31062,
+          "quality": 84
+        }
+      ]
+    },
+    {
+      "id": "hr-ar-dashboard",
+      "project": "RAL HR",
+      "slug": "ralhr",
+      "label": "Dashboard in Arabic",
+      "kind": "desktop",
+      "url": "https://hr.raltech.dev/",
+      "w": 2048,
+      "h": 1280,
+      "variants": [
+        {
+          "format": "avif",
+          "w": 2048,
+          "h": 1280,
+          "path": "/shots/hr-ar-dashboard-2048.avif",
+          "bytes": 74763,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 2048,
+          "h": 1280,
+          "path": "/shots/hr-ar-dashboard-2048.webp",
+          "bytes": 84080,
+          "quality": 84
+        },
+        {
+          "format": "avif",
+          "w": 1024,
+          "h": 640,
+          "path": "/shots/hr-ar-dashboard-1024.avif",
+          "bytes": 24413,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 1024,
+          "h": 640,
+          "path": "/shots/hr-ar-dashboard-1024.webp",
+          "bytes": 30860,
+          "quality": 84
+        }
+      ]
+    },
+    {
+      "id": "hr-mobile-home",
+      "project": "RAL HR",
+      "slug": "ralhr",
+      "label": "Employee home (mobile)",
+      "kind": "mobile",
+      "url": "https://hr.raltech.dev/",
+      "w": 780,
+      "h": 1688,
+      "variants": [
+        {
+          "format": "avif",
+          "w": 780,
+          "h": 1688,
+          "path": "/shots/hr-mobile-home-780.avif",
+          "bytes": 34706,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 780,
+          "h": 1688,
+          "path": "/shots/hr-mobile-home-780.webp",
+          "bytes": 48462,
+          "quality": 84
+        },
+        {
+          "format": "avif",
+          "w": 390,
+          "h": 844,
+          "path": "/shots/hr-mobile-home-390.avif",
+          "bytes": 17349,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 390,
+          "h": 844,
+          "path": "/shots/hr-mobile-home-390.webp",
+          "bytes": 21602,
+          "quality": 84
+        }
+      ]
+    },
+    {
+      "id": "hr-mobile-pay",
+      "project": "RAL HR",
+      "slug": "ralhr",
+      "label": "My pay (mobile)",
+      "kind": "mobile",
+      "url": "https://hr.raltech.dev/pay",
+      "w": 780,
+      "h": 1688,
+      "variants": [
+        {
+          "format": "avif",
+          "w": 780,
+          "h": 1688,
+          "path": "/shots/hr-mobile-pay-780.avif",
+          "bytes": 34126,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 780,
+          "h": 1688,
+          "path": "/shots/hr-mobile-pay-780.webp",
+          "bytes": 55554,
+          "quality": 84
+        },
+        {
+          "format": "avif",
+          "w": 390,
+          "h": 844,
+          "path": "/shots/hr-mobile-pay-390.avif",
+          "bytes": 17958,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 390,
+          "h": 844,
+          "path": "/shots/hr-mobile-pay-390.webp",
+          "bytes": 25472,
+          "quality": 84
+        }
+      ]
+    },
+    {
+      "id": "hr-payroll-run",
+      "project": "RAL HR",
+      "slug": "ralhr",
+      "label": "Payroll run, November 2026",
+      "kind": "desktop",
+      "url": "https://hr.raltech.dev/payroll/fe1e2848-c474-4f56-bf65-31d83f3ac70a",
+      "w": 2048,
+      "h": 1280,
+      "variants": [
+        {
+          "format": "avif",
+          "w": 2048,
+          "h": 1280,
+          "path": "/shots/hr-payroll-run-2048.avif",
+          "bytes": 82368,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 2048,
+          "h": 1280,
+          "path": "/shots/hr-payroll-run-2048.webp",
+          "bytes": 114946,
+          "quality": 84
+        },
+        {
+          "format": "avif",
+          "w": 1024,
+          "h": 640,
+          "path": "/shots/hr-payroll-run-1024.avif",
+          "bytes": 35332,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 1024,
+          "h": 640,
+          "path": "/shots/hr-payroll-run-1024.webp",
+          "bytes": 46770,
+          "quality": 84
+        }
+      ]
+    },
+    {
+      "id": "hr-people",
+      "project": "RAL HR",
+      "slug": "ralhr",
+      "label": "People",
+      "kind": "desktop",
+      "url": "https://hr.raltech.dev/people",
+      "w": 2048,
+      "h": 1280,
+      "variants": [
+        {
+          "format": "avif",
+          "w": 2048,
+          "h": 1280,
+          "path": "/shots/hr-people-2048.avif",
+          "bytes": 64114,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 2048,
+          "h": 1280,
+          "path": "/shots/hr-people-2048.webp",
+          "bytes": 93962,
+          "quality": 84
+        },
+        {
+          "format": "avif",
+          "w": 1024,
+          "h": 640,
+          "path": "/shots/hr-people-1024.avif",
+          "bytes": 27396,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 1024,
+          "h": 640,
+          "path": "/shots/hr-people-1024.webp",
+          "bytes": 38718,
+          "quality": 84
+        }
+      ]
+    },
+    {
+      "id": "hr-wps",
+      "project": "RAL HR",
+      "slug": "ralhr",
+      "label": "WPS salary file",
+      "kind": "desktop",
+      "url": "https://hr.raltech.dev/payroll/fe1e2848-c474-4f56-bf65-31d83f3ac70a",
+      "w": 2048,
+      "h": 1280,
+      "variants": [
+        {
+          "format": "avif",
+          "w": 2048,
+          "h": 1280,
+          "path": "/shots/hr-wps-2048.avif",
+          "bytes": 60513,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 2048,
+          "h": 1280,
+          "path": "/shots/hr-wps-2048.webp",
+          "bytes": 86208,
+          "quality": 84
+        },
+        {
+          "format": "avif",
+          "w": 1024,
+          "h": 640,
+          "path": "/shots/hr-wps-1024.avif",
+          "bytes": 25281,
+          "quality": 62
+        },
+        {
+          "format": "webp",
+          "w": 1024,
+          "h": 640,
+          "path": "/shots/hr-wps-1024.webp",
+          "bytes": 34488,
+          "quality": 84
+        }
+      ]
+    }
+  ]
+}

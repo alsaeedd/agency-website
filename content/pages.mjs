@@ -328,7 +328,6 @@ ${hrCards}
 </ul>
 <h2 class="guides-head">Reference guides</h2>
 <ul class="cards">
-${complianceCardEn}
 ${guideCardsEn}
 </ul>
 <p>Want to talk about any of these for your own business? <a href="/contact/">Get in touch</a>.</p>

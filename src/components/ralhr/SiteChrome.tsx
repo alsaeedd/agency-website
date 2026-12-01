@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Lenis from 'lenis'
+import { LENIS_OPTIONS } from '../../lib/lenis'
 import Navbar from '../Navbar'
 import Footer from '../Footer'
 import Contact from '../Contact'
@@ -24,7 +25,7 @@ export default function SiteChrome({ children }: { children: ReactNode }) {
     ScrollTrigger.defaults({ fastScrollEnd: true, preventOverlaps: true })
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
     const lenis = !reduced && !coarse
-      ? new Lenis({ lerp: 0.085, smoothWheel: true, syncTouch: false })
+      ? new Lenis(LENIS_OPTIONS)
       : null
     // Same-page anchors (calendar days, section index, pills). Lenis's own
     // anchors option measures from its cached scroll, which goes stale after a
@@ -63,6 +64,7 @@ export default function SiteChrome({ children }: { children: ReactNode }) {
         <div className="bg-blob bg-blob-2" />
         <div className="bg-blob bg-blob-3" />
       </div>
+      <a className="skip-link" href="#main">{ralHrLang() === 'ar' ? 'انتقل إلى المحتوى' : 'Skip to content'}</a>
       {ready && !coarse && <CursorFollower />}
       <Navbar
         onContactClick={openContact}

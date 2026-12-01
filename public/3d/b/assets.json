@@ -1,0 +1,527 @@
+{
+ "scenes": {
+  "phones": {
+   "scene": 4,
+   "files": {
+    "desktop": {
+     "file": "3d/b/phones.glb",
+     "bytes": 130120,
+     "texture": 1024,
+     "codec": "etc1s",
+     "tris": 3612
+    },
+    "mobile": {
+     "file": "3d/b/phones-mobile.glb",
+     "bytes": 70732,
+     "texture": 512,
+     "codec": "etc1s",
+     "tris": 3612
+    }
+   },
+   "instance": "S4_Phone, S4_Phone_Screen, S4_Phone_Island, S4_Phone_Dot share one local frame: one InstancedMesh each, same matrices",
+   "screens": {
+    "S4_Phone_Screen": {
+     "aspect": "390x844",
+     "shots": [
+      "hr-mobile-pay-780",
+      "palmandplate-mobile-hero-780",
+      "yellowsports-mobile-hero-780",
+      "knightsgate-mobile-hero-780",
+      "letterlock-mobile-hero-780"
+     ],
+     "tintHr": [
+      0.5,
+      0.46,
+      0.6
+     ]
+    }
+   },
+   "transforms": [
+    {
+     "pos": [
+      -2.2,
+      -0.1,
+      -7
+     ],
+     "rotY": 0.75,
+     "rotZ": 0.14
+    },
+    {
+     "pos": [
+      -1.35,
+      0.147,
+      -5.1
+     ],
+     "rotY": 0.463,
+     "rotZ": 0.105
+    },
+    {
+     "pos": [
+      -0.5,
+      0.25,
+      -3.2
+     ],
+     "rotY": 0.175,
+     "rotZ": 0.07
+    },
+    {
+     "pos": [
+      0.35,
+      0.147,
+      -1.3
+     ],
+     "rotY": -0.112,
+     "rotZ": 0.035
+    },
+    {
+     "pos": [
+      1.2,
+      -0.1,
+      0.6
+     ],
+     "rotY": -0.4,
+     "rotZ": 0
+    }
+   ],
+   "camera": {
+    "pos": [
+     0.6,
+     -0.7,
+     4.4
+    ],
+    "lookAt": [
+     0,
+     0.35,
+     -1.5
+    ],
+    "fovDeg": 38
+   },
+   "notes": "Spiral line toward camera, nearest phone large and sharp on the right, low camera looking up. Mint dot pulses (emissive), screen tint 0.9.",
+   "meshes": [
+    "S4_Phone",
+    "S4_Phone_Dot",
+    "S4_Phone_Island",
+    "S4_Phone_Screen"
+   ]
+  },
+  "graph": {
+   "scene": 5,
+   "files": {
+    "desktop": {
+     "file": "3d/b/graph.glb",
+     "bytes": 206004,
+     "texture": 1024,
+     "codec": "etc1s",
+     "tris": 1734
+    },
+    "mobile": {
+     "file": "3d/b/graph-mobile.glb",
+     "bytes": 102164,
+     "texture": 512,
+     "codec": "etc1s",
+     "tris": 1734
+    }
+   },
+   "instance": "S5_Node x nodes; S5_Glyph_<type> on top of each node (same matrix); S5_Tube + S5_TubeCore per edge",
+   "tube": "Axis +Y, base at origin, length 1: position = a, quaternion (0,1,0)->(b-a), scale (1,|b-a|,1). TubeCore UV v runs along the tube: scroll v for the mint pulse",
+   "screens": {},
+   "nodes": [
+    {
+     "pos": [
+      0,
+      1.3,
+      0
+     ],
+     "glyph": "Mail"
+    },
+    {
+     "pos": [
+      2.38,
+      0.348,
+      -2.3
+     ],
+     "glyph": "Chat"
+    },
+    {
+     "pos": [
+      -0.613,
+      -1.114,
+      -4.6
+     ],
+     "glyph": "Sheet"
+    },
+    {
+     "pos": [
+      -2.222,
+      -0.944,
+      -6.9
+     ],
+     "glyph": "Person"
+    },
+    {
+     "pos": [
+      1.186,
+      0.609,
+      -9.2
+     ],
+     "glyph": "Mail"
+    },
+    {
+     "pos": [
+      1.916,
+      1.27,
+      -11.5
+     ],
+     "glyph": "Chat"
+    },
+    {
+     "pos": [
+      -1.68,
+      0.07,
+      -13.8
+     ],
+     "glyph": "Sheet"
+    },
+    {
+     "pos": [
+      -1.484,
+      -1.232,
+      -16.1
+     ],
+     "glyph": "Person"
+    },
+    {
+     "pos": [
+      2.062,
+      -0.729,
+      -18.4
+     ],
+     "glyph": "Mail"
+    },
+    {
+     "pos": [
+      0.952,
+      0.842,
+      -20.7
+     ],
+     "glyph": "Chat"
+    },
+    {
+     "pos": [
+      -2.307,
+      1.18,
+      -23
+     ],
+     "glyph": "Sheet"
+    },
+    {
+     "pos": [
+      -0.358,
+      -0.211,
+      -25.3
+     ],
+     "glyph": "Person"
+    },
+    {
+     "pos": [
+      2.4,
+      -1.292,
+      -27.6
+     ],
+     "glyph": "Mail"
+    },
+    {
+     "pos": [
+      -0.261,
+      -0.481,
+      -29.9
+     ],
+     "glyph": "Chat"
+    }
+   ],
+   "edges": [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     3,
+     4
+    ],
+    [
+     4,
+     5
+    ],
+    [
+     5,
+     6
+    ],
+    [
+     6,
+     7
+    ],
+    [
+     7,
+     8
+    ],
+    [
+     8,
+     9
+    ],
+    [
+     9,
+     10
+    ],
+    [
+     10,
+     11
+    ],
+    [
+     11,
+     12
+    ],
+    [
+     12,
+     13
+    ],
+    [
+     0,
+     3
+    ],
+    [
+     2,
+     5
+    ],
+    [
+     4,
+     7
+    ],
+    [
+     6,
+     9
+    ],
+    [
+     8,
+     11
+    ],
+    [
+     10,
+     13
+    ]
+   ],
+   "camera": {
+    "ride": "edge 0->1->2 spline, 24mm (fov ~53 deg), 0.4 above the tube"
+   },
+   "notes": "Glyphs are custom strokes (mail, chat, sheet, person), not brand logos. Tube glass: transparent, opacity ~0.35.",
+   "meshes": [
+    "S5_Glyph_Chat",
+    "S5_Glyph_Mail",
+    "S5_Glyph_Person",
+    "S5_Glyph_Sheet",
+    "S5_Node",
+    "S5_Tube",
+    "S5_TubeCore"
+   ]
+  },
+  "ralhr": {
+   "scene": 6,
+   "files": {
+    "desktop": {
+     "file": "3d/b/ralhr.glb",
+     "bytes": 423036,
+     "texture": 2048,
+     "codec": "etc1s",
+     "tris": 3484
+    },
+    "mobile": {
+     "file": "3d/b/ralhr-mobile.glb",
+     "bytes": 154036,
+     "texture": 1024,
+     "codec": "etc1s",
+     "tris": 3484
+    }
+   },
+   "instance": "S6_Card + S6_Card_Screen share one local frame: InstancedMesh x12 (or 2x12 for two arcs)",
+   "screens": {
+    "S6_Monitor_Screen": {
+     "aspect": "1440x900",
+     "shots": [
+      "hr-payroll-2048",
+      "hr-dashboard-2048"
+     ],
+     "tint": [
+      0.5,
+      0.46,
+      0.6
+     ]
+    },
+    "S6_Card_Screen": {
+     "aspect": "3:4",
+     "shot": "shots/hr-payslip-1024",
+     "repeat": [
+      0.318,
+      0.68
+     ],
+     "offset": [
+      0.198,
+      0.32
+     ],
+     "tint": [
+      0.5,
+      0.46,
+      0.6
+     ]
+    }
+   },
+   "transforms": {
+    "desk": {
+     "pos": [
+      -1.55,
+      -0.85,
+      -0.9
+     ],
+     "rotY": 0.5
+    },
+    "cards": [
+     {
+      "pos": [
+       -0.55,
+       -0.35,
+       -0.7
+      ],
+      "rotY": 0.35,
+      "rotZ": 0
+     },
+     {
+      "pos": [
+       -0.436,
+       -0.172,
+       -0.6
+      ],
+      "rotY": 0.295,
+      "rotZ": 0.096
+     },
+     {
+      "pos": [
+       -0.323,
+       0.002,
+       -0.5
+      ],
+      "rotY": 0.241,
+      "rotZ": 0.052
+     },
+     {
+      "pos": [
+       -0.209,
+       0.172,
+       -0.4
+      ],
+      "rotY": 0.186,
+      "rotZ": -0.069
+     },
+     {
+      "pos": [
+       -0.095,
+       0.334,
+       -0.3
+      ],
+      "rotY": 0.132,
+      "rotZ": -0.088
+     },
+     {
+      "pos": [
+       0.018,
+       0.485,
+       -0.2
+      ],
+      "rotY": 0.077,
+      "rotZ": 0.022
+     },
+     {
+      "pos": [
+       0.132,
+       0.624,
+       -0.1
+      ],
+      "rotY": 0.023,
+      "rotZ": 0.1
+     },
+     {
+      "pos": [
+       0.245,
+       0.748,
+       0
+      ],
+      "rotY": -0.032,
+      "rotZ": 0.032
+     },
+     {
+      "pos": [
+       0.359,
+       0.856,
+       0.1
+      ],
+      "rotY": -0.086,
+      "rotZ": -0.083
+     },
+     {
+      "pos": [
+       0.473,
+       0.945,
+       0.2
+      ],
+      "rotY": -0.141,
+      "rotZ": -0.076
+     },
+     {
+      "pos": [
+       0.586,
+       1.015,
+       0.3
+      ],
+      "rotY": -0.195,
+      "rotZ": 0.042
+     },
+     {
+      "pos": [
+       0.7,
+       1.065,
+       0.4
+      ],
+      "rotY": -0.25,
+      "rotZ": 0.099
+     }
+    ]
+   },
+   "phone": "Reuse scenes 4 S4_Phone with hr-mobile-pay-780 on the screen",
+   "notes": "Monitor three-quarter on the left, cards arc out to the right; keep cards out of the copy column. Card glass: transparent, opacity ~0.9.",
+   "meshes": [
+    "S6_Card",
+    "S6_Card_Screen",
+    "S6_Desk",
+    "S6_Monitor_Screen"
+   ]
+  }
+ },
+ "totals": {
+  "desktop": {
+   "bytes": 759160,
+   "budget": 2500000,
+   "ok": true
+  },
+  "mobile": {
+   "bytes": 326932,
+   "budget": 1000000,
+   "ok": true
+  }
+ },
+ "basis": "3d/basis/ (shared transcoder from the main build)"
+}

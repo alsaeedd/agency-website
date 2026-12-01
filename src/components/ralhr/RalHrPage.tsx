@@ -1,12 +1,13 @@
-import { lazy, startTransition, Suspense, useEffect, useRef, useState } from 'react'
+import { startTransition, useEffect, useRef, useState } from 'react'
 import { localePath } from '../../i18n'
 import { ralHrLang as lg } from './t'
 import { t } from './t'
 import { gsap } from 'gsap'
 import { calm, money, useIsoLayoutEffect } from './charts'
 import { FAQ, PRICING } from './data'
-import Payday from './Payday'
-import { Month, Rules } from './Month'
+import { ScreenTour, Pocket, AppStory } from './RealScreens'
+import HrJourney from './HrJourney'
+import { Month } from './Month'
 import './RalHrPage.css'
 import ModulePicker from './ModulePicker'
 import { CATEGORIES, fitTier, STR as MSTR, tierName, toQuery, type Tier } from './modules'
@@ -24,7 +25,6 @@ function waText(plan: number, team: number, mods: string[]) {
   return lines.join('\n')
 }
 
-const Demo = lazy(() => import('./Demo'))
 const INQUIRE = '/ral-hr/inquire/'
 const inquireHref = () => localePath(lg(), INQUIRE)
 const WA = 'https://wa.me/97338218181?text='
@@ -32,7 +32,7 @@ const idle = (f: () => void): number => (typeof requestIdleCallback === 'functio
 const unidle = (id: number) => { if (typeof cancelIdleCallback === 'function') cancelIdleCallback(id); else clearTimeout(id) }
 const words = (t: string) => t.split(' ').flatMap((w, i) => [i ? ' ' : '', <span key={i} className="hp-w"><span>{w}</span></span>])
 
-const INDEX: [string, string][] = [['payday', 'Payday'], ['month', 'A month'], ['demo', 'Full demo'], ['rules', 'The rules'], ['app', 'The app'], ['pricing', 'Pricing'], ['questions', 'Questions'], ['talk', 'Book a demo']]
+const INDEX: [string, string][] = [['payday', 'Payday'], ['month', 'A month'], ['demo', 'Full demo'], ['pricing', 'Pricing'], ['questions', 'Questions'], ['talk', 'Book a demo']]
 
 // Subtle in-page index (desktop only), never a second header.
 function SectionIndex({ ready }: { ready: boolean }) {
@@ -43,66 +43,20 @@ function SectionIndex({ ready }: { ready: boolean }) {
     INDEX.forEach(([id]) => { const el = document.getElementById(id); if (el) io.observe(el) })
     return () => io.disconnect()
   }, [ready])
+  // the 3D journey has its own chapter rail on the same edge: the page index steps aside while it is on screen
+  const [inJourney, setInJourney] = useState(false)
+  useEffect(() => {
+    let raf = 0
+    const check = () => { raf = 0; const j = document.querySelector('.jr'); const r = j?.getBoundingClientRect(); setInJourney(!!r && r.top < innerHeight * 0.9 && r.bottom > innerHeight * 0.1) }
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(check) }
+    check()
+    addEventListener('scroll', onScroll, { passive: true })
+    return () => { removeEventListener('scroll', onScroll); cancelAnimationFrame(raf) }
+  }, [ready])
   return (
-    <nav className="hp-index" aria-label={t("On this page")}>
+    <nav className={'hp-index' + (inJourney ? ' off' : '')} aria-label={t("On this page")} aria-hidden={inJourney || undefined}>
       {INDEX.map(([id, l]) => <a key={id} href={'#' + id} className={on === id ? 'on' : ''} aria-current={on === id ? 'true' : undefined}><i />{t(l)}</a>)}
     </nav>
-  )
-}
-
-function DemoSlot() {
-  const ref = useRef<HTMLDivElement>(null)
-  const [show, setShow] = useState(false)
-  useEffect(() => {
-    const el = ref.current
-    if (!el || !('IntersectionObserver' in window)) { setShow(true); return }
-    const io = new IntersectionObserver((e) => { if (e[0].isIntersecting) { startTransition(() => setShow(true)); io.disconnect() } }, { rootMargin: '600px 0px' })
-    io.observe(el)
-    return () => io.disconnect()
-  }, [])
-  const fallback = <div className="hp-demo-fallback">{t("Loading the full demo")}</div>
-  return <div ref={ref}>{show ? <Suspense fallback={fallback}><Demo lang={lg()} /></Suspense> : fallback}</div>
-}
-
-function VideoTour() {
-  const ref = useRef<HTMLVideoElement>(null)
-  const [playing, setPlaying] = useState(false)
-  const [muted, setMuted] = useState(true)
-  const user = useRef(false) // set by a real click, so autoplay never counts as interest
-  const src = '/assets/ral-hr/ralhr-tour.mp4'
-  useEffect(() => {
-    const v = ref.current
-    if (!v || !('IntersectionObserver' in window)) return // no video on Arabic
-    const nav = navigator as Navigator & { connection?: { saveData?: boolean } }
-    const auto = !calm() && !nav.connection?.saveData
-    const io = new IntersectionObserver(([e]) => {
-      if (e.isIntersecting) { if (!v.src) v.src = src; if (auto) v.play().catch(() => {}) } else v.pause()
-    }, { threshold: 0.5 })
-    io.observe(v)
-    return () => io.disconnect()
-  }, [])
-  const toggle = () => { user.current = true; const v = ref.current; if (!v) return; if (!v.src) v.src = src; if (v.paused) v.play().catch(() => {}); else v.pause() }
-  const sound = () => { user.current = true; const v = ref.current; if (v) { v.muted = !v.muted; setMuted(v.muted); if (v.paused) v.play().catch(() => {}) } }
-  // The tour video is English only, so Arabic shows a still of the Arabic payroll screen.
-  const ar = lg() === 'ar'
-  return (
-    <div className="hp-vt hp-in">
-      <div className="hp-phone">
-        <div className="hp-vframe">
-          {ar ? <img src="/assets/ral-hr/ralhr-tour-poster-ar.jpg" width={686} height={1220} loading="lazy" decoding="async" alt={t("RAL HR app video tour")} /> : <video ref={ref} poster="/assets/ral-hr/ralhr-tour-poster.webp" width={720} height={1280} muted playsInline loop preload="none"
-            onPlay={() => { setPlaying(true); if (user.current) pingInterest('video') }} onPause={() => setPlaying(false)} onClick={toggle} aria-label={t("RAL HR app video tour")} />}
-        </div>
-        {!ar && <div className="hp-video-ctl">
-          <button type="button" onClick={toggle}>{playing ? t('Pause') : t('Play')}</button>
-          <button type="button" onClick={sound}>{muted ? t('Sound on') : t('Sound off')}</button>
-        </div>}
-      </div>
-      <ul className="hp-pings" aria-label={t("What staff see in the app")}>
-        <li><i aria-hidden="true">✓</i><b>{t("Checked in, 07:58")}</b><span>{t("Inside the site radius, 42 m")}</span></li>
-        <li><i aria-hidden="true">✓</i><b>{t("Leave approved, 3 days")}</b><span>{t("Aisha in HR, one tap")}</span></li>
-        <li><i aria-hidden="true">✓</i><b>{t("Payslip ready")}</b>{lg() === 'ar' ? <span>صافي 922.760 د.ب، أُرسل إلى بنكك</span> : <span lang="ar" dir="rtl">قسيمة راتب أكتوبر جاهزة</span>}</li>
-      </ul>
-    </div>
   )
 }
 
@@ -307,7 +261,12 @@ function Closing({ team, plan }: { team: number; plan: number }) {
         </div>
         <div className="hp-wa-body">
           <p className="hp-wa-in">{t("Hi! Tell us a little about your team and we will take it from there.")}</p>
-          <p className="hp-wa-out">{typing ? <><span ref={out} /><span className="hp-caret" aria-hidden="true" /></> : msg}</p>
+          {/* Ghost bubble with the full message holds the final height, so the
+              typing reply never pushes the topics, button and footer (phone CLS). */}
+          <div className="hp-wa-slot">
+            <p className="hp-wa-out hp-wa-ghost" aria-hidden="true">{msg}</p>
+            <p className="hp-wa-out">{typing ? <><span ref={out} /><span className="hp-caret" aria-hidden="true" /></> : msg}</p>
+          </div>
         </div>
         <p className="hp-wa-q">{t("Add what matters most to you")}</p>
         <div className="hp-wa-topics" role="group" aria-label={t("What matters most to you")}>
@@ -342,8 +301,8 @@ export default function RalHrPage() {
     if (!el || calm()) return
     const ctx = gsap.context(() => {
       gsap.timeline({ defaults: { ease: 'expo.out' } })
-        .from('.hp-hero .hp-w > span', { yPercent: 115, duration: 1.2, stagger: 0.05 })
-        .from('.hp-hero .hp-fade', { y: 20, opacity: 0, duration: 1, stagger: 0.1 }, 0.3)
+        .from('.hj-hero .hp-w > span', { yPercent: 115, duration: 1.2, stagger: 0.05 })
+        .from('.hj-hero .hp-fade', { y: 20, opacity: 0, duration: 1, stagger: 0.1 }, 0.3)
     }, el)
     return () => ctx.revert()
   }, [])
@@ -365,7 +324,8 @@ export default function RalHrPage() {
     const mine = () => { user = true }
     const evs = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const
     if (hash && document.getElementById(hash)) {
-      const align = () => { if (!user) document.getElementById(hash)?.scrollIntoView() }
+      // a stacked month chapter (#oct-N) is placed by Month.tsx along its scroll track, not by its box
+      const align = () => { const t = document.getElementById(hash); if (!user && t && !t.matches('.mo-on .hp-ch')) t.scrollIntoView() }
       align()
       evs.forEach((n) => window.addEventListener(n, mine, { passive: true }))
       ;[400, 1000, 2000].forEach((t) => timers.push(window.setTimeout(align, t)))
@@ -379,9 +339,6 @@ export default function RalHrPage() {
         const n = s.querySelector('.hp-ch-n')
         if (n) gsap.from(n, { yPercent: 35, opacity: 0, duration: 1.5, ease: 'expo.out', scrollTrigger: { trigger: s, start: 'top 78%', once: true } })
       })
-      gsap.from('.hp-ladder i', { scaleY: 0, transformOrigin: '50% 100%', duration: 1.2, stagger: 0.1, ease: 'expo.out', scrollTrigger: { trigger: '.hp-ladder', start: 'top 85%', once: true } })
-      gsap.from('.hp-cal a', { opacity: 0, duration: 0.9, stagger: 0.12, ease: 'expo.out', scrollTrigger: { trigger: '.hp-cal', start: 'top 85%', once: true } })
-      gsap.from('.hp-pings li', { opacity: 0, scale: 0.85, y: 16, duration: 0.8, stagger: 0.15, ease: 'back.out(1.6)', delay: 0.3, scrollTrigger: { trigger: '.hp-phone', start: 'top 72%', once: true } })
     }, el)
     return () => { unalign(); ctx.revert() }
   }, [stage])
@@ -389,8 +346,8 @@ export default function RalHrPage() {
   return (
     <div className="rh hp" ref={root}>
       <SectionIndex ready={stage >= 1} />
-      <main>
-        <section id="payday" className="hp-hero">
+      <main id="main">
+        <HrJourney label={t("Payday in Bahrain,") + " " + t("sorted before lunch.")} hero={<>
           <div className="hp-hero-copy">
             <p className="hp-eyebrow hp-fade"><span className="live-dot" aria-hidden="true" /> {t("RAL HR · HR and payroll, made in Bahrain")}</p>
             <h1 className="hp-h1"><span className="hp-line">{words(t('Payday in Bahrain,'))}</span><span className="hp-line serif">{words(t('sorted before lunch.'))}</span></h1>
@@ -400,38 +357,33 @@ export default function RalHrPage() {
               <a className="rh-ghost" href="#pricing">{t("See pricing")}</a>
             </div>
           </div>
-          <Payday />
           <ul className="hp-proof hp-fade">
             <li><b className="tnum">10/10</b>{t("WPS columns checked")}</li>
             <li><b className="tnum">8% · 1% · 3%</b>{t("SIO, worked out")}</li>
             <li><b lang="ar">عربي</b>{t("and English, every screen")}</li>
             <li><b>{t("iOS & Android")}</b>{t("app for your staff")}</li>
           </ul>
-        </section>
+        </>} />
         {stage >= 1 && (
           <>
             <Month />
             <section id="demo" className="hp-sec hp-rv hp-demo">
               <div className="hp-head">
-                <p className="hp-eyebrow hp-in">{t("The full demo")}</p>
-                <h2 className="hp-in">{t("Now try the whole app.")} <span className="serif">{t("Nothing to install.")}</span></h2>
-                <p className="hp-in">{t("Dashboard, payroll, leave, attendance, end of service and Ask RAL, with a full demo company inside. Switch between web, tablet and phone.")}</p>
+                <p className="hp-eyebrow hp-in">{t("The real app")}</p>
+                <h2 className="hp-in">{t("This is the real app.")} <span className="serif">{t("Screen by screen.")}</span></h2>
+                <p className="hp-in">{t("Payroll, the WPS file, SIO, end of service, people and leave, straight from RAL HR. Pick a screen and look closer.")}</p>
               </div>
-              <div className="hp-in"><DemoSlot /></div>
-            </section>
-            <Rules />
-            <section id="app" className="hp-sec hp-rv hp-app">
-              <div className="hp-head">
-                <p className="hp-eyebrow hp-in">{t("The app")}</p>
-                <h2 className="hp-in">{t("In every pocket.")} <span className="serif">{t("iOS & Android.")}</span></h2>
-                <p className="hp-in">{t("Staff check in, ask for leave and open payslips in Arabic or English. Managers approve from the same app. No training day needed.")}</p>
+              <ScreenTour />
+              <div className="hp-ctas rs-ctas hp-in"><a className="rh-cta" href="#talk">{t("Book a demo")}<span className="rh-cta-i" aria-hidden="true">↗</span></a><a className="rh-ghost" href="#pricing">{t("See pricing")}</a></div>
+              <AppStory><div className="hp-app-cap hp-in" id="app">
+                <p><b>{t("In every pocket.")}</b> <span className="serif">{t("iOS & Android.")}</span> {t("Staff check in, ask for leave and open payslips in Arabic or English. Managers approve from the same app. No training day needed.")}</p>
               </div>
-              <VideoTour />
+              <Pocket />
               <ul className="hp-app-notes hp-in" aria-label={t("App at a glance")}>
                 <li><b>{t("Check-in that counts")}</b>{t("Only inside your site radius, with the time on record.")}</li>
                 <li><b>{t("Arabic or English")}</b>{t("Each person picks their language. Payslips follow.")}</li>
                 <li><b>{t("Approvals in one tap")}</b>{t("Leave and letter requests land with the right manager.")}</li>
-              </ul>
+              </ul></AppStory>
             </section>
             <Pricing team={team} setTeam={setTeam} plan={plan} setPlan={setPlan} />
             <Faq />

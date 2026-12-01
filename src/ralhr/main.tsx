@@ -1,3 +1,4 @@
+import { shaderWarmup } from '../lib/shaderWarmup'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { gsap } from 'gsap'
@@ -10,7 +11,7 @@ import '@fontsource/inter/latin-700.css'
 import '@fontsource/newsreader/latin-400-italic.css'
 import '@fontsource/newsreader/latin-500-italic.css'
 import '../index.css'
-import '../App.css'
+import './bg-blobs.css'
 import '../i18n/rtl.css'
 import { applyDeviceTierToDocument } from '../lib/deviceProfile'
 import RalHrPage from '../components/ralhr/RalHrPage'
@@ -27,3 +28,4 @@ const isInquire = /^(\/ar)?\/ral-hr\/inquire/.test(window.location.pathname)
 createRoot(document.getElementById('root')!).render(
   <StrictMode><SiteChrome>{isInquire ? <Inquire /> : <RalHrPage />}</SiteChrome></StrictMode>,
 )
+shaderWarmup()

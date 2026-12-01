@@ -1,3 +1,4 @@
+import { footerV2, coverArt, cardArt, relArt, NF_AR } from './pages-v2.mjs'
 // Post-build step (see package.json "build"). Three jobs, all so crawlers and
 // no-JS visitors see real content instead of an empty <div id="root">:
 //   1. Homepage: render <App /> with react-dom/server (dist-ssr, built by the
@@ -72,11 +73,9 @@ fs.writeFileSync(path.join(dist, 'ar', 'index.html'), arIndex)
 const nf = fs.readFileSync(path.join(dist, '404.html'), 'utf8')
 fs.writeFileSync(
   path.join(dist, 'ar', '404.html'),
-  must(nf, 'That page does not exist.', 'dist/404.html')
+  NF_AR.reduce((s, [a, b]) => s.split(a).join(b), must(nf, 'That page does not exist.', 'dist/404.html')
     .replace(/<html[^>]*>/, '<html lang="ar" dir="rtl">')
-    .replace(/<title>[^<]*<\/title>/, '<title>الصفحة غير موجودة · RAL Technologies</title>')
-    .replace('That page does not exist.', 'هذه الصفحة غير موجودة.')
-    .replace('<a href="/">Back to raltech.dev</a>', '<a href="/ar/">العودة إلى الصفحة الرئيسية</a>'),
+    .replace(/<title>[^<]*<\/title>/, '<title>الصفحة غير موجودة · RAL Technologies</title>')),
 )
 
 // 1b. RAL HR product pages (own Vite entries, rendered the same way) ---------
@@ -119,8 +118,13 @@ const fontCss = [
   ['Newsreader', 500, 'italic', /^newsreader-latin-500-italic-.*\.woff2$/],
 ]
   .map(([fam, w, st, rx]) => `@font-face{font-family:${fam};font-style:${st};font-weight:${w};font-display:swap;src:url(${font(rx)}) format("woff2")}`)
+  .join('\n') +
+  // Metric-matched Arial stand-in so the Inter swap does not reflow headings (CLS)
+  '\n@font-face{font-family:"Inter Fallback";src:local("Arial");size-adjust:107.06%;ascent-override:90.49%;descent-override:22.56%;line-gap-override:0%}'
+const interPreload = [/^inter-latin-400-normal-.*\.woff2$/, /^inter-latin-600-normal-.*\.woff2$/]
+  .map((rx) => `<link rel="preload" href="${font(rx)}" as="font" type="font/woff2" crossorigin />`)
   .join('\n')
-fs.writeFileSync(path.join(dist, 'pages.css'), fontCss + '\n' + fs.readFileSync(path.join(root, 'content', 'pages.css'), 'utf8'))
+fs.writeFileSync(path.join(dist, 'pages.css'), fontCss + '\n' + fs.readFileSync(path.join(root, 'content', 'pages.css'), 'utf8') + '\n' + fs.readFileSync(path.join(root, 'src', 'components', 'Footer.css'), 'utf8'))
 
 const NAV = [
   ['/services/', 'Services'],
@@ -139,31 +143,7 @@ const FOOT = {
   ar: { blurb: 'فريق صغير بقيادة مؤسسيه في البحرين، يبني برمجيات جاهزة للإنتاج لمؤسسي الخليج والشركات الصغيرة والمتوسطة وفرق المؤسسات الكبرى.', pages: 'الصفحات', home: 'الرئيسية', ll: 'دراسة حالة LetterLock', privacy: 'الخصوصية', terms: 'الشروط', touch: 'تواصل معنا', wa: 'واتساب', play: 'العب LetterLock', rights: 'جميع الحقوق محفوظة.' },
 }
 function footer(ar, lp) {
-  const L = FOOT[ar ? 'ar' : 'en']
-  return `<footer class="site-foot">
-  <div class="wrap foot-grid">
-    <div>
-      <p class="foot-brand">RAL Technologies</p>
-      <p>${L.blurb}</p>
-      <p>RAL SOFTWARE SERVICES, ${ar ? 'مملكة البحرين' : 'Kingdom of Bahrain'}</p>
-    </div>
-    <nav aria-label="${L.pages}">
-      <p class="foot-label">${L.pages}</p>
-      <a href="${lp('/')}">${L.home}</a>${NAV.map(([h, l]) => `<a href="${lp(h)}">${ar ? NAV_AR[l] : l}</a>`).join('')}<a href="${lp('/work/letterlock/')}">${L.ll}</a><a href="${lp('/ral-hr/')}">RAL HR</a><a href="${lp('/privacy/')}">${L.privacy}</a><a href="${lp('/terms/')}">${L.terms}</a>
-    </nav>
-    <nav aria-label="${GEO_L[ar ? 'ar' : 'en'].guides}">
-      <p class="foot-label">${GEO_L[ar ? 'ar' : 'en'].guides}</p>
-      ${GUIDE_LINKS.map(([h, en, a]) => `<a href="${lp(h)}">${ar ? a : en}</a>`).join('')}
-    </nav>
-    <div>
-      <p class="foot-label">${L.touch}</p>
-      <a href="mailto:info@raltech.dev">info@raltech.dev</a>
-      <a href="https://wa.me/97338218181">${L.wa} <span dir="ltr">+973 3821 8181</span></a>
-      <a href="https://letterlock.raltech.dev/">${L.play}</a>
-    </div>
-  </div>
-  <p class="wrap copy">© 2026 RAL Technologies. ${L.rights}</p>
-</footer>`
+  return footerV2(ar, lp, { NAV, NAV_AR, GUIDE_LINKS, guides: GEO_L[ar ? 'ar' : 'en'].guides })
 }
 
 // GEO helpers: answer-first box, FAQ, sources, breadcrumbs, per-section OG image.
@@ -188,16 +168,97 @@ function breadcrumbs(enPath, ar, name) {
   return { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: trail.map(([n, u], i) => ({ '@type': 'ListItem', position: i + 1, name: strip(n), item: SITE + u })) }
 }
 
+// Reading layout (R3): cover, sticky table of contents, progress bar (CSS scroll timeline,
+// zero JS), styled FAQ/sources, CTA block and related reads. Static HTML + pages.css only.
+const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, '') } catch { return '' } }
+const READ_L = {
+  en: { toc: 'On this page', related: 'Keep reading', min: 'min read', featured: 'Featured guide', go: 'Read the guide', crumbs: 'Breadcrumb',
+    hrK: 'RAL HR', hrH: 'Run your next Bahrain payday <span class="serif">with the checks built in.</span>', hrP: 'Payroll, SIO, the WPS file and end of service, in Arabic and English. Try the full demo in your browser, or book a walkthrough on WhatsApp.', hrA: 'Try the RAL HR demo', wa: 'Book a demo on WhatsApp', waText: 'Hi RAL, I read your guide and would like a RAL HR demo.',
+    genK: 'Work with us', genH: 'Something like this <span class="serif">in your business?</span>', genP: 'Tell us what your team does by hand today, and we will tell you honestly what is worth building.', genA: 'Tell us about it', genWa: 'Message us on WhatsApp', genWaText: 'Hi RAL, I read your article and would like to talk about a project.' },
+  ar: { toc: 'في هذه الصفحة', related: 'اقرأ أيضًا', min: 'دقائق قراءة', featured: 'دليل مميز', go: 'اقرأ الدليل', crumbs: 'مسار التنقل',
+    hrK: 'RAL HR', hrH: 'شغّل يوم رواتبك القادم في البحرين <span class="serif">والتدقيق مدمج.</span>', hrP: 'الرواتب والتأمينات الاجتماعية وملف نظام حماية الأجور ومكافأة نهاية الخدمة، بالعربية والإنجليزية. جرّب العرض الكامل في متصفحك، أو احجز جولة عبر واتساب.', hrA: 'جرّب عرض RAL HR', wa: 'احجز عرضًا عبر واتساب', waText: 'مرحبًا RAL، قرأت دليلكم وأرغب في عرض لنظام RAL HR.',
+    genK: 'اعمل معنا', genH: 'شيء مشابه <span class="serif">في عملك؟</span>', genP: 'أخبرنا بما يقوم به فريقك يدويًا اليوم، وسنخبرك بصراحة بما يستحق البناء.', genA: 'أخبرنا عنه', genWa: 'راسلنا عبر واتساب', genWaText: 'مرحبًا RAL، قرأت مقالكم وأرغب في الحديث عن مشروع.' },
+}
+const HR_RX = /wps|sio|-hr|hr-|payroll|end-of-service|lmra|leave|overtime|gratuity|holiday|labour|employment|bahrainisation|document-expiry/
+const isHr = (enPath) => enPath.startsWith(COMPLIANCE_BASE) || HR_RX.test(enPath)
+const READS = { en: pages.filter((x) => x.type === 'article'), ar: arPages.filter((x) => x.type === 'article') }
+function related(p, enPath, lang) {
+  const hr = isHr(enPath), comp = enPath.startsWith(COMPLIANCE_BASE)
+  return READS[lang].filter((x) => x.path !== p.path).map((x, i) => {
+    const e = lang === 'ar' ? x.path.replace(/^\/ar/, '') : x.path
+    return { x: { ...x, ...(extras[e]?.[lang] || {}) }, s: (isHr(e) === hr ? 2 : 0) + (e.startsWith(COMPLIANCE_BASE) === comp ? 1 : 0) - i * 0.001 }
+  }).sort((a, b) => b.s - a.s).slice(0, 3).map((r) => r.x)
+}
+function anchorize(html) {
+  const toc = []
+  const out = html.replace(/<h2(\s[^>]*)?>([\s\S]*?)<\/h2>/g, (m, attrs = '', inner) => {
+    const idm = attrs.match(/\sid="([^"]+)"/)
+    const id = idm ? idm[1] : 's-' + (toc.length + 1)
+    toc.push([id, strip(inner)])
+    return idm ? m : `<h2 id="${id}"${attrs}>${inner}</h2>`
+  })
+  return { out, toc }
+}
+function readMain(p, { enPath, ar, lang, lp, byline, answerHtml, prose }) {
+  const R = READ_L[lang], G = GEO_L[lang]
+  const fig = coverArt(enPath, lang)
+  const { out, toc } = anchorize(prose)
+  const hasToc = toc.length >= 3
+  const list = toc.map(([id, t]) => `<li><a href="#${id}">${esc(t)}</a></li>`).join('')
+  const comp = enPath.startsWith(COMPLIANCE_BASE)
+  const trail = [[G.home, lp('/')], comp ? [G.compliance, lp(COMPLIANCE_BASE)] : [G.insights, lp('/insights/')]]
+  if (enPath === COMPLIANCE_BASE) trail.pop()
+  const hr = isHr(enPath)
+  const wa = 'https://wa.me/97338218181?text=' + encodeURIComponent(hr ? R.waText : R.genWaText)
+  const cta = hr
+    ? `<p class="eyebrow">${R.hrK}</p><h2>${R.hrH}</h2><p>${R.hrP}</p><div class="art-cta-row"><a class="btn btn-p" href="${ar ? '/ar/ral-hr/' : '/ral-hr/'}#demo">${R.hrA}</a><a class="btn btn-g" href="${wa}" target="_blank" rel="noopener">${R.wa}</a></div>`
+    : `<p class="eyebrow">${R.genK}</p><h2>${R.genH}</h2><p>${R.genP}</p><div class="art-cta-row"><a class="btn btn-p" href="${lp('/contact/')}">${R.genA}</a><a class="btn btn-g" href="${wa}" target="_blank" rel="noopener">${R.genWa}</a></div>`
+  const rel = related(p, enPath, lang).map((x) => `<li><a href="${x.path}">${relArt(x.path, lang)}<span class="rel-k">${strip(x.eyebrow || x.tag || '')}</span><span class="rel-t">${esc(strip(x.title))}</span><span class="rel-d">${esc(x.description)}</span>${x.readMinutes ? `<span class="rel-m">${x.readMinutes} ${R.min}</span>` : ''}</a></li>`).join('\n')
+  return `<main id="main" class="art-main">
+  <article class="art${hasToc ? ' has-toc' : ''}">
+    <header class="art-cover has-fig"><div class="art-cover-t">
+      <nav class="crumbs" aria-label="${R.crumbs}">${trail.map(([n, u]) => `<a href="${u}">${n}</a>`).join('')}</nav>
+      <p class="eyebrow">${p.eyebrow}</p>
+      <h1>${p.h1}</h1>
+      ${p.lead ? `<p class="lead">${p.lead}</p>` : ''}
+      ${byline}
+    </div>${fig}
+    </header>${hasToc ? `
+    <aside class="toc" aria-label="${R.toc}"><p class="toc-label">${R.toc}</p><ol>${list}</ol></aside>` : ''}
+    <div class="art-body">
+      ${answerHtml}${hasToc ? `
+      <details class="toc-m"><summary>${R.toc}</summary><ol>${list}</ol></details>` : ''}
+      <div class="prose">
+${out}
+      </div>
+    </div>
+  </article>
+  <section class="art-cta"><div class="art-cta-in">${cta}</div></section>${rel ? `
+  <section class="related" aria-labelledby="rel-h"><h2 id="rel-h">${R.related}</h2><ul class="rel-grid">
+${rel}
+  </ul></section>` : ''}
+</main>`
+}
+function featured(lang) {
+  const R = READ_L[lang]
+  const c = (lang === 'ar' ? arPages : pages).find((x) => x.path === (lang === 'ar' ? '/ar' : '') + COMPLIANCE_BASE)
+  if (!c) return ''
+  return `
+    <a class="feature" href="${c.path}"><span class="feature-k">${R.featured}</span><span class="feature-t">${esc(strip(c.title))}</span><span class="feature-d">${esc(c.description)}</span><span class="feature-go">${R.go} <i aria-hidden="true">${lang === 'ar' ? '←' : '→'}</i></span></a>`
+}
+
 function template(p, lang = 'en') {
   const ar = lang === 'ar'
   const enPath = ar ? p.path.replace(/^\/ar/, '') : p.path
   p = { ...p, ...(extras[enPath]?.[lang] || {}) }
   const G = GEO_L[lang]
   const faq = p.faq || faqFromBody(p.body)
-  const faqHtml = p.faq ? `\n<h2>${G.faq}</h2>\n${p.faq.map((f) => `<h3>${f.q}</h3>\n<p>${f.a}</p>`).join('\n')}` : ''
-  const sourcesHtml = p.sources ? `\n<h2>${G.sources}</h2>\n<ul class="sources">\n${p.sources.map(([n, u]) => `  <li><a href="${u}" rel="noopener">${n}</a></li>`).join('\n')}\n</ul>` : ''
+  const faqHtml = p.faq ? `\n<h2>${G.faq}</h2>\n<div class="faq-list">\n${p.faq.map((f) => `<div class="faq-item"><h3>${f.q}</h3>\n<p>${f.a}</p></div>`).join('\n')}\n</div>` : ''
+  const sourcesHtml = p.sources ? `\n<h2>${G.sources}</h2>\n<ol class="sources">\n${p.sources.map(([n, u]) => `  <li><a href="${u}" rel="noopener">${n}</a><span class="src-host" dir="ltr">${host(u)}</span></li>`).join('\n')}\n</ol>` : ''
   const reviewedHtml = p.reviewed ? `\n<p class="reviewed">${p.reviewed}</p>` : ''
   const answerHtml = p.answer ? `<div class="answer">\n      <p class="answer-label">${G.answer}</p>\n      ${p.answer}\n    </div>` : ''
+  const read = p.type === 'article'
+  const hub = enPath === '/insights/'
   const og = ogImage(enPath)
   const hasPair = AR_SET.has(enPath)
   const lp = (h) => (ar && AR_SET.has(h) ? '/ar' + h : h)
@@ -205,7 +266,9 @@ function template(p, lang = 'en') {
   const toggle = `<a class="lang-toggle" href="${toggleHref}" hreflang="${ar ? 'en' : 'ar'}">${ar ? 'English' : 'عربي'}</a>`
   const url = SITE + p.path
   const title = `${p.title} | RAL Technologies`
-  const nav = NAV.map(([href, label]) => `<a href="${lp(href)}"${enPath.startsWith(href) ? ' aria-current="page"' : ''}>${ar ? NAV_AR[label] : label}</a>`).join('') + toggle
+  // RAL HR keeps its own tab and its exact path (/ral-hr/, /ar/ral-hr/), same as the app navbar.
+  const HEAD_NAV = [...NAV.slice(0, 2), ['/ral-hr/', 'RAL HR'], ...NAV.slice(2)]
+  const nav = HEAD_NAV.map(([href, label]) => `<a href="${lp(href)}"${enPath.startsWith(href) ? ' aria-current="page"' : ''}${label === 'RAL HR' ? ' lang="en" dir="ltr"' : ''}>${ar ? NAV_AR[label] || label : label}</a>`).join('') + toggle
   const org = { '@type': 'Organization', name: 'RAL Technologies', url: SITE + '/' }
   const main = p.type === 'article'
     ? { '@context': 'https://schema.org', '@type': 'Article', headline: p.title, description: p.description, image: og, inLanguage: lang, datePublished: p.published, dateModified: p.updated, mainEntityOfPage: url, author: org, publisher: { ...org, logo: { '@type': 'ImageObject', url: SITE + '/android-chrome-512x512.png' } } }
@@ -224,6 +287,7 @@ function template(p, lang = 'en') {
 <meta name="theme-color" content="#0c0715" />
 <meta name="google-adsense-account" content="ca-pub-7138183978612183" />
 <script src="/ads-loader.js" defer></script>
+<script src="/nav-current.js" defer></script>
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(p.description)}" />
 <meta name="robots" content="index, follow" />
@@ -231,7 +295,7 @@ function template(p, lang = 'en') {
 <link rel="icon" type="image/x-icon" href="/favicon.ico" />
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-<link rel="manifest" href="/site.webmanifest" />
+<link rel="manifest" href="/site.webmanifest" crossorigin="use-credentials" />
 <meta property="og:type" content="${p.type === 'article' ? 'article' : 'website'}" />
 <meta property="og:site_name" content="RAL Technologies" />
 <meta property="og:title" content="${esc(p.title)}" />
@@ -245,28 +309,29 @@ function template(p, lang = 'en') {
 <meta name="twitter:image" content="${og}" />
 <meta name="twitter:title" content="${esc(p.title)}" />
 <meta name="twitter:description" content="${esc(p.description)}" />
-<link rel="stylesheet" href="/pages.css" />${ar ? '\n<link rel="preload" href="/fonts/plex-arabic-600.woff2" as="font" type="font/woff2" crossorigin />' : ''}
+${ar ? '' : interPreload + '\n'}<link rel="stylesheet" href="/pages.css" />${ar ? '\n<link rel="preload" href="/fonts/plex-arabic-600.woff2" as="font" type="font/woff2" crossorigin />' : ''}
 ${lds.map((l) => `<script type="application/ld+json">${JSON.stringify(l).replace(/</g, '\\u003c')}</script>`).join('\n')}
 </head>
-<body>
+<body>${read ? '\n<div class="read-progress" aria-hidden="true"></div>' : ''}
+<a class="skip-link" href="#main">${ar ? 'انتقل إلى المحتوى' : 'Skip to content'}</a>
 <header class="site-head">
   <div class="wrap head-row">
     <a class="brand" href="${lp('/')}" aria-label="${ar ? 'الصفحة الرئيسية لـ RAL Technologies' : 'RAL Technologies home'}">RAL<span>Technologies</span></a>
     <nav class="site-nav" aria-label="${ar ? 'القائمة الرئيسية' : 'Main'}">${nav}</nav>
   </div>
 </header>
-<main class="wrap">
+${read ? readMain(p, { enPath, ar, lang, lp, byline, answerHtml, prose: `${p.body}${p.more || ''}${faqHtml}${sourcesHtml}${reviewedHtml}` }) : `<main id="main" class="wrap${hub ? ' hub' : ''}">
   <article>
     <p class="eyebrow">${p.eyebrow}</p>
     <h1>${p.h1}</h1>
     ${p.lead ? `<p class="lead">${p.lead}</p>` : ''}
     ${byline}
-    ${answerHtml}
+    ${answerHtml}${hub ? featured(lang) : ''}
     <div class="prose">
-${p.body}${p.more || ''}${faqHtml}${sourcesHtml}${reviewedHtml}
+${hub ? cardArt(p.body, lang) : p.body}${p.more || ''}${faqHtml}${sourcesHtml}${reviewedHtml}
     </div>
   </article>
-</main>
+</main>`}
 ${footer(ar, lp)}
 </body>
 </html>
