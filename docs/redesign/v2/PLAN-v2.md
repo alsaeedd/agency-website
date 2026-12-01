@@ -21,10 +21,18 @@ Started 2026-11-30 ~20:50. The owner rejected v1 (on UAT): laggy, not smooth, no
 ## Phases
 | # | Phase | Agents | Output | Status |
 |---|---|---|---|---|
-| 1a | igloo-class playbook + 3D storyboard | 1 | v2/PLAYBOOK.md | running |
-| 1b | Real-device lag diagnosis + human-feel harness | 1 | v2/LAG-REAL.md, scripts/perf/feel.mjs | running |
-| 1c | Brand voice, real assets, regressions, copy deck | 1 | v2/BRAND-CONTENT.md | running |
-| 1d | Blender pipeline + 3 proof assets | 1 | v2/PIPELINE.md, art/3d, public/3d | running |
-| 2 | Build: Blender scene assets / three.js scroll engine / scroll-story sections + clients + RAL HR home / RAL HR page demo | 3-4 | branch redesign-v2 | todo |
-| 3 | Test: human-feel harness all pages + visual QA vs prod + fixes | 2 | report | todo |
-| 4 | UAT deploy, Edge, email | 1 | live | todo |
+| 1a | igloo-class playbook + 3D storyboard | 1 | v2/PLAYBOOK.md | done |
+| 1b | Real-device lag diagnosis + human-feel harness | 1 | v2/LAG-REAL.md, scripts/perf/feel.mjs | done |
+| 1c | Brand voice, real assets, regressions, copy deck | 1 | v2/BRAND-CONTENT.md | done |
+| 1d | Blender pipeline + 3 proof assets | 1 | v2/PIPELINE.md, art/3d, public/3d | done |
+| 1e | Real screenshots (9 clients + 14 RAL HR demo) + art direction board | 2 | public/shots, v2/ART-DIRECTION.md | done |
+| 2 | Build (5 tracks in worktrees: engine, assets A/B, home, pages) | 5 | HANDOFF-*.md | done |
+| 2b | Integrate on v2-integrate, CSP hardening (same-origin KTX2 worker, no unsafe-eval), stills mode for weak devices | 1 | v2-integrate | done |
+| 3 | Perf rounds r1-r9 (quiet machine, headed Edge, real wheel) + final QA + polish | 1 | PERF-FINAL.md, HANDOFF-qa.md, qa/ | done |
+| 4 | UAT deploy (redesign-2027 + staging fast-forwarded to v2-integrate 60a4d14), Edge, email | 1 | live | running (2026-12-01) |
+
+## End state (2026-12-01)
+- Every target met on old laptop, mid and low phones, all pages (d60 0.4-3.9%), settle 319 ms, CLS <= 0.037; second visits 0% dropped everywhere.
+- Known limit: a first-ever desktop visit drops ~2.1-2.6% at 145 Hz (target 2%) from Edge GPU pipeline compiles; full-size warm-up exists behind ?sw but stays off (hero hitches).
+- Open: home layout audit after the copy-fade change, article console check, unused main CSS preload warning, native Arabic review, stage 8 directory pack. Prod merge only after owner sign-off (main needs --no-ff).
+- Phone preview of v2-integrate: https://v2-integrate.raltech-staging.pages.dev (noindex).
