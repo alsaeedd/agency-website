@@ -22,9 +22,9 @@ export const KEYS: [number, [number, number, number], [number, number, number], 
   [0.325, [0, 0.22, -51.2], [0, 0.15, -55.4], 38],
   [0.352, [0, 0.15, -55.15], [0, 0.15, -60], 48],
   [0.372, [0, 0.55, -58.4], [0, 0.25, -67.5], 44],
-  [WEB_RESTS[0], [1.07, 1.0, -60.3], [-2.575, 0.3, -66.95], 38],
+  [WEB_RESTS[0], [0.839, 1.0, -60.264], [-2.806, 0.3, -66.914], 38],
   [WEB_RESTS[1], [0.2, 1.25, -52.5], [-0.45, -0.1, -66.6], 38],
-  [WEB_RESTS[2], [-1.07, 1.0, -60.3], [2.575, 0.3, -66.95], 38],
+  [WEB_RESTS[2], [-0.839, 1.0, -60.264], [2.806, 0.3, -66.914], 38],
   [0.5, [6.2, 0.7, -66.8], [8, -0.1, -78], 42],
   [0.555, [8.6, 0.55, -69.4], [8.3, -0.05, -78], 38],
   [0.59, [11.3, 0.95, -75.6], [8, -0.1, -79], 40],
@@ -430,8 +430,11 @@ export function buildWorld(ctx: WorldCtx): World {
   const BP_TO = new THREE.Vector3(0, 0.15, -55.42);
   // kit A desk layout (1 unit = 10 cm) scaled into the studio: monitors land at x -3.6 / 0 / 3.6
   const S3 = 0.45;
-  // monitor arc [x, z, rotY]: the side screens turn in so wall + laptop + phone read as one set
-  const MON3: [number, number, number][] = [[-2.575, -66.95, 0.5], [0, -67.6, 0], [2.575, -66.95, -0.5]];
+  // monitor arc [x, z, rotY]: a real triple-monitor setup. Each side screen turns in 0.5 rad about its inner front
+  // corner, which sits level with the centre screen's front face and 0.12 out from its edge, so the stands, feet and
+  // bezels never cut into each other (monitor box 2.7 x 0.855 deep, local z -0.54..0.315). The side camera rests keep
+  // their old offset from these centres. s3Check() below proves the gaps.
+  const MON3: [number, number, number][] = [[-2.806, -66.914, 0.5], [0, -67.6, 0], [2.806, -66.914, -0.5]];
   const K3 = (x: number, y: number, z: number) => new THREE.Vector3(x * S3 + 7 * S3, y * S3 - 1.2, z * S3 - 67.6 + 1.6 * S3);
   const monG: THREE.Group[] = [];
   let desk3!: THREE.Mesh, L3!: Device, P3!: Device;
@@ -762,6 +765,51 @@ export function buildWorld(ctx: WorldCtx): World {
     sprite(g3, COL.vivid, 0, 1.0, -71, 22, 9, 0.5);
     sprite(g3, COL.lav, 0, -1.4, -67.6, 14, 2.2, 0.35);
   }
+  // S3 guard: no two desk devices may cut into each other. One oriented box per device (its visible meshes in its
+  // own frame), gap = clear space between each pair in world units. Dev warns on every kit attach; ?jdebug exposes
+  // __s3() for the probe. OBB loads as its own chunk, only on those two paths.
+  const s3Debug = import.meta.env.DEV || (typeof location !== "undefined" && /[?&]jdebug/.test(location.search));
+  const s3Check = async () => {
+    const { OBB } = await import("three/examples/jsm/math/OBB.js");
+    g3.updateMatrixWorld(true);
+    const inv = new THREE.Matrix4(), m = new THREE.Matrix4();
+    const devs: [string, THREE.Object3D][] = [["monL", monG[0]], ["monC", monG[1]], ["monR", monG[2]], ["laptop", L3.group], ["phone", P3.group]];
+    const obbs = devs.map(([name, g]) => {
+      inv.copy(g.matrixWorld).invert();
+      const box = new THREE.Box3(), b = new THREE.Box3();
+      g.traverseVisible((o) => {
+        const me = o as THREE.Mesh;
+        if (!me.isMesh) return;
+        if (!me.geometry.boundingBox) me.geometry.computeBoundingBox();
+        box.union(b.copy(me.geometry.boundingBox!).applyMatrix4(m.multiplyMatrices(inv, me.matrixWorld)));
+      });
+      // OBB.applyMatrix4 only translates the centre: place it from the transformed box centre
+      const obb = new OBB().fromBox3(box).applyMatrix4(g.matrixWorld);
+      obb.center.copy(box.getCenter(new THREE.Vector3()).applyMatrix4(g.matrixWorld));
+      return { name, box, obb };
+    });
+    const out: { a: string; b: string; gap: number }[] = [];
+    for (let i = 0; i < obbs.length; i++) for (let j = i + 1; j < obbs.length; j++) {
+      const A = obbs[i].obb, B = obbs[j].obb;
+      let gap = 0;
+      if (!A.intersectsOBB(B)) {
+        // grow both boxes until they touch: the growth is the clear gap
+        let lo = 0, hi = 4;
+        const a = A.clone(), c = B.clone();
+        for (let k = 0; k < 14; k++) {
+          const e = (lo + hi) / 2;
+          a.halfSize.copy(A.halfSize).addScalar(e / 2); c.halfSize.copy(B.halfSize).addScalar(e / 2);
+          if (a.intersectsOBB(c)) hi = e; else lo = e;
+        }
+        gap = +lo.toFixed(3);
+      }
+      out.push({ a: obbs[i].name, b: obbs[j].name, gap });
+      if (import.meta.env.DEV && gap === 0) console.warn(`[S3] ${obbs[i].name} intersects ${obbs[j].name}`);
+    }
+    const r = (v: THREE.Vector3) => v.toArray().map((x) => +x.toFixed(3));
+    return { pairs: out, boxes: obbs.map((o) => ({ name: o.name, min: r(o.box.min), max: r(o.box.max), c: r(o.obb.center), h: r(o.obb.halfSize) })) };
+  };
+  if (s3Debug && typeof window !== "undefined") (window as unknown as { __s3: unknown }).__s3 = s3Check;
 
   // =========================== S4 APPS ===========================
   const g4 = group("apps");
@@ -1396,6 +1444,7 @@ export function buildWorld(ctx: WorldCtx): World {
           d.proc.visible = false;
           d.group.add(c);
         }
+        if (import.meta.env.DEV) void s3Check();
         return [g2, g3];
       }
       case "monitor": {
@@ -1408,6 +1457,7 @@ export function buildWorld(ctx: WorldCtx): World {
           g.rotation.set(0, MON3[i][2], 0);
           g.scale.setScalar(S3);
         });
+        if (import.meta.env.DEV) void s3Check();
         return [g3];
       }
       case "desk": {
@@ -1423,6 +1473,7 @@ export function buildWorld(ctx: WorldCtx): World {
         screensOf(c, P3.screen.mat);
         P3.proc.visible = false;
         P3.group.add(c);
+        if (import.meta.env.DEV) void s3Check();
         return [g3];
       }
       case "phones": {

@@ -2,11 +2,15 @@
 
 Branch `fix/ch3-mobile`, worktree agent-a7830d2c3979f701c. Not pushed. Round 1 ea17e3b, round 2 = the commit adding this file.
 
-## TOP PRIORITY (coordinator, NOT started): the devices intersect in ch03
-Owner: "THE PCS ARE INSIDE EACH OTHER". The 3 monitors, laptop and phone visibly intersect on his phone; round 1 after-sheet frames 13-15 show the left monitor cutting into the middle one as the camera orbits.
-- Fix the desk layout in src/three/world.ts (`S3 WEBSITES`): space and angle every device so no two meshes overlap from any camera angle on the ch03 path (p 0.372..0.492), phone portrait and desktop, EN and AR. Reframe with the camera (portrait.ts PF.web), never by pushing meshes together.
-- Add a frame-by-frame check through all of ch03 at 390x844 and 1440 and look at it. `.probe-world.mjs` (untracked, worktree root) has goto, lit-extent and crop helpers to extend. Hard proof: a jdebug hook exposing the S3 device meshes, then a Box3 overlap test per pair.
-- In the round 2 after crop at p 0.432 the left/middle and middle/right monitor bezels already touch edge to edge.
+## Round 3 DONE: ch03 devices no longer intersect
+- Cause: side monitors at x +-2.575 (rotY +-0.5) while each monitor box is 2.7 wide x 0.855 deep: left/centre and centre/right boxes overlapped (stands, feet, bezels).
+- Fix (world.ts MON3): side monitors at x +-2.806, z -66.914, still 0.5 rad. Each turns about its inner front corner, level with the centre front face and 0.12 out from its edge. Side camera rests (path keys at WEB_RESTS 0/2) moved by the same delta so they frame their monitor as before. Laptop and phone unchanged (already clear).
+- Guard: s3Check() builds one OBB per device (fixes three's OBB.applyMatrix4 centre bug) and returns pair gaps; DEV warns on any intersecting pair after each kit attach; ?jdebug exposes window.__s3(). OBB is a lazy chunk, never loaded in prod without ?jdebug.
+- Gaps now (world units): monL/monC 0.102, monC/monR 0.102, monL/laptop 0.397, monC/laptop 0.526, others > 1. Procedural stand-ins: 0.12. Before: monL/monC and monC/monR 0.
+- Phone reframe (portrait.ts PF.web): back 0.08 -> 0.15, dx 0.4: the wider set sits centred at 0.432 with a margin each side (~85% width, EN = AR). Desktop unchanged.
+- Perf (feel.mjs mid+desktop wheel, perf lock, base / after / base again): mid d60 4.5 / 3.3 / 4.3, mid drop 29.6 / 25.8 / 28.6, desktop drop 3.5 / 3.4 / 3.2. Busy machine, no regression; framing kept.
+- Sheets: scratchpad ch03-after-sheet.jpg (phone EN, AR, desktop), s3/{before,after}-{390-en,390-ar,1440-en}.jpg; probe scripts scratchpad probe-s3.mjs, probe-gaps.mjs.
+- Note: side-rest transit frames (0.382..0.412, 0.462..0.482) crop the far monitors on phones by design (camera close on one screen), same as base.
 
 ## Done in round 2
 | Item | Change |
