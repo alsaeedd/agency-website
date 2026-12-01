@@ -247,7 +247,7 @@ export async function createEngine(o: EngineOpts): Promise<Engine> {
   const upIdle = async () => {
     while (upQ.length && !dead) {
       await idle();
-      if (performance.now() - lastNow < 300 && idleFrames <= 2 && ++upWait < 20) { upT = window.setTimeout(upIdle, 500); return; }
+      if (performance.now() - lastNow < 300 && idleFrames <= 2 && ++upWait < 3) { upT = window.setTimeout(upIdle, 350); return; }
       const j = upQ.shift(); if (j) { if (j[0]) renderer.initTexture(j[0]); j[1](); }
     }
     upT = 0; upWait = 0;
@@ -330,11 +330,14 @@ export async function createEngine(o: EngineOpts): Promise<Engine> {
     const man = await fetch("/shots/manifest.json").then((r) => (r.ok ? r.json() : null)).catch(() => null) as { images: Shot[] } | null;
     if (!man || dead) return;
     const byId = new Map(man.images.map((i) => [i.id, i]));
-    for (const slot of new Set(world.screens.map((s) => s.slot))) {
-      const shot = byId.get(slot);
-      if (!shot || dead) continue;
+    // every screenshot fetches + decodes at once (off thread); uploads stay in journey order
+    const slots = [...new Set(world.screens.map((s) => s.slot))].filter((s) => byId.has(s));
+    const dec = slots.map((s) => decode(byId.get(s)!).catch((e) => { console.warn("[journey] shot", s, e); return null; }));
+    for (let i = 0; i < slots.length; i++) {
+      const slot = slots[i];
+      if (dead) return;
       try {
-        const r = await decode(shot);
+        const r = await dec[i];
         if (!r || dead) { r?.tex.dispose(); continue; }
         await upload(r.tex);
         if (dead) return;
@@ -411,7 +414,8 @@ export async function createEngine(o: EngineOpts): Promise<Engine> {
   await compileAll();
   for (const c of [...scene.children]) { await raf(); if (dead) break; warmOne(c); }
   draw(0, 0, 0);
-  void loadShots().then(loadGLBs);
+  void loadShots();
+  void loadGLBs();
 
   return {
     frame(p, vel, dt, time, px, py) {
@@ -433,7 +437,8 @@ export async function createEngine(o: EngineOpts): Promise<Engine> {
       const div = idleFrames > 30 ? (tier <= 1 ? 4 : coarse ? 3 : 2) : tier <= 1 && 1000 / base >= 100 ? 2 : 1;
       if (div > 1 && frameNo % div) return;
       // pending warm-ups (GLBs, tier change) only on still frames, one island each
-      if (!moved && idleFrames > 2 && upQ.length) { const [t, r] = upQ.shift()!; if (t) renderer.initTexture(t); r(); }
+      // uploads never wait for stillness: every still frame, and while moving one per on-time frame
+      if (upQ.length && (!moved || iv < base * 1.5)) { const [t, r] = upQ.shift()!; if (t) renderer.initTexture(t); r(); }
       else if (warmQ.length && !moved) warmOne(warmQ.shift()!);
       else if (liteQ.length && !moved) { warmOne(liteQ.shift()!, true); if (!liteQ.length) useComp = false; }
       if (moved && idleFrames === 0) sample(iv, now);
