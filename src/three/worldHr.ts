@@ -54,13 +54,41 @@ const MOOD = [
 /** Phone + tablet framing (round 9). Home's fixed step back (x1.825, fov x1.375 at 390) left the one monitor
  *  small in the upper third; past the hero the camera now stands where the monitor (3.2 + bezel) fills 88%
  *  of the stage width. The hero keeps the home pull. Desktop (aspect >= 1.25) is untouched. */
-export function hrPortrait(p: number, P: THREE.Vector3, L: THREE.Vector3, fov: number, aspect: number): number {
+/** Round 11: per-chapter extras on top of the fit, weighted in at each chapter rest (like portrait.ts PF).
+ *  dx = slide camera + target sideways (EN sign, mirrored in AR), dy = lift camera + target,
+ *  back = extra step back (x distance), fov = extra fov factor. phone: aspect <= 0.52 full, none above 0.62;
+ *  tab: aspect 0.62 to 0.9 full, gone by 1.05 (768x1024 = 0.75). Desktop (aspect >= 1.25) never reaches here. */
+type HFrame = { dx?: number; dy?: number; back?: number; fov?: number };
+// tuned at 390x844 + 768x1024 EN/AR: the fit left each monitor edge to edge (eos cut at the left in EN), the open
+// payslip fan ran off both sides, and 768 overflowed every panel; now each subject keeps a margin and sits between
+// the top bar and the copy. The end arc wraps the viewer on purpose (wider than the stage on every size).
+export const HPF: Record<"phone" | "tab", Record<string, HFrame>> = {
+  phone: { run: { back: 0.15 }, slips: { back: 0.5 }, wps: { back: 0.15 }, sio: { back: 0.15 }, eos: { back: 0.15, dx: -0.3 }, app: { back: 0.15 } },
+  tab: { run: { back: 0.35 }, slips: { back: 0.3 }, wps: { back: 0.35 }, sio: { back: 0.35 }, eos: { back: 0.35, dx: -0.3 }, app: { back: 0.35 }, end: { back: 0.2 } },
+};
+if (typeof location !== "undefined" && /[?&]jdebug/.test(location.search)) (window as unknown as { __hpf: unknown }).__hpf = HPF;
+
+export function hrPortrait(p: number, P: THREE.Vector3, L: THREE.Vector3, fov: number, aspect: number, dir = 1): number {
   const portrait = Math.min(1.5, Math.max(0, 1.25 / aspect - 1));
   if (portrait <= 0) return fov;
   const dist = P.distanceTo(L);
   const near = dist >= 14 ? 0 : dist <= 9 ? 1 : (14 - dist) / 5;
   const b = pfSm(0.03, 0.1, p);
-  const f = fov * (1 + (0.25 - 0.13 * b) * portrait);
+  let f = fov * (1 + (0.25 - 0.13 * b) * portrait);
+  const ph = clamp01((0.62 - aspect) / 0.1), tb = (1 - ph) * clamp01((1.05 - aspect) / 0.15);
+  let dBack = 0, dLift = 0;
+  for (const o of HR_OVERLAYS) {
+    const w0 = smooth(o.in, o.rest - 0.008, p) * (1 - smooth(o.rest + 0.008, o.out, p));
+    if (w0 <= 0) continue;
+    for (const [t, wt] of [[HPF.phone, ph], [HPF.tab, tb]] as const) {
+      const fr = t[o.key], w = w0 * wt;
+      if (!fr || w <= 0) continue;
+      if (fr.fov) f *= 1 + fr.fov * w;
+      if (fr.dx) { P.x += fr.dx * dir * w; L.x += fr.dx * dir * w; }
+      if (fr.back) dBack += fr.back * w;
+      if (fr.dy) dLift += fr.dy * w;
+    }
+  }
   const fit = 1.9 / (Math.tan((f * Math.PI) / 360) * aspect);
   const k = (1 + 0.55 * portrait) * (1 - b) + Math.max(1, fit / dist) * b;
   P.sub(L).multiplyScalar(1 + (k - 1) * near).add(L);
@@ -69,6 +97,8 @@ export function hrPortrait(p: number, P: THREE.Vector3, L: THREE.Vector3, fov: n
   // framing (the shift is gone by portrait 0.7)
   const dy = 0.4 * b * Math.min(1, Math.max(0, (portrait - 0.7) / 0.8));
   if (dy > 0) { P.y += dy; L.y += dy; }
+  if (dBack) P.sub(L).multiplyScalar(1 + dBack).add(L);
+  if (dLift) { P.y += dLift; L.y += dLift; }
   return f;
 }
 
@@ -79,7 +109,7 @@ export function hrMod(lang: Lang): JourneyMod {
   const back = (p: number) => (sx < 0 && (p === 0.41 || p === 0.645) ? 1.2 : 0);
   const keys = KEYS_EN.map(([p, a, b, f]) => [p, [a[0] * sx, a[1], a[2] + back(p)], [b[0] * sx, b[1], b[2]], f] as Key);
   // round 10: no scope orbit on the HR payslips rest (it only swayed the slips fan sideways and kept the canvas redrawing)
-  return { buildWorld: buildWorldHr, keys, overlays: HR_OVERLAYS, sceneStarts: HR_STARTS, mood: MOOD, kits: ["a/monitor", "a/phone"], portrait: hrPortrait, orbit: false };
+  return { buildWorld: buildWorldHr, keys, overlays: HR_OVERLAYS, sceneStarts: HR_STARTS, mood: MOOD, kits: ["a/monitor", "a/phone"], portrait: (p, P, L, f, a) => hrPortrait(p, P, L, f, a, sx), orbit: false };
 }
 
 const COL = {
