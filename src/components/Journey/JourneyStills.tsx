@@ -44,7 +44,8 @@ export function JourneyStills() {
 /** settled: the current scene's still has decoded (the live 3D to stills hand-off waits for it) */
 export interface Stills { frame(p: number): void; resize(): void; settled(): boolean; dispose(): void }
 
-export function createStills(stage: HTMLElement): Stills {
+/** snap: a phone's live drop passes a snapshot of the live canvas at progress p for the scene under the reader */
+export function createStills(stage: HTMLElement, snap?: { p: number; url: string }): Stills {
   const back = stage.querySelector<HTMLElement>(".jrs-back");
   const front = stage.querySelector<HTMLElement>(".jrs-front");
   const imgs = STILL_KEYS.map((k) => stage.querySelector<HTMLImageElement>(`.jrs-img[data-still="${k}"]`));
@@ -55,13 +56,13 @@ export function createStills(stage: HTMLElement): Stills {
   const req = new Uint8Array(n);
   let w = 1, h = 1, lastP = -1, dirty = true, busy = false, cur = 0, disposed = false;
 
-  const load = (i: number) => {
+  const load = (i: number, src?: string) => {
     const img = imgs[i];
     req[i] = 1;
     if (!img) { ready[i] = 1; return; }
     busy = true;
     if (i === 0) img.setAttribute("fetchpriority", "high");
-    img.src = stillUrl(STILL_KEYS[i], h > w * 1.15, AR);
+    img.src = src ?? stillUrl(STILL_KEYS[i], h > w * 1.15, AR);
     const done = () => {
       if (disposed) return;
       ready[i] = 1; busy = false; dirty = true;
@@ -121,6 +122,9 @@ export function createStills(stage: HTMLElement): Stills {
   };
 
   resize();
+  // each baked still is frozen at its scene's key, the live camera is wherever the reader is: the scene under the reader
+  // starts as the live snapshot (same p, framing and lens shift), so the fade cannot jump; the rest load as usual
+  if (snap) { for (let i = 0; i < n; i++) if (snap.p >= B[i] - W) cur = i; load(cur, snap.url); }
   pump();
   return {
     frame,
