@@ -290,7 +290,14 @@ export default function Journey({ onContactClick, onWork }: Props) {
       root.classList.add("jr--was3d");
       if (!engine) { goStills(); stills?.resize(); return; }
       root.classList.add("jr--handoff");
-      const s = createStills(stage);
+      // one snapshot of the live view (DPR as live T2) becomes the current scene's still: no shift when it fades in
+      let snap: { p: number; url: string } | undefined;
+      try {
+        const k = Math.min(window.devicePixelRatio || 1, 1.5);
+        const url = engine.still(Math.round((host.clientWidth || stage.clientWidth) * k), Math.round((host.clientHeight || stage.clientHeight) * k));
+        if (url && url.startsWith("data:image/") && url.length > 2000) snap = { p, url };
+      } catch { /* the baked still for this scene is used */ }
+      const s = createStills(stage, snap);
       stills = s;
       const t0 = performance.now();
       const wait = () => {
