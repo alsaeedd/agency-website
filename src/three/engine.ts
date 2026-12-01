@@ -9,6 +9,8 @@ import { buildWorld, KEYS } from "./world";
 import { OVERLAYS, SCENE_STARTS, smooth as sm } from "./bus";
 import { clamp01 } from "./bus";
 import { frameHold } from "../lib/frameHold";
+import { portraitFrame } from "./portrait";
+import { noteGLFrame } from "../lib/deviceProfile";
 
 export interface EngineStats { calls: number; tris: number; dpr: number; scale: number; hz: number; tier: number; drops: number }
 export interface Engine {
@@ -23,8 +25,9 @@ export interface EngineOpts { host: HTMLElement; lang: Lang; tier: number; coars
 interface ShotVar { format: string; w: number; h: number; path: string }
 interface Shot { id: string; kind: string; w: number; h: number; variants: ShotVar[] }
 
-// phones get a lower cap per tier (fill rate + CPU), desktops keep theirs
-const DPR_CAP = (t: number, coarse: boolean) => (t >= 3 ? 1.5 : t === 2 ? (coarse ? 1 : 1.25) : coarse ? 0.85 : 1);
+// phones: T2 is the phone profile (mobile GLBs, no MSAA) at DPR 1.5, ~0.75 Mpx on a 390 px phone; a phone's
+// live drop hands off to the stills (Journey.tsx), so coarse T1 only renders if forced. Desktops keep theirs.
+const DPR_CAP = (t: number, coarse: boolean) => (t >= 3 ? 1.5 : t === 2 ? (coarse ? 1.5 : 1.25) : coarse ? 0.85 : 1);
 const raf = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
 const idle = () => new Promise<void>((r) => {
   if ("requestIdleCallback" in window) window.requestIdleCallback(() => r(), { timeout: 600 });
@@ -125,16 +128,7 @@ export async function createEngine(o: EngineOpts): Promise<Engine> {
     posC.getPoint(u, P);
     lookC.getPoint(u, L);
     let fov = KEYS[i][3] + (KEYS[i + 1][3] - KEYS[i][3]) * te;
-    // portrait screens: widen and step back, but only near devices (not in the tunnel)
-    const portrait = Math.min(1.5, Math.max(0, 1.25 / camera.aspect - 1));
-    if (portrait > 0) {
-      fov *= 1 + 0.25 * portrait;
-      const dist = P.distanceTo(L);
-      const near = dist >= 14 ? 0 : dist <= 9 ? 1 : (14 - dist) / 5;
-      // the middle web rest frames the whole monitor set: step back a little further
-      const web = sm(0.405, 0.425, p) * (1 - sm(0.439, 0.459, p));
-      P.sub(L).multiplyScalar((1 + 0.55 * portrait * near) * (1 + 0.2 * portrait * web)).add(L);
-    }
+    fov = portraitFrame(p, P, L, fov, camera.aspect);
     // scope rest: the camera slowly orbits the blueprint laptop
     const orb = sm(0.255, 0.285, p) * (1 - sm(0.296, 0.33, p));
     if (orb > 0) P.sub(L).applyAxisAngle(UP, Math.sin((performance.now() / 1000) * 0.22) * 0.2 * orb).add(L);
@@ -195,6 +189,7 @@ export async function createEngine(o: EngineOpts): Promise<Engine> {
   scene.matrixWorldAutoUpdate = false;
   const syncMatrices = () => { for (const c of scene.children) if (c.visible) c.updateMatrixWorld(); };
   const draw = (p: number, time: number, vel: number) => {
+    noteGLFrame(); // the live tier sampler judges only frames the journey drew (deviceProfile.ts r4)
     place(p);
     world.update(p, time, vel, camera);
     syncMatrices();
@@ -228,8 +223,8 @@ export async function createEngine(o: EngineOpts): Promise<Engine> {
   // into the real target (never shown: before reveal the canvas is hidden, after it the frame's draw overwrites it)
   const warmQ: THREE.Object3D[] = [];
   // GPU texture uploads wait for a still frame, one per frame, so they never land inside a scroll
-  const upQ: [THREE.Texture, () => void][] = [];
-  const upload = (t: THREE.Texture) => new Promise<void>((r) => upQ.push([t, r]));
+  const upQ: [THREE.Texture | null, () => void][] = [];
+  const upload = (t: THREE.Texture | null) => new Promise<void>((r) => upQ.push([t, r]));
   // T1 switch-over: islands warmed for the canvas target (still frames only), then the composite is dropped
   const liteQ: THREE.Object3D[] = [];
   const warmOne = (root: THREE.Object3D, toCanvas = !useComp) => {
@@ -269,6 +264,7 @@ export async function createEngine(o: EngineOpts): Promise<Engine> {
   const onTier = (e: Event) => {
     const t = (e as CustomEvent<{ tier: number }>).detail?.tier;
     if (typeof t !== "number" || t >= tier) return;
+    if (coarse && t <= 1) return; // touch: Journey.tsx hands the stage to the stills, no lite recompile
     tier = t;
     world.setTier(tier);
     const nd = Math.min(window.devicePixelRatio || 1, DPR_CAP(tier, coarse)) * scale;
@@ -368,7 +364,7 @@ export async function createEngine(o: EngineOpts): Promise<Engine> {
         if (m && !Array.isArray(m) && m.map) maps.add(m.map);
       });
       for (const t of maps) { await upload(t); if (dead) break; }
-      await idle();
+      await upload(null); // attach + compile on a settled frame too, never inside a scroll
       if (dead) break;
       try {
         const touched = world.attachGLB(KITS[i].slice(2), g.scene);
@@ -409,7 +405,7 @@ export async function createEngine(o: EngineOpts): Promise<Engine> {
       const div = idleFrames > 30 ? (tier <= 1 ? 4 : coarse ? 3 : 2) : tier <= 1 && 1000 / base >= 100 ? 2 : 1;
       if (div > 1 && frameNo % div) return;
       // pending warm-ups (GLBs, tier change) only on still frames, one island each
-      if (!moved && upQ.length) { const [t, r] = upQ.shift()!; renderer.initTexture(t); r(); }
+      if (!moved && idleFrames > 2 && upQ.length) { const [t, r] = upQ.shift()!; if (t) renderer.initTexture(t); r(); }
       else if (warmQ.length && !moved) warmOne(warmQ.shift()!);
       else if (liteQ.length && !moved) { warmOne(liteQ.shift()!, true); if (!liteQ.length) useComp = false; }
       if (moved && idleFrames === 0) sample(iv, now);
@@ -422,7 +418,7 @@ export async function createEngine(o: EngineOpts): Promise<Engine> {
       const keep = { w, h, scale };
       w = sw; h = sh; scale = 1;
       renderer.setPixelRatio(1); renderer.setSize(sw, sh, false); rt.setSize(sw, sh);
-      camera.aspect = sw / sh; camera.updateProjectionMatrix();
+      camera.aspect = sw / sh; camera.updateProjectionMatrix(); shX = NaN; // keep the lens shift: stills match live
       draw(lastP, lastTime, 0);
       const url = canvas.toDataURL("image/webp", 0.82);
       ({ w, h, scale } = keep);

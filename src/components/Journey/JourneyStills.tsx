@@ -2,7 +2,8 @@ import { OVERLAYS, smooth } from "../../three/bus";
 import "./JourneyStills.css";
 
 /**
- * Stills mode for the v2 journey (T0/T1, no WebGL2, engine failed to load).
+ * Stills mode for the v2 journey (T0/T1, no WebGL2, engine failed to load, a phone's live drop).
+ * Portrait stages load the tall phone renders (`<key>-tall.webp`).
  *
  * Same sticky stage, same overlay copy (Journey.tsx), same damped progress.
  * Instead of the three.js canvas: one engine still per scene (public/journey)
@@ -15,7 +16,9 @@ import "./JourneyStills.css";
  */
 
 export const STILL_KEYS = ["idea", "scope", "web", "apps", "auto", "hr", "launch", "end"] as const;
-export const stillUrl = (k: string) => `/journey/${k}.webp`;
+/** tall = phone-portrait render (1080x2340, sharp at DPR 3 after the cover crop) */
+/** tall = phone portrait stills; AR has its own (r4: the AR world frames and labels differently) */
+export const stillUrl = (k: string, tall = false, ar = false) => `/journey/${k}${tall ? (ar ? "-tall-ar" : "-tall") : ""}.webp`;
 
 /** Scene i fades in around B[i]: the midpoint between the previous copy's exit and its own entry. */
 const B = STILL_KEYS.map((k) => {
@@ -38,7 +41,8 @@ export function JourneyStills() {
   );
 }
 
-export interface Stills { frame(p: number): void; resize(): void; dispose(): void }
+/** settled: the current scene's still has decoded (the live 3D to stills hand-off waits for it) */
+export interface Stills { frame(p: number): void; resize(): void; settled(): boolean; dispose(): void }
 
 export function createStills(stage: HTMLElement): Stills {
   const back = stage.querySelector<HTMLElement>(".jrs-back");
@@ -57,7 +61,7 @@ export function createStills(stage: HTMLElement): Stills {
     if (!img) { ready[i] = 1; return; }
     busy = true;
     if (i === 0) img.setAttribute("fetchpriority", "high");
-    img.src = stillUrl(STILL_KEYS[i]);
+    img.src = stillUrl(STILL_KEYS[i], h > w * 1.15, AR);
     const done = () => {
       if (disposed) return;
       ready[i] = 1; busy = false; dirty = true;
@@ -74,7 +78,14 @@ export function createStills(stage: HTMLElement): Stills {
 
   const resize = () => { w = stage.clientWidth || 1; h = stage.clientHeight || 1; dirty = true; };
 
+  const AR = document.documentElement.lang === "ar" || /^\/ar(\/|$)/.test(location.pathname);
+  // a phone's live drop (.jr--was3d): each still starts 1:1 with the live view it replaces (r4)
+  const jr = stage.closest(".jr");
+  const t0: number[] = [];
+  let w3 = false;
   const frame = (p: number) => {
+    const was3d = !!jr && jr.classList.contains("jr--was3d");
+    if (was3d !== w3) { w3 = was3d; dirty = true; }
     let c = 0;
     for (let i = 0; i < n; i++) if (p >= B[i] - W) c = i;
     if (c !== cur) { cur = c; pump(); }
@@ -100,7 +111,12 @@ export function createStills(stage: HTMLElement): Stills {
       if (!vis) continue;
       if (Math.abs(o - lastO[i]) > 0.002) { lastO[i] = o; img.style.opacity = o.toFixed(3); }
       const t = Math.min(1.25, Math.max(-0.25, (p - b0) / (b1 - b0)));
-      img.style.transform = `translate3d(0,${((0.5 - t) * 0.1 * h).toFixed(1)}px,0) scale(${(1.02 + 0.05 * t).toFixed(4)})`;
+      if (was3d) {
+        // identity on the frame it first shows, then a gentle push-in; the scale always covers the drift
+        if (t0[i] === undefined) t0[i] = t;
+        const d = t - t0[i];
+        img.style.transform = `translate3d(0,${(-d * 0.05 * h).toFixed(1)}px,0) scale(${(1.003 + 0.1 * Math.abs(d)).toFixed(4)})`;
+      } else img.style.transform = `translate3d(0,${((0.5 - t) * 0.1 * h).toFixed(1)}px,0) scale(${(1.02 + 0.05 * t).toFixed(4)})`;
     }
   };
 
@@ -109,6 +125,7 @@ export function createStills(stage: HTMLElement): Stills {
   return {
     frame,
     resize,
+    settled: () => !!ready[cur],
     dispose() { disposed = true; },
   };
 }
