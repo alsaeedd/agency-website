@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { ralHrLang as lg } from './t'
 import { clamp01 } from '../home/scrollStage'
-import { useStickyStory } from './story'
+import { useStickyStory, type Put } from './story'
 import './RealScreens.css'
 
 // Real RAL HR screens (demo tenant on hr.raltech.dev, captured at 2x, see public/shots/manifest.json).
@@ -130,32 +130,54 @@ const TOUR: { id: string; k: Pair; h: Pair; p: Pair; crop: Crop; z: Pair }[] = [
 const sm = (a: number, b: number, x: number) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t) }
 const TOUR_SIZES = '(min-width: 1200px) 820px, 92vw'
 
+const LEAD = 0.6 // arrival slot before screen 01, in screens of scroll
+const XW = 0.26 // crossfade band between two screens, in screens of scroll
 export function ScreenTour() {
   const [on, setOn] = useState(0)
+  const [live, setLive] = useState(false)
   const ref = useReveal<HTMLDivElement>()
   const tabs = useRef<HTMLDivElement>(null)
   const story = useRef(false)
   const act = useRef(0)
+  const lastX = useRef(-LEAD)
+  const putRef = useRef<Put | null>(null)
   const n = TOUR.length
   const s = TOUR[on]
-  // Desktop (>= 960px): one sticky stage, scrolling walks the ten real screens in order. Each screen eases
-  // in toward the detail its loupe shows, the loupe drifts against it, a rail fills. Phones keep the tabs.
-  useStickyStory(ref, 'ts-on', (p, put) => {
+  // Desktop (>= 960px): one sticky stage, scrolling walks the ten real screens in order.
+  // Arrival: the stage comes in the way the journey's glass screens sit in 3D (set back, turned, tilted) and the
+  // scroll settles it flat and full size, one camera move from the 3D story onto the real app. Then each screen
+  // sits on its own layer and the next one crossfades in over it (opacity only), each eases toward the detail its
+  // loupe shows (the zoom keeps running through the crossfade), the loupe drifts against it, a rail fills.
+  const paint = (x: number, put: Put) => {
     const el = ref.current
     if (!el) return
-    const x = p * n, i = Math.min(n - 1, Math.floor(x)), t = clamp01(x - i)
+    const a = sm(0, 1, clamp01((x + LEAD) / LEAD)), b = 1 - a, d = lg() === 'ar' ? -1 : 1
+    put(el.querySelector('.rs-view'), 'transform', b < 0.001 ? 'none'
+      : `perspective(1600px) translate3d(${(-7 * b * d).toFixed(2)}%,${(9 * b).toFixed(2)}%,0) rotateY(${(-18 * b * d).toFixed(2)}deg) rotateX(${(7 * b).toFixed(2)}deg) scale(${(0.8 + 0.2 * a).toFixed(4)})`)
+    const f = clamp01((x + LEAD * 0.4) / (LEAD * 0.4)).toFixed(3)
+    put(el.querySelector('.rs-copy'), 'opacity', f)
+    put(el.querySelector('.rs-view-loupe'), 'opacity', f)
+    el.querySelectorAll<HTMLElement>('.rs-layer').forEach((L) => {
+      const j = Number(L.dataset.i), [cx, cy, cw, ch] = TOUR[j].crop
+      put(L, 'opacity', j === 0 ? '1' : sm(0, 1, clamp01((x - j + XW / 2) / XW)).toFixed(3))
+      const img = L.querySelector('.rs-screen img')
+      put(img, 'transform-origin', `${((cx + cw / 2) * 100).toFixed(1)}% ${((cy + ch / 2) * 100).toFixed(1)}%`)
+      put(img, 'transform', `scale(${(1 + 0.09 * clamp01((x - j + XW / 2) / (1 + XW))).toFixed(4)})`)
+    })
+    put(el.querySelector('.rs-view-loupe .rs-loupe-win'), 'transform', `translate3d(0,${((0.5 - clamp01(x - Math.max(0, Math.floor(x)))) * 5).toFixed(2)}vh,0)`)
+    put(el.querySelector('.rs-rail i'), 'transform', `scaleX(${clamp01(x / n).toFixed(4)})`)
+  }
+  useStickyStory(ref, 'ts-on', (p, put) => {
+    const x = p * (n + LEAD) - LEAD, i = Math.max(0, Math.min(n - 1, Math.floor(x)))
+    lastX.current = x
+    putRef.current = put
     if (i !== act.current) { act.current = i; setOn(i) }
-    const [cx, cy, cw, ch] = TOUR[i].crop
-    const img = el.querySelector('.rs-view-shot .rs-screen img')
-    put(img, 'transform-origin', `${((cx + cw / 2) * 100).toFixed(1)}% ${((cy + ch / 2) * 100).toFixed(1)}%`)
-    put(img, 'transform', `scale(${(1 + 0.09 * sm(0, 1, t)).toFixed(4)})`)
-    put(el.querySelector('.rs-view-loupe .rs-loupe-win'), 'transform', `translate3d(0,${((0.5 - t) * 5).toFixed(2)}vh,0)`)
-    put(el.querySelector('.rs-rail i'), 'transform', `scaleX(${p.toFixed(4)})`)
-  }, (v) => { story.current = v }, 960)
+    paint(x, put)
+  }, (v) => { story.current = v; setLive(v) }, 960)
   // story mode: a tab scrolls to its screen's place on the track
   const centre = (i: number) => {
     const el = ref.current
-    return el ? el.getBoundingClientRect().top + window.scrollY + ((i + 0.5) / n) * (el.offsetHeight - window.innerHeight) : 0
+    return el ? el.getBoundingClientRect().top + window.scrollY + ((i + 0.5 + LEAD) / (n + LEAD)) * (el.offsetHeight - window.innerHeight) : 0
   }
   const pick = (i: number) => {
     if (story.current) { window.scrollTo({ top: centre(i), behavior: 'smooth' }); return }
@@ -165,18 +187,20 @@ export function ScreenTour() {
   }
   useEffect(() => {
     if (!story.current) return
+    // layers and copy that just mounted get their styles now, not on the next scroll frame
+    if (putRef.current) paint(lastX.current, putRef.current)
     const b = tabs.current?.children[on] as HTMLElement | undefined
     b?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' })
-    // warm both neighbours so a screen is decoded before the scroll reaches it
-    for (const j of [on + 1, on - 1]) {
+    // warm ahead: the screen after next (the next one is already a layer) and both neighbours' loupe crops
+    for (const j of [on + 1, on - 1, on + 2, on - 2]) {
       const w = TOUR[j]
       if (!w) continue
       const im = new Image()
       im.decoding = 'async'
-      im.sizes = TOUR_SIZES
-      im.srcset = `/shots/${w.id}-1024.avif 1024w, /shots/${w.id}-2048.avif 2048w`
+      if (Math.abs(j - on) === 2) { im.sizes = TOUR_SIZES; im.srcset = `/shots/${w.id}-1024.avif 1024w, /shots/${w.id}-2048.avif 2048w` }
+      else im.src = `/shots/${w.id}-2048.avif`
     }
-  }, [on])
+  }, [on, live]) // eslint-disable-line react-hooks/exhaustive-deps
   const onKey = (e: React.KeyboardEvent) => {
     const d = (e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0) * (lg() === 'ar' ? -1 : 1)
     if (!d) return
@@ -185,6 +209,7 @@ export function ScreenTour() {
     pick(k);
     (tabs.current?.children[k] as HTMLElement | undefined)?.focus({ preventScroll: true })
   }
+  const layers = live ? [on - 1, on, on + 1].filter((j) => j >= 0 && j < n) : []
   return (
     <div className="rs-tour rs-rv" ref={ref} style={{ '--n': n } as CSSProperties}>
       <div className="rs-sticky">
@@ -202,9 +227,19 @@ export function ScreenTour() {
             <p>{T(s.p)}</p>
           </div>
           <div className="rs-view">
-            <div className="rs-view-shot" key={'v' + on}>
-              <Browser><Shot id={s.id} alt={T(s.k) + ': ' + T(s.h)} sizes={TOUR_SIZES} /></Browser>
-            </div>
+            {live ? (
+              <div className="rs-view-shot rs-layers">
+                {layers.map((j) => (
+                  <div className="rs-layer" data-i={j} key={TOUR[j].id} aria-hidden={j !== on || undefined}>
+                    <Browser><Shot id={TOUR[j].id} alt={T(TOUR[j].k) + ': ' + T(TOUR[j].h)} sizes={TOUR_SIZES} eager /></Browser>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="rs-view-shot" key={'v' + on}>
+                <Browser><Shot id={s.id} alt={T(s.k) + ': ' + T(s.h)} sizes={TOUR_SIZES} /></Browser>
+              </div>
+            )}
             <Loupe key={'l' + on} id={s.id} crop={s.crop} label={T(s.z)} className="rs-view-loupe" />
           </div>
         </div>

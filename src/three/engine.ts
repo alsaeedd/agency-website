@@ -5,7 +5,7 @@
  */
 import * as THREE from "three";
 import type { Lang } from "../i18n";
-import { buildWorld as homeWorld, KEYS as HOME_KEYS, type World, type WorldCtx } from "./world";
+import type { World, WorldCtx } from "./world";
 import { OVERLAYS as HOME_OVERLAYS, SCENE_STARTS as HOME_STARTS, smooth as sm, type OverlayWin } from "./bus";
 import { clamp01 } from "./bus";
 import { frameHold } from "../lib/frameHold";
@@ -23,7 +23,7 @@ export interface EngineOpts { host: HTMLElement; lang: Lang; tier: number; coars
  *  overlay windows, scene starts (8), mood rows (8) and Blender kits. Home passes nothing. */
 export interface JourneyMod {
   buildWorld: (ctx: WorldCtx) => World;
-  keys: typeof HOME_KEYS;
+  keys: typeof import("./world").KEYS;
   overlays: OverlayWin[];
   sceneStarts: number[];
   mood?: number[][];
@@ -43,7 +43,7 @@ const idle = () => new Promise<void>((r) => {
 
 export async function createEngine(o: EngineOpts): Promise<Engine> {
   const { host, lang, coarse } = o;
-  const M = o.mod, buildWorld = M?.buildWorld ?? homeWorld, KEYS = M?.keys ?? HOME_KEYS;
+  const M = o.mod, home = M ? null : await import("./world"), buildWorld = M?.buildWorld ?? home!.buildWorld, KEYS = M?.keys ?? home!.KEYS; // home world loads only when no mod (RAL HR split)
   const OVERLAYS = M?.overlays ?? HOME_OVERLAYS, SCENE_STARTS = M?.sceneStarts ?? HOME_STARTS;
   let tier = o.tier;
   let dead = false, lost = false, dirty = true;

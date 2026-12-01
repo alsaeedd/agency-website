@@ -92,7 +92,14 @@ html[dir="rtl"] .rs-view-loupe { margin: -12% auto 0 0; }
 /* round 4: desktop sticky stories for #demo (.ts-on, >= 960px) and #app (.ap-on, >= 900px); JS adds the class */
 .rs-rail { display: none; }
 @media (min-width: 960px) {
-  .ts-on { height: calc(100vh + var(--n) * 30vh); height: calc(100svh + var(--n) * 30svh); }
+  /* round 5: +0.6 screen of arrival before screen 01; the stage starts in the 3D pose paint() writes at x = -0.6 */
+  .ts-on { height: calc(100vh + (var(--n) + .6) * 30vh); height: calc(100svh + (var(--n) + .6) * 30svh); }
+  .ts-on .rs-view { transform: perspective(1600px) translate3d(-7%, 9%, 0) rotateY(-18deg) rotateX(7deg) scale(.8); }
+  html[dir="rtl"] .ts-on .rs-view { transform: perspective(1600px) translate3d(7%, 9%, 0) rotateY(18deg) rotateX(7deg) scale(.8); }
+  .ts-on .rs-copy, .ts-on .rs-view-loupe { opacity: 0; }
+  .ts-on .rs-layers { display: grid; animation: none; }
+  .ts-on .rs-layer { grid-area: 1 / 1; opacity: 0; will-change: opacity; }
+  .ts-on .rs-layer[data-i="0"] { opacity: 1; }
   .ts-on .rs-sticky { position: sticky; top: 0; height: 100vh; height: 100svh; display: flex; flex-direction: column; justify-content: center; padding: 72px 0 28px; }
   .ts-on .rs-tabs { margin-bottom: clamp(14px, 2.6vh, 28px); }
   .ts-on .rs-view { width: min(100%, calc((100svh - 290px) * 1.5)); justify-self: end; }
