@@ -53,7 +53,9 @@ function perfPreload(): Plugin {
         // Stash the Link: header lines for closeBundle to write into _headers.
         if (isHome) {
           linkHeaders = []
-          if (entryCss) linkHeaders.push(`</${entryCss}>; rel=preload; as=style`)
+          // Vite emits <link rel="stylesheet" crossorigin>, so the hint must be CORS too:
+          // a no-cors preload never matches it (fetched twice + "preloaded but not used").
+          if (entryCss) linkHeaders.push(`</${entryCss}>; rel=preload; as=style; crossorigin`)
           if (entryJs) linkHeaders.push(`</${entryJs}>; rel=modulepreload`)
           for (const f of fonts) {
             linkHeaders.push(`</${f}>; rel=preload; as=font; crossorigin`)

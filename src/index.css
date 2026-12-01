@@ -350,10 +350,13 @@ html[data-tier="low"] .navbar-mobile-menu {
   /* The handful of elements that truly do need a compositor layer
      because they're moving continuously (!important so the whitelist
      actually beats the blanket reset above): */
-  .hero-cycler-word,
-  .ralpl-text,
   .nav-loader-bar,
-  .hero-ticker-track,
-  .clients-track,
   .navbar-hamburger .burger-line { will-change: transform !important; }
+  /* v2 scroll-written cards, meters and logo rows: without a layer they
+     repaint the whole page every scroll frame on phones. */
+  .cl-track { will-change: transform !important; }
+  html:not([data-motion="static"]) :is(.cl-drift, .wk-card, .wk-meter i, .sv-shell,
+    .sv-dim, .hr-win, .hr-screen, .hr-cap-i, .hr-meter i) {
+    will-change: transform, opacity !important;
+  }
 }
