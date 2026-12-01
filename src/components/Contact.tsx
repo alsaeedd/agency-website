@@ -26,6 +26,7 @@ const CONTACT_T = {
 };
 
 const services = [
+  { id: "ral-hr", label: "RAL HR", ar: "RAL HR" },
   { id: "site-scratch", label: "Site from scratch", ar: "موقع من الصفر" },
   { id: "system-from-scratch", label: "System from scratch", ar: "نظام من الصفر" },
   { id: "ai-agents", label: "AI agents", ar: "وكلاء ذكاء اصطناعي" },
