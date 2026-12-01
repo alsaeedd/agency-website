@@ -633,14 +633,52 @@ export function RalHrBlock() {
   );
 }
 
-/* ── Clients: prod's two rows of free-floating logos, a self-running
-   CSS marquee (home.css, compositor only, every tier, stops only for
-   prefers-reduced-motion) ─────────────────────────────────────────── */
+/* ── Clients: prod's two rows of free-floating logos. A self-running CSS
+   marquee (home.css, compositor only, every tier, stops only for
+   prefers-reduced-motion) plus the UAT scroll drift on a wrapper: page
+   scroll pushes each row along its running direction (one damped value
+   from scrollStage), so the rows speed up while scrolling and ease back
+   to the base speed. The offset wraps by one copy width, so it never
+   runs out of logos. ──────────────────────────────────────────────── */
 export function Clients() {
   const lang = useLang();
   const L = T[lang];
   const ref = useRef<HTMLElement>(null);
   useReveal(ref);
+
+  useIsoLayoutEffect(() => {
+    const sec = ref.current;
+    if (!sec || isStatic()) return;
+    const rows = Array.from(sec.querySelectorAll<HTMLElement>(".cl-row"));
+    const drifts = rows.map((r) => r.querySelector<HTMLElement>(".cl-drift"));
+    const tracks = rows.map((r) => r.querySelector<HTMLElement>(".cl-track"));
+    const w = writer();
+    let range = 0;
+    let rtl = false;
+    let copy: number[] = [];
+    return addScene({
+      measure: () => {
+        const vw = window.innerWidth;
+        range = vw * (vw < 768 ? 0.55 : 0.24);
+        rtl = getComputedStyle(sec).direction === "rtl";
+        copy = tracks.map((t) => (t ? t.getBoundingClientRect().width / 4 : 0));
+        const top = absTop(sec);
+        return [top - window.innerHeight, top + sec.offsetHeight];
+      },
+      update: (p) => {
+        drifts.forEach((d, i) => {
+          const c = copy[i];
+          if (!d || !c) return;
+          // row 0 runs toward the inline start, row 1 toward the end; scrolling down pushes each one forward
+          const dir = (i ? 1 : -1) * (rtl ? -1 : 1);
+          let x = (dir * p * range) % c;
+          // keep the offset inside one copy on the side the 4 copies extend to (seamless, no gap)
+          if (rtl ? x < 0 : x > 0) x += rtl ? c : -c;
+          w(d, "transform", `translate3d(${x.toFixed(2)}px,0,0)`);
+        });
+      },
+    });
+  }, [lang]);
 
   const half = Math.ceil(CLIENTS.length / 2);
   const rows = [CLIENTS.slice(0, half), CLIENTS.slice(half)];
@@ -655,8 +693,9 @@ export function Clients() {
       <div className="cl-rows" data-rv-group>
         {rows.map((row, r) => (
           <div className="cl-row" key={r} data-rv>
+            <div className="cl-drift">
             <div className="cl-track">
-              {[0, 1, 2].flatMap((copy) =>
+              {[0, 1, 2, 3].flatMap((copy) =>
                 row.map((c) => {
                   const dup = copy !== 1;
                   const img = <img src={`/assets/clients/${c.key}.webp`} alt={dup ? "" : c.name} loading="lazy" decoding="async" />;
@@ -680,6 +719,7 @@ export function Clients() {
                   );
                 }),
               )}
+            </div>
             </div>
           </div>
         ))}
