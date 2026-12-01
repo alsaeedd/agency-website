@@ -64,7 +64,12 @@ export default function HrJourney({ hero, label }: { hero: ReactNode; label: str
     }
     if (profile.reducedMotion) {
       root.classList.add('jr--static')
-      root.querySelectorAll<HTMLImageElement>('.jr-still[data-src]').forEach(load)
+      // first three frames load now (a stacked page is read top down), the rest stay lazy at low priority
+      root.querySelectorAll<HTMLImageElement>('.jr-still[data-src]').forEach((im, i) => {
+        if (i < 3) im.loading = 'eager'
+        else im.setAttribute('fetchpriority', 'low')
+        load(im)
+      })
       return
     }
     const shots = Array.from(root.querySelectorAll<HTMLElement>('.hj-shot'))

@@ -55,3 +55,9 @@
   .hj-shot--m { aspect-ratio: 390 / 844; top: clamp(76px, 11vh, 120px); }
   .hj-shot--end { top: clamp(84px, 18vh, 180px); }
 }
+
+/* round 3: a soft floor scrim under the closing copy so the 5-screen arc never fights the words */
+.hj:not(.jr--static) .jr-line--end::before {
+  content: ""; position: absolute; inset: -22% -18% -40%; z-index: -1; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(12, 7, 21, 0.78), rgba(12, 7, 21, 0.45) 55%, rgba(12, 7, 21, 0));
+}

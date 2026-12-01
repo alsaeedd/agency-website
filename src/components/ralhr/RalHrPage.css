@@ -565,3 +565,18 @@ html[lang="ar"] .hp-rulechips b { letter-spacing: 0; direction: ltr; unicode-bid
 .hp-close-sum a { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; min-height: 40px; }
 .hp-bookrow small a { display: inline-flex; align-items: center; min-height: 40px; }
 .hp-index a { display: flex; align-items: center; min-height: 40px; }
+
+/* #month sticky story (desktop, set by Month.tsx useMonthStory): one sticky stage, three chapters crossfade in one grid cell */
+@media (min-width: 900px) {
+  .mo-on .mo-story { height: 330vh; height: 330svh; }
+  .mo-on .mo-stage { position: sticky; top: 0; height: 100vh; height: 100svh; display: grid; align-content: center; padding-top: 64px; }
+  .mo-on .hp-chs { gap: 0; }
+  .mo-on .hp-ch { grid-area: 1 / 1; opacity: 0; pointer-events: none; will-change: opacity, transform; }
+  .mo-on .hp-ch:first-child { opacity: 1; }
+  .mo-on .hp-ch.mo-act { pointer-events: auto; }
+  .mo-on .hp-ch-n { will-change: transform; }
+  .mo-rail { display: none; }
+  .mo-on .mo-rail { display: block; position: absolute; bottom: clamp(20px, 5vh, 48px); inset-inline: 0; margin-inline: auto; width: min(280px, 30vw); height: 2px; border-radius: 2px; background: rgba(209, 196, 233, .16); overflow: hidden; }
+  .mo-on .mo-rail i { display: block; height: 100%; background: #a78bfa; transform: scaleX(0); transform-origin: left center; }
+  html[dir="rtl"] .mo-on .mo-rail i { transform-origin: right center; }
+}

@@ -7,7 +7,7 @@ import type { OverlayWin } from "./bus";
 
 export const HR_OVERLAYS: OverlayWin[] = [
   { key: "hero", in: -1, rest: 0, out: 0.04 },
-  { key: "run", in: 0.1, rest: 0.15, out: 0.2 },
+  { key: "run", in: 0.135, rest: 0.15, out: 0.2 },
   { key: "slips", in: 0.23, rest: 0.29, out: 0.33 },
   { key: "wps", in: 0.36, rest: 0.41, out: 0.46 },
   { key: "sio", in: 0.49, rest: 0.53, out: 0.57 },

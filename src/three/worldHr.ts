@@ -36,9 +36,10 @@ const KEYS_EN: Key[] = [
   [0.77, [1.38, 1.06, -77.2], [0, 0.6, -82.5], 40],
   [0.82, [0, 2.3, -82.6], [0, 0.6, -92], 46],
   // end: the arc sits higher and smaller so the centred closing copy reads on the floor, not on the screens
-  [0.89, [0, 1.8, -86.8], [0, 0.7, -101], 44],
-  [0.94, [0, 1.35, -89.6], [0, 0.35, -102], 42],
-  [1.0, [0, 2.4, -85.6], [0, 0.6, -102], 46],
+  // round 3: look target dropped and the rest pulled back 1.4 so the arc rides above the copy at 1440
+  [0.89, [0, 1.8, -86.4], [0, 0.4, -101], 44],
+  [0.94, [0, 1.3, -88.2], [0, -0.35, -102], 42],
+  [1.0, [0, 2.3, -84.8], [0, 0.0, -102], 46],
 ];
 
 /** Composite mood per scene [keyX, keyY, strength, tintR, tintG, tintB]. */
@@ -336,7 +337,9 @@ export function buildWorldHr(ctx: WorldCtx): World {
     dust.position.y = Math.sin(time * 0.12) * 0.15;
     dust.updateMatrix();
     // portal: a soft flash as the camera passes through the hero screen
-    world.flash = Math.max(0, 1 - Math.abs(p - 0.104) / 0.014) * 0.55;
+    // round 3: the tail is short (ends 0.112) and the chapter-1 copy fade (0.113 to 0.135, busHr run.in) starts only after it
+    const fd = p - 0.104;
+    world.flash = Math.max(0, 1 - Math.abs(fd) / (fd > 0 ? 0.008 : 0.014)) * 0.55;
   };
 
   /** Swap a procedural bezel for a Blender kit: fit the kit's screen to the panel's screen. */
