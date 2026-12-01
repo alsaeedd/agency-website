@@ -205,15 +205,31 @@ html[data-tier="high"] .chip {
   height: 6px;
   border-radius: 50%;
   background: #4af5c0;
-  box-shadow: 0 0 12px #4af5c0;
+  position: relative;
   animation: liveDotPulse 1.8s ease-in-out infinite;
   flex-shrink: 0;
 }
+/* Perf (phones): the pulse used to animate box-shadow, a paint property, so the page's
+   root layer was repainted, re-layerized and re-rastered on every frame (every scroll frame
+   too). The 12 px and 4 px glows are now two pseudo layers that crossfade on opacity, which
+   runs on the compositor; the dot's own opacity pulse is unchanged. Same look. */
+.live-dot::before,
+.live-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.live-dot::before { box-shadow: 0 0 4px #4af5c0; opacity: 0; animation: liveDotGlowLo 1.8s ease-in-out infinite; }
+.live-dot::after { box-shadow: 0 0 12px #4af5c0; animation: liveDotGlowHi 1.8s ease-in-out infinite; }
 
 @keyframes liveDotPulse {
-  0%, 100% { opacity: 1; box-shadow: 0 0 12px #4af5c0; }
-  50%      { opacity: 0.45; box-shadow: 0 0 4px #4af5c0; }
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.45; }
 }
+@keyframes liveDotGlowHi { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+@keyframes liveDotGlowLo { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
 
 /* The founder's voice leaning in - serif italic accent inside display
    type. This replaces the old gradient-text-everywhere habit. */
@@ -334,10 +350,13 @@ html[data-tier="low"] .navbar-mobile-menu {
   /* The handful of elements that truly do need a compositor layer
      because they're moving continuously (!important so the whitelist
      actually beats the blanket reset above): */
-  .hero-cycler-word,
-  .ralpl-text,
   .nav-loader-bar,
-  .hero-ticker-track,
-  .clients-track,
   .navbar-hamburger .burger-line { will-change: transform !important; }
+  /* v2 scroll-written cards, meters and logo rows: without a layer they
+     repaint the whole page every scroll frame on phones. */
+  .cl-track { will-change: transform !important; }
+  html:not([data-motion="static"]) :is(.cl-drift, .wk-card, .wk-meter i, .sv-shell,
+    .sv-dim, .hr-win, .hr-screen, .hr-cap-i, .hr-meter i) {
+    will-change: transform, opacity !important;
+  }
 }

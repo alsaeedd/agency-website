@@ -102,13 +102,16 @@
 .iqx-total.live { border-color: var(--color-border-active); }
 .iqx-total-label { grid-column: 1 / -1; display: inline-flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 500; letter-spacing: .2em; text-transform: uppercase; color: var(--color-text-secondary); }
 .iqx-total-label i { width: 7px; height: 7px; border-radius: 50%; background: var(--color-border-active); }
-.iqx-total.live .iqx-total-label i { background: #4af5c0; box-shadow: 0 0 0 0 rgba(74, 245, 192, .5); animation: iqx-pulse 2s infinite; }
+.iqx-total.live .iqx-total-label i { background: #4af5c0; position: relative; }
+/* perf: the ring was an animated box-shadow spread (a repaint every frame); a mint disc behind the same
+   7 px dot scaled to 23 px (7 + 2 x 8 px spread) with the same alpha ramp draws the identical ring on the compositor */
+.iqx-total.live .iqx-total-label i::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: #4af5c0; opacity: 0; pointer-events: none; animation: iqx-pulse 2s infinite; }
 .iqx-total-sum { font-size: 15px; color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }
 .iqx-total-val { font-size: clamp(30px, 4.4vw, 40px); font-weight: 600; letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .iqx-total-val small { font-size: 14px; font-weight: 400; letter-spacing: 0; color: var(--color-text-secondary); }
 .iqx-total-note, .iqx-total-fine { grid-column: 1 / -1; font-size: 12px; color: var(--color-text-secondary); opacity: .7; }
 .iqx-total-note { opacity: .9; color: #d1c4e9; }
-@keyframes iqx-pulse { 0% { box-shadow: 0 0 0 0 rgba(74, 245, 192, .45); } 70% { box-shadow: 0 0 0 8px rgba(74, 245, 192, 0); } 100% { box-shadow: 0 0 0 0 rgba(74, 245, 192, 0); } }
+@keyframes iqx-pulse { 0% { transform: scale(1); opacity: .45; } 70% { transform: scale(3.2857); opacity: 0; } 100% { transform: scale(1); opacity: 0; } }
 
 /* Contact fields */
 .iqx-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
@@ -181,5 +184,5 @@
   .iqx-send > a { justify-content: center; flex: 1 1 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .iqx-total.live .iqx-total-label i { animation: none; }
+  .iqx-total.live .iqx-total-label i, .iqx-total.live .iqx-total-label i::after { animation: none; }
 }
