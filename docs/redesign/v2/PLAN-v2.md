@@ -29,10 +29,13 @@ Started 2026-11-30 ~20:50. The owner rejected v1 (on UAT): laggy, not smooth, no
 | 2 | Build (5 tracks in worktrees: engine, assets A/B, home, pages) | 5 | HANDOFF-*.md | done |
 | 2b | Integrate on v2-integrate, CSP hardening (same-origin KTX2 worker, no unsafe-eval), stills mode for weak devices | 1 | v2-integrate | done |
 | 3 | Perf rounds r1-r9 (quiet machine, headed Edge, real wheel) + final QA + polish | 1 | PERF-FINAL.md, HANDOFF-qa.md, qa/ | done |
-| 4 | UAT deploy (redesign-2027 + staging fast-forwarded to v2-integrate 60a4d14), Edge, email | 1 | live | running (2026-12-01) |
+| 4 | UAT deploy (redesign-2027 = staging = v2-integrate = ab1aba5), Edge, email | 1 | live | done (2026-12-01) |
 
 ## End state (2026-12-01)
 - Every target met on old laptop, mid and low phones, all pages (d60 0.4-3.9%), settle 319 ms, CLS <= 0.037; second visits 0% dropped everywhere.
 - Known limit: a first-ever desktop visit drops ~2.1-2.6% at 145 Hz (target 2%) from Edge GPU pipeline compiles; full-size warm-up exists behind ?sw but stays off (hero hitches).
-- Open: home layout audit after the copy-fade change, article console check, unused main CSS preload warning, native Arabic review, stage 8 directory pack. Prod merge only after owner sign-off (main needs --no-ff).
+- UAT live check (2026-12-01): 3D canvas + assets load, AdSense and mkcyber present; manifest fetch now sends credentials (was blocked behind Cloudflare Access, UAT only).
+- UAT email sent 2026-12-01 (Resend 01a22f30, delivered, Gmail Primary confirmed). Console: home 0 errors, article 0 errors / 0 warnings.
+- Local gotcha: `npm run build` needs `npm install` after pulling (missing @types/three locally fails tsc); Cloudflare uses bun, keep bun.lock in sync.
+- Open: unused main CSS preload warning, native Arabic review, stage 8 directory pack. Prod merge only after owner sign-off (main needs --no-ff).
 - Phone preview of v2-integrate: https://v2-integrate.raltech-staging.pages.dev (noindex).
