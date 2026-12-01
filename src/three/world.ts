@@ -154,13 +154,20 @@ const SCREEN_VS = /* glsl */ `
 const SCREEN_FS = /* glsl */ `
   uniform sampler2D map;
   uniform float uHas, uOff, uScale, uPower;
+  uniform float uRad, uIn, uAsp, uSx;
   uniform vec3 uTint;
   varying vec2 vUv;
   void main() {
     #include <clipping_planes_fragment>
     vec3 c;
+    // phones: the shot sits inside a rounded screen with a thin black glass border (uRad/uIn in plane-height units)
+    vec2 hs = vec2(uAsp * 0.5, 0.5), q = (vUv - 0.5) * vec2(uAsp, 1.0);
+    if (uRad > 0.0 && length(max(abs(q) - hs + uRad, 0.0)) - uRad > 0.0) discard;
+    vec2 st = 0.5 + (vUv - 0.5) / (1.0 - 2.0 * uIn / vec2(uAsp, 1.0));
+    st.x = 0.5 + (st.x - 0.5) * uSx;
+
     if (uHas > 0.5) {
-      c = texture2D(map, vec2(vUv.x, uOff + (1.0 - vUv.y) * uScale)).rgb * uTint;
+      c = texture2D(map, vec2(st.x, uOff + (1.0 - clamp(st.y, 0.0, 1.0)) * uScale)).rgb * uTint;
     } else {
       // never blank: a soft skeleton UI until the real screenshot lands
       c = mix(vec3(0.012, 0.008, 0.03), vec3(0.05, 0.025, 0.1), vUv.y);
@@ -168,6 +175,10 @@ const SCREEN_FS = /* glsl */ `
       float w = 0.25 + 0.5 * fract(sin(row * 12.9898) * 43758.5453);
       float bar = step(0.45, fract((1.0 - vUv.y) * 11.0)) * step(0.08, vUv.x) * step(vUv.x, 0.08 + w);
       c += bar * vec3(0.05, 0.035, 0.09) + step(0.93, vUv.y) * vec3(0.04, 0.02, 0.07);
+    }
+    if (uIn > 0.0) {
+      float ri = max(uRad - uIn, 0.0);
+      c = mix(c, vec3(0.004, 0.003, 0.01), smoothstep(-0.002, 0.002, length(max(abs(q) - hs + uIn + ri, 0.0)) - ri));
     }
     vec2 e = min(vUv, 1.0 - vUv);
     c *= mix(0.72, 1.0, smoothstep(0.0, 0.035, min(e.x, e.y)));
@@ -240,6 +251,7 @@ export function buildWorld(ctx: WorldCtx): World {
       vs: SCREEN_VS, fs: SCREEN_FS, side: THREE.DoubleSide, clip: !!clip,
       u: {
         map: { value: null }, uHas: { value: 0 }, uOff: { value: 0 }, uScale: { value: 1 }, uPower: { value: 1 },
+        uRad: { value: 0 }, uIn: { value: 0 }, uAsp: { value: aspect }, uSx: { value: 1 },
         // shots never read as white; the light-theme RAL HR UI is pulled down into the violet night
         uTint: { value: slot.startsWith("hr-") ? new THREE.Vector3(0.46, 0.42, 0.56) : new THREE.Vector3(0.88, 0.88, 0.88) },
       },
@@ -250,6 +262,11 @@ export function buildWorld(ctx: WorldCtx): World {
     return r;
   };
 
+  /** Phone screens: rounded corners like the bezel plus a thin black inset, so the shot never pokes past the frame. */
+  const roundScreen = (r: ScreenRef) => {
+    const u = r.mat.uniforms;
+    u.uAsp.value = r.aspect; u.uRad.value = 0.15 * r.aspect; u.uIn.value = 0.035 * r.aspect;
+  };
   // ---- devices (procedural stand-ins; GLBs replace the body) ----
   interface Device { kind: "laptop" | "phone" | "phoneA"; group: THREE.Group; proc: THREE.Group; screen: ScreenRef; clip?: THREE.Plane; lid?: THREE.Object3D }
   const devices: Device[] = [];
@@ -282,7 +299,8 @@ export function buildWorld(ctx: WorldCtx): World {
     const g = new THREE.Group(), proc = new THREE.Group();
     g.add(proc);
     proc.add(new THREE.Mesh(new RoundedBoxGeometry(0.76, 1.52, 0.1, 3, 0.09), matcapMat("#b8a9e0")));
-    const screen = screenRef(slot, 0.469);
+    const screen = screenRef(slot, 0.69 / 1.47);
+    roundScreen(screen);
     const sm = new THREE.Mesh(new THREE.PlaneGeometry(0.69, 1.47), screen.mat);
     sm.position.z = 0.052;
     proc.add(sm);
@@ -1476,6 +1494,8 @@ export function buildWorld(ctx: WorldCtx): World {
         s.mat.uniforms.map.value = tex;
         s.mat.uniforms.uHas.value = 1;
         s.mat.uniforms.uScale.value = Math.min(1, w / s.aspect / h);
+        if (s.mat.uniforms.uRad.value > 0) roundScreen(s);
+        s.mat.uniforms.uSx.value = Math.min(1, (s.aspect * h) / w); // cover-fit: crop a wide shot, never stretch it
       }
     },
     attachGLB: (kind, root) => attachKit(kind, root),

@@ -134,15 +134,26 @@ const SCREEN_FS = /* glsl */ `
   #include <fog_pars_fragment>
   uniform sampler2D map;
   uniform float uHas, uScale, uPower;
+  uniform float uRad, uIn, uAsp, uSx;
   varying vec2 vUv;
   void main() {
     vec3 c;
-    if (uHas > 0.5) c = texture2D(map, vec2(vUv.x, (1.0 - vUv.y) * uScale)).rgb;
+    // phones: the shot sits inside a rounded screen with a thin black glass border (uRad/uIn in plane-height units)
+    vec2 hs = vec2(uAsp * 0.5, 0.5), q = (vUv - 0.5) * vec2(uAsp, 1.0);
+    if (uRad > 0.0 && length(max(abs(q) - hs + uRad, 0.0)) - uRad > 0.0) discard;
+    vec2 st = 0.5 + (vUv - 0.5) / (1.0 - 2.0 * uIn / vec2(uAsp, 1.0));
+    st.x = 0.5 + (st.x - 0.5) * uSx;
+
+    if (uHas > 0.5) c = texture2D(map, vec2(st.x, (1.0 - clamp(st.y, 0.0, 1.0)) * uScale)).rgb;
     else {
       c = mix(vec3(0.012, 0.008, 0.03), vec3(0.05, 0.025, 0.1), vUv.y);
       float row = floor((1.0 - vUv.y) * 11.0);
       float w = 0.25 + 0.5 * fract(sin(row * 12.9898) * 43758.5453);
       c += step(0.45, fract((1.0 - vUv.y) * 11.0)) * step(0.08, vUv.x) * step(vUv.x, 0.08 + w) * vec3(0.05, 0.035, 0.09);
+    }
+    if (uIn > 0.0) {
+      float ri = max(uRad - uIn, 0.0);
+      c = mix(c, vec3(0.004, 0.003, 0.01), smoothstep(-0.002, 0.002, length(max(abs(q) - hs + uIn + ri, 0.0)) - ri));
     }
     vec2 e = min(vUv, 1.0 - vUv);
     c *= mix(0.72, 1.0, smoothstep(0.0, 0.03, min(e.x, e.y)));
@@ -217,7 +228,8 @@ export function buildWorldHr(ctx: WorldCtx): World {
 
   const screenMat = (slot: string, aspect: number) => {
     const mat = new THREE.ShaderMaterial({
-      uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), map: { value: null }, uHas: { value: 0 }, uScale: { value: 1 }, uPower: { value: 0 } },
+      uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), map: { value: null }, uHas: { value: 0 }, uScale: { value: 1 }, uPower: { value: 0 },
+        uRad: { value: 0 }, uIn: { value: 0 }, uAsp: { value: aspect }, uSx: { value: 1 } },
       vertexShader: SCREEN_VS, fragmentShader: SCREEN_FS, fog: true,
     });
     const ref: ScreenRef = { slot, aspect, mat, scroll: 0 };
@@ -226,13 +238,17 @@ export function buildWorldHr(ctx: WorldCtx): World {
   };
   const fitScale = (ref: ScreenRef) => {
     const d = shotDims.get(ref.slot);
-    if (d) ref.mat.uniforms.uScale.value = Math.min(1, d[0] / ref.aspect / d[1]);
+    const u = ref.mat.uniforms;
+    u.uAsp.value = ref.aspect;
+    if (u.uRad.value > 0) { u.uRad.value = 0.15 * ref.aspect; u.uIn.value = 0.035 * ref.aspect; }
+    if (d) { u.uScale.value = Math.min(1, d[0] / ref.aspect / d[1]); u.uSx.value = Math.min(1, (ref.aspect * d[1]) / d[0]); }
   };
 
   /** A floating glass panel (monitor) or phone with a real screenshot. */
   const device = (kind: "monitor" | "phone", slot: string, W: number, H: number, haloOn = true) => {
     const group = new THREE.Group();
     const ref = screenMat(slot, W / H);
+    if (kind === "phone") { ref.mat.uniforms.uRad.value = 0.15 * ref.aspect; ref.mat.uniforms.uIn.value = 0.035 * ref.aspect; }
     const screen = new THREE.Mesh(plane, ref.mat);
     screen.scale.set(W, H, 1);
     screen.position.z = 0.051;
