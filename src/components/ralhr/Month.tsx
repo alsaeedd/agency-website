@@ -4,6 +4,7 @@ import { calm, money } from './charts'
 import { EMPLOYER_LADDER } from './data'
 import { useIsoLayoutEffect } from '../../isoLayoutEffect'
 import { addScene, absTop, clamp01, isStatic } from '../home/scrollStage'
+import { getLenis } from '../../three/bus'
 
 // "One month, three moments": a starter, payday with the WPS file, and a leaver, each with a small live UI.
 
@@ -190,7 +191,30 @@ function useMonthStory(sec: React.RefObject<HTMLElement | null>, onActive: (i: n
         }
       },
     })
-    return () => { stop(); root.classList.remove('mo-on'); clear() }
+    // #oct-N links (round 10): the chapters stack in one sticky stage, so a native anchor jump lands on the stage
+    // top (chapter 1); go to the point of the track where that chapter is fully on instead
+    let hr = 0, ht = 0
+    const goHash = () => {
+      const i = chs.findIndex((c) => '#' + c.id === location.hash)
+      if (i < 0 || !mq.matches) return
+      if (!on) { on = true; root.classList.add('mo-on') }
+      const y = absTop(story) + ((i + 0.5) / chs.length) * (story.offsetHeight - window.innerHeight)
+      const lenis = getLenis()
+      if (lenis) lenis.scrollTo(y, { immediate: true })
+      else window.scrollTo(0, y)
+    }
+    const onHash = () => { cancelAnimationFrame(hr); hr = requestAnimationFrame(goHash) }
+    const kick = () => { onHash(); window.clearTimeout(ht); ht = window.setTimeout(() => { onHash(); ht = window.setTimeout(onHash, 600) }, 400) }
+    if (location.hash.startsWith('#oct-')) {
+      if (document.readyState === 'complete') kick()
+      else window.addEventListener('load', kick, { once: true })
+    }
+    window.addEventListener('hashchange', onHash)
+    return () => {
+      stop(); cancelAnimationFrame(hr); window.clearTimeout(ht)
+      window.removeEventListener('load', kick); window.removeEventListener('hashchange', onHash)
+      root.classList.remove('mo-on'); clear()
+    }
   }, [])
 }
 

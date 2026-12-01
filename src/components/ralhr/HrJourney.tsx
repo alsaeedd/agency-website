@@ -15,6 +15,7 @@ import './HrJourney.css'
  * - One gsap.ticker callback: native scroll number, two damping stages, overlay writes
  *   (transform/opacity only), then the 3D frame. Sticky stage, no pinning.
  * - T0/T1 or no WebGL2: stills mode, each chapter's real screenshot in a glass frame, no three.js.
+ * - Live drop on a touch device (T2 -> T1/T0): those stills fade in over the running canvas, then the engine goes.
  * - Reduced motion: chapters stacked with their screenshots.
  */
 
@@ -219,13 +220,13 @@ export default function HrJourney({ hero, label }: { hero: ReactNode; label: str
       }
     }
 
-    let disposed = false
+    let disposed = false, gone3D = false, handoff = 0
     const ric = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback
     const boot = () => {
       Promise.all([import('../../three/engine'), import('../../three/worldHr')])
         .then(([m, w]) => m.createEngine({ host, lang, tier: getDeviceProfile().ptier, coarse: profile.coarse, mod: w.hrMod(lang) }))
         .then((e) => {
-          if (disposed) { e.dispose(); return }
+          if (disposed || gone3D) { e.dispose(); return }
           engine = e
           engine.resize()
           host.classList.add('is-on')
@@ -233,6 +234,41 @@ export default function HrJourney({ hero, label }: { hero: ReactNode; label: str
         .catch((err) => { console.warn('[hr-journey] 3D unavailable, stills fallback', err); goStills() })
     }
     const bootId = !use3D ? 0 : ric ? ric(boot, { timeout: 1200 }) : window.setTimeout(boot, 300)
+
+    // ---- live drop on a touch device (T2 -> T1/T0): the designed stills take over, never a frozen canvas ----
+    // Same hand-off as home (Journey.tsx): the chapter's real screenshot decodes first (5 s cap), the stills layer
+    // fades in over the still-running canvas while the canvas fades out, then the engine goes. Copy and scroll
+    // length are the same in both modes, so nothing moves under the reader.
+    const onTier = (ev: Event) => {
+      const t = (ev as CustomEvent<{ tier: number }>).detail?.tier
+      if (!(profile.coarse || profile.phone) || !use3D || gone3D || typeof t !== 'number' || t >= 2) return
+      gone3D = true
+      if (!engine) { goStills(); return }
+      stills = true
+      lastS = -1
+      lastSh.fill(-1)
+      root.classList.add('hj--handoff')
+      overlay(p)
+      const imgs = shots
+        .filter((el) => parseFloat(el.style.opacity || '0') > 0.01)
+        .map((el) => el.querySelector('img'))
+        .filter((im): im is HTMLImageElement => !!im)
+      const t0 = performance.now()
+      const wait = () => {
+        if (disposed) return
+        if (imgs.some((im) => !(im.complete && im.naturalWidth > 0)) && performance.now() - t0 < 5000) { handoff = window.setTimeout(wait, 100); return }
+        root.classList.add('hj--handoff-in')
+        handoff = window.setTimeout(() => {
+          root.classList.add('jr--stills', 'hj--stills')
+          root.classList.remove('hj--handoff', 'hj--handoff-in')
+          const old = engine
+          engine = null
+          old?.dispose()
+        }, 650)
+      }
+      wait()
+    }
+    window.addEventListener('ral:tier', onTier)
 
     return () => {
       disposed = true
@@ -246,8 +282,10 @@ export default function HrJourney({ hero, label }: { hero: ReactNode; label: str
       window.removeEventListener('touchstart', onTouch)
       window.removeEventListener('touchend', onTouch)
       window.removeEventListener('touchcancel', onTouch)
+      window.removeEventListener('ral:tier', onTier)
+      window.clearTimeout(handoff)
       engine?.dispose(); engine = null
-      root.classList.remove('jr--stills', 'hj--stills')
+      root.classList.remove('jr--stills', 'hj--stills', 'hj--handoff', 'hj--handoff-in')
     }
   }, [lang, C])
 

@@ -30,6 +30,8 @@ export interface JourneyMod {
   sceneStarts: number[];
   mood?: number[][];
   kits?: string[];
+  /** the slow scope-rest orbit (home, p 0.255 to 0.33); false keeps the camera still there */
+  orbit?: boolean;
   /** phone + tablet camera framing; home uses portrait.ts */
   portrait?: typeof portraitFrame;
 }
@@ -144,7 +146,7 @@ export async function createEngine(o: EngineOpts): Promise<Engine> {
     let fov = KEYS[i][3] + (KEYS[i + 1][3] - KEYS[i][3]) * te;
     fov = (M?.portrait ?? portraitFrame)(p, P, L, fov, camera.aspect);
     // scope rest: the camera slowly orbits the blueprint laptop
-    const orb = sm(0.255, 0.285, p) * (1 - sm(0.296, 0.33, p));
+    const orb = M?.orbit === false ? 0 : sm(0.255, 0.285, p) * (1 - sm(0.296, 0.33, p));
     if (orb > 0) P.sub(L).applyAxisAngle(UP, Math.sin((performance.now() / 1000) * 0.22) * 0.2 * orb).add(L);
     // end: a slow settle, the camera breathes around the mark
     const ew = sm(0.94, 0.975, p);

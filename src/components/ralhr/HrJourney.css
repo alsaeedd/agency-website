@@ -19,6 +19,10 @@
 /* stills mode (T0/T1, no WebGL2): each chapter's real screenshot in a glass frame */
 .hj-stills { position: absolute; inset: 0; z-index: 1; pointer-events: none; display: none; }
 .hj--stills .hj-stills { display: block; }
+/* live drop on a phone (T2 -> T1/T0): the stills fade in over the running canvas while it fades out, then it goes */
+.hj--handoff .hj-stills { display: block; opacity: 0; transition: opacity 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94); }
+.hj--handoff-in .hj-stills { opacity: 1; }
+.hj--handoff-in .jr-canvas.is-on { opacity: 0; transition: opacity 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94); }
 .hj-shot {
   --w: min(56vw, 900px);
   position: absolute; top: 50%; inset-inline-end: 4vw; width: var(--w); aspect-ratio: 1.6; margin-top: calc(var(--w) * -0.3125);

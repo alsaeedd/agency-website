@@ -62,6 +62,11 @@ export function hrPortrait(p: number, P: THREE.Vector3, L: THREE.Vector3, fov: n
   const fit = 1.9 / (Math.tan((f * Math.PI) / 360) * aspect);
   const k = (1 + 0.55 * portrait) * (1 - b) + Math.max(1, fit / dist) * b;
   P.sub(L).multiplyScalar(1 + (k - 1) * near).add(L);
+  // round 10: on phones the monitor sat high over an empty floor band above the copy. Past the hero the camera and
+  // its target rise together (a pure shift, same angle), so the monitor sits lower in the frame; tablets keep their
+  // framing (the shift is gone by portrait 0.7)
+  const dy = 0.4 * b * Math.min(1, Math.max(0, (portrait - 0.7) / 0.8));
+  if (dy > 0) { P.y += dy; L.y += dy; }
   return f;
 }
 
@@ -71,7 +76,8 @@ export function hrMod(lang: Lang): JourneyMod {
   // 1.2 further back in AR (the monitor corner touched the copy at 1440); EN framing is unchanged
   const back = (p: number) => (sx < 0 && (p === 0.41 || p === 0.645) ? 1.2 : 0);
   const keys = KEYS_EN.map(([p, a, b, f]) => [p, [a[0] * sx, a[1], a[2] + back(p)], [b[0] * sx, b[1], b[2]], f] as Key);
-  return { buildWorld: buildWorldHr, keys, overlays: HR_OVERLAYS, sceneStarts: HR_STARTS, mood: MOOD, kits: ["a/monitor", "a/phone"], portrait: hrPortrait };
+  // round 10: no scope orbit on the HR payslips rest (it only swayed the slips fan sideways and kept the canvas redrawing)
+  return { buildWorld: buildWorldHr, keys, overlays: HR_OVERLAYS, sceneStarts: HR_STARTS, mood: MOOD, kits: ["a/monitor", "a/phone"], portrait: hrPortrait, orbit: false };
 }
 
 const COL = {

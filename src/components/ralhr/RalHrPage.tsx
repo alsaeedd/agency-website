@@ -314,7 +314,8 @@ export default function RalHrPage() {
     const mine = () => { user = true }
     const evs = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const
     if (hash && document.getElementById(hash)) {
-      const align = () => { if (!user) document.getElementById(hash)?.scrollIntoView() }
+      // a stacked month chapter (#oct-N) is placed by Month.tsx along its scroll track, not by its box
+      const align = () => { const t = document.getElementById(hash); if (!user && t && !t.matches('.mo-on .hp-ch')) t.scrollIntoView() }
       align()
       evs.forEach((n) => window.addEventListener(n, mine, { passive: true }))
       ;[400, 1000, 2000].forEach((t) => timers.push(window.setTimeout(align, t)))
