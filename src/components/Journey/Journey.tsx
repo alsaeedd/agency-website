@@ -186,7 +186,8 @@ export default function Journey({ onContactClick, onWork }: Props) {
       for (let i = 0; i < chips.length; i++) {
         const r = WEB_RESTS[i];
         const a = i === 0 ? 0.376 : r - 0.02, b = i === chips.length - 1 ? 0.49 : r + 0.02;
-        const o = smooth(a - 0.008, a, p) * (1 - smooth(b, b + 0.008, p));
+        // hand off without overlap: the outgoing chip is gone before the next one fades in (they share one spot)
+        const o = smooth(a, a + 0.008, p) * (1 - smooth(b - 0.008, b, p));
         if (Math.abs(o - lastC[i]) < 0.002) continue;
         lastC[i] = o;
         chips[i].style.opacity = o.toFixed(3);

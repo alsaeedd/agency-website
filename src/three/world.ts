@@ -166,16 +166,13 @@ const SCREEN_FS = /* glsl */ `
     vec2 st = 0.5 + (vUv - 0.5) / (1.0 - 2.0 * uIn / vec2(uAsp, 1.0));
     st.x = 0.5 + (st.x - 0.5) * uSx;
 
-    if (uHas > 0.5) {
-      c = texture2D(map, vec2(st.x, uOff + (1.0 - clamp(st.y, 0.0, 1.0)) * uScale)).rgb * uTint;
-    } else {
-      // never blank: a soft skeleton UI until the real screenshot lands
-      c = mix(vec3(0.012, 0.008, 0.03), vec3(0.05, 0.025, 0.1), vUv.y);
-      float row = floor((1.0 - vUv.y) * 11.0);
-      float w = 0.25 + 0.5 * fract(sin(row * 12.9898) * 43758.5453);
-      float bar = step(0.45, fract((1.0 - vUv.y) * 11.0)) * step(0.08, vUv.x) * step(vUv.x, 0.08 + w);
-      c += bar * vec3(0.05, 0.035, 0.09) + step(0.93, vUv.y) * vec3(0.04, 0.02, 0.07);
-    }
+    // never black: lit violet glass with a soft skeleton UI until the real screenshot lands, then the shot fades in (uHas 0..1)
+    c = mix(vec3(0.03, 0.017, 0.064), vec3(0.068, 0.036, 0.13), vUv.y);
+    float row = floor((1.0 - vUv.y) * 11.0);
+    float w = 0.25 + 0.5 * fract(sin(row * 12.9898) * 43758.5453);
+    float bar = step(0.45, fract((1.0 - vUv.y) * 11.0)) * step(0.08, vUv.x) * step(vUv.x, 0.08 + w);
+    c += bar * vec3(0.05, 0.035, 0.09) + step(0.93, vUv.y) * vec3(0.04, 0.02, 0.07);
+    if (uHas > 0.0) c = mix(c, texture2D(map, vec2(st.x, uOff + (1.0 - clamp(st.y, 0.0, 1.0)) * uScale)).rgb * uTint, uHas);
     if (uIn > 0.0) {
       float ri = max(uRad - uIn, 0.0);
       c = mix(c, vec3(0.004, 0.003, 0.01), smoothstep(-0.002, 0.002, length(max(abs(q) - hs + uIn + ri, 0.0)) - ri));
@@ -232,6 +229,7 @@ export function buildWorld(ctx: WorldCtx): World {
   const matcap = matcapTex();
   const disposables: { dispose(): void }[] = [glow, matcap, scene.background as THREE.Texture];
   const screens: ScreenRef[] = [];
+  if (typeof location !== "undefined" && /[?&]jdebug/.test(location.search)) (window as unknown as { __scr: unknown }).__scr = screens;
   const groups: THREE.Group[] = [];
   const ambient: ((t: number) => void)[] = [];
   const timeU = { value: 0 };
@@ -257,6 +255,9 @@ export function buildWorld(ctx: WorldCtx): World {
       },
     });
     if (clip) mat.clippingPlanes = [clip];
+    // screens sit 2 mm off their bezel or body: pull them toward the camera in depth so 16/24-bit phone depth buffers
+    // never let the body poke through (z-fighting reads as flicker while the camera moves)
+    mat.polygonOffset = true; mat.polygonOffsetFactor = -1; mat.polygonOffsetUnits = -4;
     const r = { slot, aspect, mat, scroll: 0 };
     screens.push(r);
     return r;
@@ -1087,7 +1088,11 @@ export function buildWorld(ctx: WorldCtx): World {
 
   const WIN: [number, number][] = [[-1, 0.17], [0.05, 0.275], [0.17, 0.353], [0.3, 0.535], [0.46, 0.665], [0.565, 0.79], [0.675, 0.93], [0.79, 2]];
 
+  let lastT = -1;
   const update = (p: number, time: number, vel: number, cam: THREE.PerspectiveCamera) => {
+    const dt = lastT < 0 ? 0 : Math.min(0.05, Math.max(0, time - lastT));
+    lastT = time;
+    for (const s of screens) { const u = s.mat.uniforms.uHas; if (u.value > 0 && u.value < 1) u.value = Math.min(1, u.value + dt / 0.4); }
     timeU.value = time;
     velU.value = Math.min(vel, 0.5);
     (scene.userData.dustCam as { value: THREE.Vector3 }).value.copy(cam.position);
@@ -1492,7 +1497,8 @@ export function buildWorld(ctx: WorldCtx): World {
     setShot(slot, tex, w, h) {
       for (const s of screens) if (s.slot === slot) {
         s.mat.uniforms.map.value = tex;
-        s.mat.uniforms.uHas.value = 1;
+        // fade the shot in over the glass (update() ramps it) instead of a hard swap; a re-set never re-fades
+        if (s.mat.uniforms.uHas.value <= 0) s.mat.uniforms.uHas.value = 0.001;
         s.mat.uniforms.uScale.value = Math.min(1, w / s.aspect / h);
         if (s.mat.uniforms.uRad.value > 0) roundScreen(s);
         s.mat.uniforms.uSx.value = Math.min(1, (s.aspect * h) / w); // cover-fit: crop a wide shot, never stretch it
