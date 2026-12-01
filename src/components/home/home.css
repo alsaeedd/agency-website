@@ -72,13 +72,16 @@
   padding-inline: max(clamp(1rem, 4vw, 2.5rem), calc((100vw - 1240px) / 2 + 2.5rem));
   will-change: transform;
 }
-.wk-card { flex: 0 0 var(--wk-w); transform-origin: 50% 40%; will-change: transform, opacity; }
+/* width as well as flex-basis: WebKit sizes a max-content flex track from each item's content
+   (full size screenshots, text), not its flex-basis, so the track came out ~1850px too wide and
+   the gallery slid past card 09 into empty black space with the counter back on 01 */
+.wk-card { flex: 0 0 var(--wk-w); width: var(--wk-w); transform-origin: 50% 40%; will-change: transform, opacity; }
 .wk-shell { position: relative; display: block; padding: 6px; border-radius: 1.6rem; color: inherit; text-decoration: none; }
 .wk-core { display: block; overflow: hidden; border-radius: calc(1.6rem - 6px); background: var(--color-surface); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08); }
 .wk-url { margin-inline-start: .6rem; overflow: hidden; color: var(--color-text-secondary); direction: ltr; font: 500 .72rem/1 var(--font-mono); text-overflow: ellipsis; white-space: nowrap; }
 .wk-media { overflow: hidden; }
 .wk-media img { aspect-ratio: 16 / 10; object-fit: cover; object-position: top; transition: transform 1.1s var(--ease-out-expo); }
-.wk-shell:hover .wk-media img { transform: scale(1.03); }
+a.wk-shell:hover .wk-media img { transform: scale(1.03); }
 .wk-phone {
   position: absolute; bottom: -7%; inset-inline-end: -4%; width: 24%; overflow: hidden;
   border: 4px solid #1d1430; border-radius: 1.1rem; background: #1d1430;
@@ -93,7 +96,7 @@
 .wk-links a { display: inline-flex; align-items: center; gap: .35rem; min-height: 40px; color: var(--color-text); text-decoration: underline 1px var(--color-border-active); text-underline-offset: .4em; transition: text-decoration-color .3s; }
 .wk-links a:hover { text-decoration-color: #a78bfa; }
 .wk-end {
-  flex-basis: min(22rem, 70vw); display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 1.5rem;
+  flex-basis: min(22rem, 70vw); width: min(22rem, 70vw); display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 1.5rem;
   padding: 2rem; border: 1px dashed var(--color-border-active); border-radius: 1.6rem;
 }
 .wk-end-h { font-size: clamp(1.4rem, 2.4vw, 1.9rem); font-weight: 600; line-height: 1.15; letter-spacing: -.02em; }
@@ -328,7 +331,17 @@
 .cl-row::before, .cl-row::after { content: ""; position: absolute; top: 0; bottom: 0; z-index: 1; width: 14vw; pointer-events: none; }
 .cl-row::before { left: 0; background: linear-gradient(90deg, var(--color-bg), transparent); }
 .cl-row::after { right: 0; background: linear-gradient(-90deg, var(--color-bg), transparent); }
-.cl-track { position: absolute; top: 0; left: 50%; display: flex; gap: clamp(1rem, 3.5vw, 3rem); width: max-content; transform: translate3d(-50%, 0, 0); will-change: transform; }
+/* self-running marquee: 3 copies, end padding = gap so -33.333% is exactly one copy (seamless).
+   Pure CSS keyframes, compositor only, runs on every tier; only reduced motion stops it. */
+.cl-track {
+  --cl-gap: clamp(1rem, 3.5vw, 3rem);
+  position: absolute; top: 0; inset-inline-start: 0; display: flex; gap: var(--cl-gap); padding-inline-end: var(--cl-gap);
+  width: max-content; will-change: transform; animation: cl-marquee 32s linear infinite;
+}
+.cl-row + .cl-row .cl-track { animation-duration: 35s; animation-direction: reverse; }
+[dir="rtl"] .cl-track { animation-name: cl-marquee-rtl; }
+@keyframes cl-marquee { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-33.333%, 0, 0); } }
+@keyframes cl-marquee-rtl { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(33.333%, 0, 0); } }
 .cl-logo {
   position: relative; flex: none; display: grid; place-items: center; width: 168px; height: 112px;
   border-radius: 1.25rem; color: inherit; text-decoration: none; opacity: .82;
@@ -348,7 +361,15 @@
   .cl-row { height: 80px; }
   .cl-logo { width: 116px; height: 80px; border-radius: 1rem; }
   .cl-label { display: none; }
+  /* prod's phone speed (same px per second) */
+  .cl-track { animation-duration: 10s; }
+  .cl-row + .cl-row .cl-track { animation-duration: 11.5s; }
 }
+@media (max-width: 480px) {
+  .cl-track { animation-duration: 8s; }
+  .cl-row + .cl-row .cl-track { animation-duration: 9.5s; }
+}
+@media (prefers-reduced-motion: reduce) { .cl-track { animation: none; } }
 
 /* ── Closing ────────────────────────────────────────────────────────── */
 .end { overflow: clip; border-top: 1px solid var(--color-border); background: var(--color-surface); padding-block: clamp(6rem, 14vw, 10rem); text-align: center; }
@@ -379,7 +400,7 @@ html[data-motion="static"] .pr-head { display: none; }
 /* weak tiers skip the phone parallax (Sections.tsx), so no extra layer per card */
 html:not([data-ptier="3"]) .wk-phone { will-change: auto; }
 html[data-motion="static"] .wk-track, html[data-motion="static"] .wk-card, html[data-motion="static"] .wk-phone,
-html[data-motion="static"] .sv-shell, html[data-motion="static"] .sv-dim, html[data-motion="static"] .cl-track,
+html[data-motion="static"] .sv-shell, html[data-motion="static"] .sv-dim,
 html[data-motion="static"] .hr-win, html[data-motion="static"] .hr-back, html[data-motion="static"] .hr-screen,
 html[data-motion="static"] .hr-slip, html[data-motion="static"] .hr-phone, html[data-motion="static"] .pr-svg,
 html[data-motion="static"] .pr-reveal { will-change: auto; }

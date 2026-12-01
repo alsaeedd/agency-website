@@ -160,8 +160,9 @@ export function Work() {
         for (let i = 0; i < cards.length; i++) {
           const rel = (centers[i] - x - railW / 2) / railW;
           const a = Math.min(Math.abs(rel), 1);
-          if (a < bestD) {
-            bestD = a;
+          // unclamped, so the nearest card still wins when every card is a full rail away
+          if (Math.abs(rel) < bestD) {
+            bestD = Math.abs(rel);
             best = i;
           }
           w(cards[i], "transform", `scale(${(1 - a * 0.07).toFixed(4)})`);
@@ -189,31 +190,43 @@ export function Work() {
         </div>
         <div className="wk-rail">
           <ol className="wk-track">
-            {SITES.map((s) => (
-              <li className="wk-card" key={s.key}>
-                <a className="wk-shell" href={s.url} target="_blank" rel="noopener" aria-label={`${L.visit}: ${s.host}`}>
+            {SITES.map((s) => {
+              // a site without a url is shown but never linked (owner request)
+              const inner = (
+                <>
                   <span className="wk-core">
                     <span className="wk-bar" aria-hidden="true">
                       <i /><i /><i />
-                      <span className="wk-url">{s.host}</span>
+                      {s.host && <span className="wk-url">{s.host}</span>}
                     </span>
-                    <Shot className="wk-media" id={s.desk} sizes="(max-width: 767px) 80vw, 600px" alt={`${s.host} home page`} />
+                    <Shot className="wk-media" id={s.desk} sizes="(max-width: 767px) 80vw, 600px" alt={`${s.host ?? s.name.en} home page`} />
                   </span>
                   <span className="wk-phone" aria-hidden="true">
                     <Shot id={s.mob} mobile sizes="(max-width: 767px) 22vw, 150px" />
                   </span>
-                </a>
-                <div className="wk-meta">
-                  <p className="wk-tag">{s.tag[lang]}</p>
-                  <h3 className="wk-name">{s.name[lang]}</h3>
-                  <p className="wk-line">{s.line[lang]}</p>
-                  <p className="wk-links">
-                    <a href={s.url} target="_blank" rel="noopener">{L.visit} <IcoOut /></a>
-                    {s.caseStudy && <a href={localePath(lang, s.caseStudy)}>{L.caseStudy}</a>}
-                  </p>
-                </div>
-              </li>
-            ))}
+                </>
+              );
+              return (
+                <li className="wk-card" key={s.key}>
+                  {s.url ? (
+                    <a className="wk-shell" href={s.url} target="_blank" rel="noopener" aria-label={`${L.visit}: ${s.host}`}>{inner}</a>
+                  ) : (
+                    <div className="wk-shell">{inner}</div>
+                  )}
+                  <div className="wk-meta">
+                    <p className="wk-tag">{s.tag[lang]}</p>
+                    <h3 className="wk-name">{s.name[lang]}</h3>
+                    <p className="wk-line">{s.line[lang]}</p>
+                    {(s.url || s.caseStudy) && (
+                      <p className="wk-links">
+                        {s.url && <a href={s.url} target="_blank" rel="noopener">{L.visit} <IcoOut /></a>}
+                        {s.caseStudy && <a href={localePath(lang, s.caseStudy)}>{L.caseStudy}</a>}
+                      </p>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
             <li className="wk-card wk-end">
               <p className="wk-end-h">{L.allWorkH}</p>
               <Btn kind="ghost" href={localePath(lang, "/work/")}>{L.allWork}</Btn>
@@ -620,32 +633,14 @@ export function RalHrBlock() {
   );
 }
 
-/* ── Clients: prod's two rows of free-floating logos, scroll-linked drift ─ */
+/* ── Clients: prod's two rows of free-floating logos, a self-running
+   CSS marquee (home.css, compositor only, every tier, stops only for
+   prefers-reduced-motion) ─────────────────────────────────────────── */
 export function Clients() {
   const lang = useLang();
   const L = T[lang];
   const ref = useRef<HTMLElement>(null);
   useReveal(ref);
-
-  useIsoLayoutEffect(() => {
-    const sec = ref.current;
-    if (!sec || isStatic()) return;
-    const tracks = Array.from(sec.querySelectorAll<HTMLElement>(".cl-track"));
-    const w = writer();
-    let range = 0;
-    return addScene({
-      measure: () => {
-        const vw = window.innerWidth;
-        range = vw * (vw < 768 ? 0.55 : 0.24);
-        const top = absTop(sec);
-        return [top - window.innerHeight, top + sec.offsetHeight];
-      },
-      update: (p) => {
-        const x = (p - 0.5) * range;
-        tracks.forEach((t, i) => w(t, "transform", `translate3d(calc(-50% + ${(i ? -x : x).toFixed(1)}px),0,0)`));
-      },
-    });
-  }, []);
 
   const half = Math.ceil(CLIENTS.length / 2);
   const rows = [CLIENTS.slice(0, half), CLIENTS.slice(half)];
