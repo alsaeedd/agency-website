@@ -25,8 +25,10 @@ const LOCAL = process.env.LOCALAPPDATA || '';
 for (const bin of [path.join(LOCAL, 'Programs', 'KTX-Software', 'app', 'bin'), 'C:/Program Files/KTX-Software/bin']) {
   if (fs.existsSync(bin)) process.env.PATH = `${bin}${path.delimiter}${process.env.PATH}`;
 }
-// hi = T3 desktops, lo = phones and T1/T2 desktops, thumb = the instant stand-in
-const SIZES = { desktop: { hi: 1536, lo: 1024, thumb: 160 }, mobile: { hi: 768, lo: 384, thumb: 96 }, full: { hi: 1024, lo: 768, thumb: 160 } };
+// thumb = the instant stand-in
+// hi = desktops (any tier), lo = phones. Budgets: hi about 10 MB, lo about 5 MB over every shot. On a phone a laptop
+// screen is about 300 CSS px (600 device px at DPR 2), so 576 wide lands near 1:1 and phone mockups need 320; desktops get 1024/768.
+const SIZES = { desktop: { hi: 1024, lo: 576, thumb: 160 }, mobile: { hi: 448, lo: 320, thumb: 96 }, full: { hi: 768, lo: 576, thumb: 160 } };
 const args = process.argv.slice(2);
 const only = args.includes('--only') ? new Set(args[args.indexOf('--only') + 1].split(',')) : null;
 const force = args.includes('--force');
@@ -38,13 +40,13 @@ const run = (cmd, a) => new Promise((res, rej) => {
   p.on('error', rej);
   p.on('close', (c) => (c ? rej(new Error(`${cmd} exit ${c}: ${e.slice(-500)}`)) : res()));
 });
-// most mip levels (max 6) where every level stays a multiple of 4, with the height within 1.5 % of the true aspect
+// most mip levels (max 6) where every level stays a multiple of 4, with the height within 5 % of the true aspect (UV mapping hides the squash, only a few rows of resolution move)
 const snap = (W, aspect) => {
   for (let L = 6; L >= 3; L--) {
     const m = 4 << (L - 1);
     if (W % m) continue;
     const H = Math.max(m, Math.round((W * aspect) / m) * m);
-    if (Math.abs(H / (W * aspect) - 1) < 0.015) return { W, H, L };
+    if (Math.abs(H / (W * aspect) - 1) < 0.05) return { W, H, L };
   }
   return { W, H: Math.round((W * aspect) / 4) * 4, L: 1 };
 };
@@ -68,7 +70,7 @@ for (const img of man.images) {
         const png = path.join(TMP, `${img.id}-${W}.png`);
         await run('ffmpeg', ['-y', '-loglevel', 'error', '-i', srcFile, '-vf', `scale=${W}:${H}:flags=lanczos`, '-pix_fmt', 'rgb24', png]);
         await run('ktx', ['create', '--format', 'R8G8B8_SRGB', '--assign-tf', 'srgb', '--encode', 'uastc', '--uastc-quality', '2',
-          '--uastc-rdo', '--uastc-rdo-l', '2', '--zstd', '18', '--generate-mipmap', '--mipmap-filter', 'lanczos4', '--levels', String(L), png, file]);
+          '--uastc-rdo', '--uastc-rdo-l', '4', '--uastc-rdo-d', '32768', '--zstd', '20', '--generate-mipmap', '--mipmap-filter', 'lanczos4', '--levels', String(L), png, file]);
         fs.rmSync(png, { force: true });
       }
       out.push({ use, w: W, h: H, levels: L, path: rel, bytes: fs.statSync(file).size });
