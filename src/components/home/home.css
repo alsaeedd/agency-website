@@ -331,8 +331,10 @@ a.wk-shell:hover .wk-media img { transform: scale(1.03); }
 .cl-row::before, .cl-row::after { content: ""; position: absolute; top: 0; bottom: 0; z-index: 1; width: 14vw; pointer-events: none; }
 .cl-row::before { left: 0; background: linear-gradient(90deg, var(--color-bg), transparent); }
 .cl-row::after { right: 0; background: linear-gradient(-90deg, var(--color-bg), transparent); }
-/* self-running marquee: 3 copies, end padding = gap so -33.333% is exactly one copy (seamless).
-   Pure CSS keyframes, compositor only, runs on every tier; only reduced motion stops it. */
+/* self-running marquee: 4 copies, end padding = gap so -25% is exactly one copy (seamless).
+   Pure CSS keyframes, compositor only, runs on every tier; only reduced motion stops it.
+   .cl-drift (Sections.tsx) adds the scroll-linked offset on top, wrapped to one copy. */
+.cl-drift { position: absolute; inset: 0; will-change: transform; }
 .cl-track {
   --cl-gap: clamp(1rem, 3.5vw, 3rem);
   position: absolute; top: 0; inset-inline-start: 0; display: flex; gap: var(--cl-gap); padding-inline-end: var(--cl-gap);
@@ -340,8 +342,8 @@ a.wk-shell:hover .wk-media img { transform: scale(1.03); }
 }
 .cl-row + .cl-row .cl-track { animation-duration: 35s; animation-direction: reverse; }
 [dir="rtl"] .cl-track { animation-name: cl-marquee-rtl; }
-@keyframes cl-marquee { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-33.333%, 0, 0); } }
-@keyframes cl-marquee-rtl { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(33.333%, 0, 0); } }
+@keyframes cl-marquee { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-25%, 0, 0); } }
+@keyframes cl-marquee-rtl { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(25%, 0, 0); } }
 /* card: identical box per mark; "on" state (hover on fine pointers, keyboard focus) drives every child through --cl-on */
 .cl-logo {
   --cl-s: 1; --cl-y: 0%; --cl-f: brightness(1); --cl-lift: 0px; --cl-on: 0; --cl-o: 1; --cl-tone: saturate(1) brightness(1);
@@ -429,7 +431,7 @@ html[data-motion="static"] .pr-head { display: none; }
 /* weak tiers skip the phone parallax (Sections.tsx), so no extra layer per card */
 html:not([data-ptier="3"]) .wk-phone { will-change: auto; }
 html[data-motion="static"] .wk-track, html[data-motion="static"] .wk-card, html[data-motion="static"] .wk-phone,
-html[data-motion="static"] .sv-shell, html[data-motion="static"] .sv-dim,
+html[data-motion="static"] .sv-shell, html[data-motion="static"] .sv-dim, html[data-motion="static"] .cl-drift,
 html[data-motion="static"] .hr-win, html[data-motion="static"] .hr-back, html[data-motion="static"] .hr-screen,
 html[data-motion="static"] .hr-slip, html[data-motion="static"] .hr-phone, html[data-motion="static"] .pr-svg,
 html[data-motion="static"] .pr-reveal { will-change: auto; }

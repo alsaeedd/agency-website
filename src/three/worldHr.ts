@@ -211,7 +211,7 @@ interface Station { group: THREE.Group; a: number; b: number; refs: ScreenRef[];
 export function buildWorldHr(ctx: WorldCtx): World {
   const { tier, lang } = ctx;
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(COL.fog, 7, 30);
+  scene.fog = new THREE.Fog(COL.fog, 10, 30); // start pushed back from 7: nearby outlines and letters stay crisp, far cut unchanged
   const screens: ScreenRef[] = [];
   const panels: Panel[] = [];
   const stations: Station[] = [];
