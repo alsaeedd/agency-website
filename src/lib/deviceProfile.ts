@@ -30,7 +30,7 @@ export interface DeviceProfile {
   reducedMotion: boolean;
   saveData: boolean;
   coarse: boolean;
-  /** touch-first phone or tablet: tiered by phoneTier(), T2 renders at DPR <= 1.5 */
+  /** touch-first phone or tablet: tiered by phoneTier(), T2/T3 render at DPR <= 2 (the engine steps down on missed frames) */
   phone: boolean;
   gpu: string;
 }
@@ -45,7 +45,7 @@ let forced = false;
 
 const mm = (q: string) => typeof matchMedia === "function" && matchMedia(q).matches;
 const legacy = (t: Tier): DeviceTier => (t <= 1 ? "low" : t === 2 ? "med" : "high");
-const dprFor = (t: Tier, raw: number, phone: boolean) => (t <= 1 ? 1 : t === 2 ? Math.min(raw, phone ? 1.5 : 1.25) : Math.min(raw, 1.5));
+const dprFor = (t: Tier, raw: number, phone: boolean) => (t <= 1 ? 1 : Math.min(raw, phone ? 2 : t === 2 ? 1.25 : 1.5));
 
 function gpuString(): string | null {
   try {

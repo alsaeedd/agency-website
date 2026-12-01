@@ -44,7 +44,31 @@
           "bytes": 26696,
           "quality": 84
         }
-      ]
+      ],
+      "ktx2": [
+        {
+          "use": "hi",
+          "w": 1024,
+          "h": 640,
+          "levels": 6,
+          "path": "/shots/letterlock-desktop-hero-1024.ktx2",
+          "bytes": 133020
+        },
+        {
+          "use": "lo",
+          "w": 576,
+          "h": 352,
+          "levels": 4,
+          "path": "/shots/letterlock-desktop-hero-576.ktx2",
+          "bytes": 61482
+        }
+      ],
+      "thumb": {
+        "w": 160,
+        "h": 100,
+        "path": "/shots/letterlock-desktop-hero-thumb.jpg",
+        "bytes": 2129
+      }
     },
     {
       "id": "knightsgate-desktop-hero",
@@ -88,7 +112,31 @@
           "bytes": 49230,
           "quality": 84
         }
-      ]
+      ],
+      "ktx2": [
+        {
+          "use": "hi",
+          "w": 1024,
+          "h": 640,
+          "levels": 6,
+          "path": "/shots/knightsgate-desktop-hero-1024.ktx2",
+          "bytes": 338409
+        },
+        {
+          "use": "lo",
+          "w": 576,
+          "h": 352,
+          "levels": 4,
+          "path": "/shots/knightsgate-desktop-hero-576.ktx2",
+          "bytes": 131193
+        }
+      ],
+      "thumb": {
+        "w": 160,
+        "h": 100,
+        "path": "/shots/knightsgate-desktop-hero-thumb.jpg",
+        "bytes": 3618
+      }
     },
     {
       "id": "palmandplate-desktop-hero",
@@ -132,7 +180,31 @@
           "bytes": 53490,
           "quality": 84
         }
-      ]
+      ],
+      "ktx2": [
+        {
+          "use": "hi",
+          "w": 1024,
+          "h": 640,
+          "levels": 6,
+          "path": "/shots/palmandplate-desktop-hero-1024.ktx2",
+          "bytes": 398479
+        },
+        {
+          "use": "lo",
+          "w": 576,
+          "h": 352,
+          "levels": 4,
+          "path": "/shots/palmandplate-desktop-hero-576.ktx2",
+          "bytes": 145327
+        }
+      ],
+      "thumb": {
+        "w": 160,
+        "h": 100,
+        "path": "/shots/palmandplate-desktop-hero-thumb.jpg",
+        "bytes": 3448
+      }
     },
     {
       "id": "letterlock-mobile-hero",
@@ -176,7 +248,31 @@
           "bytes": 26910,
           "quality": 84
         }
-      ]
+      ],
+      "ktx2": [
+        {
+          "use": "hi",
+          "w": 448,
+          "h": 960,
+          "levels": 5,
+          "path": "/shots/letterlock-mobile-hero-448.ktx2",
+          "bytes": 155031
+        },
+        {
+          "use": "lo",
+          "w": 320,
+          "h": 704,
+          "levels": 5,
+          "path": "/shots/letterlock-mobile-hero-320.ktx2",
+          "bytes": 96068
+        }
+      ],
+      "thumb": {
+        "w": 96,
+        "h": 208,
+        "path": "/shots/letterlock-mobile-hero-thumb.jpg",
+        "bytes": 3938
+      }
     },
     {
       "id": "knightsgate-desktop-mid",
@@ -220,7 +316,31 @@
           "bytes": 22504,
           "quality": 84
         }
-      ]
+      ],
+      "ktx2": [
+        {
+          "use": "hi",
+          "w": 1024,
+          "h": 640,
+          "levels": 6,
+          "path": "/shots/knightsgate-desktop-mid-1024.ktx2",
+          "bytes": 97431
+        },
+        {
+          "use": "lo",
+          "w": 576,
+          "h": 352,
+          "levels": 4,
+          "path": "/shots/knightsgate-desktop-mid-576.ktx2",
+          "bytes": 43570
+        }
+      ],
+      "thumb": {
+        "w": 160,
+        "h": 100,
+        "path": "/shots/knightsgate-desktop-mid-thumb.jpg",
+        "bytes": 1830
+      }
     },
     {
       "id": "custompc-desktop-hero",
@@ -264,7 +384,31 @@
           "bytes": 24422,
           "quality": 84
         }
-      ]
+      ],
+      "ktx2": [
+        {
+          "use": "hi",
+          "w": 1024,
+          "h": 640,
+          "levels": 6,
+          "path": "/shots/custompc-desktop-hero-1024.ktx2",
+          "bytes": 136197
+        },
+        {
+          "use": "lo",
+          "w": 576,
+          "h": 352,
+          "levels": 4,
+          "path": "/shots/custompc-desktop-hero-576.ktx2",
+          "bytes": 54229
+        }
+      ],
+      "thumb": {
+        "w": 160,
+        "h": 100,
+        "path": "/shots/custompc-desktop-hero-thumb.jpg",
+        "bytes": 2996
+      }
     },
     {
       "id": "palmandplate-desktop-mid",
@@ -308,7 +452,31 @@
           "bytes": 49526,
           "quality": 84
         }
-      ]
+      ],
+      "ktx2": [
+        {
+          "use": "hi",
+          "w": 1024,
+          "h": 640,
+          "levels": 6,
+          "path": "/shots/palmandplate-desktop-mid-1024.ktx2",
+          "bytes": 276067
+        },
+        {
+          "use": "lo",
+          "w": 576,
+          "h": 352,
+          "levels": 4,
+          "path": "/shots/palmandplate-desktop-mid-576.ktx2",
+          "bytes": 108635
+        }
+      ],
+      "thumb": {
+        "w": 160,
+        "h": 100,
+        "path": "/shots/palmandplate-desktop-mid-thumb.jpg",
+        "bytes": 3503
+      }
     },
     {
       "id": "custompc-desktop-mid",
@@ -352,7 +520,31 @@
           "bytes": 21680,
           "quality": 84
         }
-      ]
+      ],
+      "ktx2": [
+        {
+          "use": "hi",
+          "w": 1024,
+          "h": 640,
+          "levels": 6,
+          "path": "/shots/custompc-desktop-mid-1024.ktx2",
+          "bytes": 193592
+        },
+        {
+          "use": "lo",
+          "w": 576,
+          "h": 352,
+          "levels": 4,
+          "path": "/shots/custompc-desktop-mid-576.ktx2",
+          "bytes": 98764
+        }
+      ],
+      "thumb": {
+        "w": 160,
+        "h": 100,
+        "path": "/shots/custompc-desktop-mid-thumb.jpg",
+        "bytes": 2173
+      }
     },
     {
       "id": "knightsgate-desktop-full",
@@ -380,7 +572,31 @@
           "bytes": 252486,
           "quality": 72
         }
-      ]
+      ],
+      "ktx2": [
+        {
+          "use": "hi",
+          "w": 768,
+          "h": 3200,
+          "levels": 6,
+          "path": "/shots/knightsgate-desktop-full-768.ktx2",
+          "bytes": 663829
+        },
+        {
+          "use": "lo",
+          "w": 576,
+          "h": 2432,
+          "levels": 5,
+          "path": "/shots/knightsgate-desktop-full-576.ktx2",
+          "bytes": 412018
+        }
+      ],
+      "thumb": {
+        "w": 160,
+        "h": 666,
+        "path": "/shots/knightsgate-desktop-full-thumb.jpg",
+        "bytes": 12339
+      }
     },
     {
       "id": "custompc-mobile-hero",
@@ -424,7 +640,31 @@
           "bytes": 14022,
           "quality": 84
         }
-      ]
+      ],
+      "ktx2": [
+        {
+          "use": "hi",
+          "w": 448,
+          "h": 960,
+          "levels": 5,
+          "path": "/shots/custompc-mobile-hero-448.ktx2",
+          "bytes": 82302
+        },
+        {
+          "use": "lo",
+          "w": 320,
+          "h": 704,
+          "levels": 5,
+          "path": "/shots/custompc-mobile-hero-320.ktx2",
+          "bytes": 49498
+        }
+      ],
+      "thumb": {
+        "w": 96,
+        "h": 208,
+        "path": "/shots/custompc-mobile-hero-thumb.jpg",
+        "bytes": 3021
+      }
     },
     {
       "id": "knightsgate-mobile-hero",
@@ -468,7 +708,31 @@
           "bytes": 29014,
           "quality": 84
         }
-      ]
+      ],
+      "ktx2": [
+        {
+          "use": "hi",
+          "w": 448,
+          "h": 960,
+          "levels": 5,
+          "path": "/shots/knightsgate-mobile-hero-448.ktx2",
+          "bytes": 185785
+        },
+        {
+          "use": "lo",
+          "w": 320,
+          "h": 704,
+          "levels": 5,
+          "path": "/shots/knightsgate-mobile-hero-320.ktx2",
+          "bytes": 112687
+        }
+      ],
+      "thumb": {
+        "w": 96,
+        "h": 208,
+        "path": "/shots/knightsgate-mobile-hero-thumb.jpg",
+        "bytes": 4285
+      }
     },
     {
       "id": "palmandplate-desktop-full",
@@ -496,7 +760,31 @@
           "bytes": 236260,
           "quality": 42
         }
-      ]
+      ],
+      "ktx2": [
+        {
+          "use": "hi",
+          "w": 768,
+          "h": 3200,
+          "levels": 6,
+          "path": "/shots/palmandplate-desktop-full-768.ktx2",
+          "bytes": 1041053
+        },
+        {
+          "use": "lo",
+          "w": 576,
+          "h": 2432,
+          "levels": 5,
+          "path": "/shots/palmandplate-desktop-full-576.ktx2",
+          "bytes": 639126
+        }
+      ],
+      "thumb": {
+        "w": 160,
+        "h": 666,
+        "path": "/shots/palmandplate-desktop-full-thumb.jpg",
+        "bytes": 20028
+      }
     },
     {
       "id": "kaakbsemsom-desktop-hero",
@@ -540,7 +828,31 @@
           "bytes": 38374,
           "quality": 84
         }
-      ]
+      ],
+      "ktx2": [
+        {
+          "use": "hi",
+          "w": 1024,
+          "h": 640,
+          "levels": 6,
+          "path": "/shots/kaakbsemsom-desktop-hero-1024.ktx2",
+          "bytes": 416836
+        },
+        {
+          "use": "lo",
+          "w": 576,
+          "h": 352,
+          "levels": 4,
+          "path": "/shots/kaakbsemsom-desktop-hero-576.ktx2",
+          "bytes": 150007
+        }
+      ],
+      "thumb": {
+        "w": 160,
+        "h": 100,
+        "path": "/shots/kaakbsemsom-desktop-hero-thumb.jpg",
+        "bytes": 3348
+      }
     },
     {
       "id": "yellowsports-desktop-hero",
@@ -584,7 +896,31 @@
           "bytes": 32150,
           "quality": 84
         }
-      ]
+      ],
+      "ktx2": [
+        {
+          "use": "hi",
+          "w": 1024,
+          "h": 640,
+          "levels": 6,
+          "path": "/shots/yellowsports-desktop-hero-1024.ktx2",
+          "bytes": 314077
+        },
+        {
+          "use": "lo",
+          "w": 576,
+          "h": 352,
+          "levels": 4,
+          "path": "/shots/yellowsports-desktop-hero-576.ktx2",
+          "bytes": 121989
+        }
+      ],
+      "thumb": {
+        "w": 160,
+        "h": 100,
+        "path": "/shots/yellowsports-desktop-hero-thumb.jpg",
+        "bytes": 3321
+      }
     },
     {
       "id": "palmandplate-mobile-hero",
@@ -628,7 +964,31 @@
           "bytes": 32638,
           "quality": 84
         }
-      ]
+      ],
+      "ktx2": [
+        {
+          "use": "hi",
+          "w": 448,
+          "h": 960,
+          "levels": 5,
+          "path": "/shots/palmandplate-mobile-hero-448.ktx2",
+          "bytes": 257389
+        },
+        {
+          "use": "lo",
+          "w": 320,
+          "h": 704,
+          "levels": 5,
+          "path": "/shots/palmandplate-mobile-hero-320.ktx2",
+          "bytes": 148150
+        }
+      ],
+      "thumb": {
+        "w": 96,
+        "h": 208,
+        "path": "/shots/palmandplate-mobile-hero-thumb.jpg",
+        "bytes": 4265
+      }
     },
     {
       "id": "kaakbsemsom-desktop-mid",
@@ -672,7 +1032,31 @@
           "bytes": 62464,
           "quality": 84
         }
-      ]
+      ],
+      "ktx2": [
+        {
+          "use": "hi",
+          "w": 1024,
+          "h": 640,
+          "levels": 6,
+          "path": "/shots/kaakbsemsom-desktop-mid-1024.ktx2",
+          "bytes": 360899
+        },
+        {
+          "use": "lo",
+          "w": 576,
+          "h": 352,
+          "levels": 4,
+          "path": "/shots/kaakbsemsom-desktop-mid-576.ktx2",
+          "bytes": 127264
+        }
+      ],
+      "thumb": {
+        "w": 160,
+        "h": 100,
+        "path": "/shots/kaakbsemsom-desktop-mid-thumb.jpg",
+        "bytes": 3407
+      }
     },
     {
       "id": "yellowsports-desktop-full",
@@ -700,7 +1084,31 @@
           "bytes": 239646,
           "quality": 66
         }
-      ]
+      ],
+      "ktx2": [
+        {
+          "use": "hi",
+          "w": 768,
+          "h": 2944,
+          "levels": 6,
+          "path": "/shots/yellowsports-desktop-full-768.ktx2",
+          "bytes": 745012
+        },
+        {
+          "use": "lo",
+          "w": 576,
+          "h": 2176,
+          "levels": 5,
+          "path": "/shots/yellowsports-desktop-full-576.ktx2",
+          "bytes": 451033
+        }
+      ],
+      "thumb": {
+        "w": 160,
+        "h": 602,
+        "path": "/shots/yellowsports-desktop-full-thumb.jpg",
+        "bytes": 13227
+      }
     },
     {
       "id": "lastone-desktop-hero",
@@ -744,7 +1152,31 @@
           "bytes": 37318,
           "quality": 84
         }
-      ]
+      ],
+      "ktx2": [
+        {
+          "use": "hi",
+          "w": 1024,
+          "h": 640,
+          "levels": 6,
+          "path": "/shots/lastone-desktop-hero-1024.ktx2",
+          "bytes": 248108
+        },
+        {
+          "use": "lo",
+          "w": 576,
+          "h": 352,
+          "levels": 4,
+          "path": "/shots/lastone-desktop-hero-576.ktx2",
+          "bytes": 101869
+        }
+      ],
+      "thumb": {
+        "w": 160,
+        "h": 100,
+        "path": "/shots/lastone-desktop-hero-thumb.jpg",
+        "bytes": 3261
+      }
     },
     {
       "id": "kaakbsemsom-desktop-full",
@@ -772,7 +1204,31 @@
           "bytes": 226930,
           "quality": 78
         }
-      ]
+      ],
+      "ktx2": [
+        {
+          "use": "hi",
+          "w": 768,
+          "h": 2176,
+          "levels": 6,
+          "path": "/shots/kaakbsemsom-desktop-full-768.ktx2",
+          "bytes": 696120
+        },
+        {
+          "use": "lo",
+          "w": 576,
+          "h": 1664,
+          "levels": 5,
+          "path": "/shots/kaakbsemsom-desktop-full-576.ktx2",
+          "bytes": 424521
+        }
+      ],
+      "thumb": {
+        "w": 160,
+        "h": 456,
+        "path": "/shots/kaakbsemsom-desktop-full-thumb.jpg",
+        "bytes": 10957
+      }
     },
     {
       "id": "yellowsports-mobile-hero",
@@ -816,7 +1272,31 @@
           "bytes": 20162,
           "quality": 84
         }
-      ]
+      ],
+      "ktx2": [
+        {
+          "use": "hi",
+          "w": 448,
+          "h": 960,
+          "levels": 5,
+          "path": "/shots/yellowsports-mobile-hero-448.ktx2",
+          "bytes": 215006
+        },
+        {
+          "use": "lo",
+          "w": 320,
+          "h": 704,
+          "levels": 5,
+          "path": "/shots/yellowsports-mobile-hero-320.ktx2",
+          "bytes": 125191
+        }
+      ],
+      "thumb": {
+        "w": 96,
+        "h": 208,
+        "path": "/shots/yellowsports-mobile-hero-thumb.jpg",
+        "bytes": 3837
+      }
     },
     {
       "id": "earningsync-desktop-hero",
@@ -860,7 +1340,31 @@
           "bytes": 20266,
           "quality": 84
         }
-      ]
+      ],
+      "ktx2": [
+        {
+          "use": "hi",
+          "w": 1024,
+          "h": 640,
+          "levels": 6,
+          "path": "/shots/earningsync-desktop-hero-1024.ktx2",
+          "bytes": 78812
+        },
+        {
+          "use": "lo",
+          "w": 576,
+          "h": 352,
+          "levels": 4,
+          "path": "/shots/earningsync-desktop-hero-576.ktx2",
+          "bytes": 36495
+        }
+      ],
+      "thumb": {
+        "w": 160,
+        "h": 100,
+        "path": "/shots/earningsync-desktop-hero-thumb.jpg",
+        "bytes": 2615
+      }
     },
     {
       "id": "kaakbsemsom-mobile-hero",
@@ -904,7 +1408,31 @@
           "bytes": 17822,
           "quality": 84
         }
-      ]
+      ],
+      "ktx2": [
+        {
+          "use": "hi",
+          "w": 448,
+          "h": 960,
+          "levels": 5,
+          "path": "/shots/kaakbsemsom-mobile-hero-448.ktx2",
+          "bytes": 246133
+        },
+        {
+          "use": "lo",
+          "w": 320,
+          "h": 704,
+          "levels": 5,
+          "path": "/shots/kaakbsemsom-mobile-hero-320.ktx2",
+          "bytes": 143761
+        }
+      ],
+      "thumb": {
+        "w": 96,
+        "h": 208,
+        "path": "/shots/kaakbsemsom-mobile-hero-thumb.jpg",
+        "bytes": 3274
+      }
     },
     {
       "id": "earningsync-desktop-mid",
@@ -948,7 +1476,31 @@
           "bytes": 29590,
           "quality": 84
         }
-      ]
+      ],
+      "ktx2": [
+        {
+          "use": "hi",
+          "w": 1024,
+          "h": 640,
+          "levels": 6,
+          "path": "/shots/earningsync-desktop-mid-1024.ktx2",
+          "bytes": 147070
+        },
+        {
+          "use": "lo",
+          "w": 576,
+          "h": 352,
+          "levels": 4,
+          "path": "/shots/earningsync-desktop-mid-576.ktx2",
+          "bytes": 67074
+        }
+      ],
+      "thumb": {
+        "w": 160,
+        "h": 100,
+        "path": "/shots/earningsync-desktop-mid-thumb.jpg",
+        "bytes": 2356
+      }
     },
     {
       "id": "lastone-desktop-mid",
@@ -992,7 +1544,31 @@
           "bytes": 33736,
           "quality": 84
         }
-      ]
+      ],
+      "ktx2": [
+        {
+          "use": "hi",
+          "w": 1024,
+          "h": 640,
+          "levels": 6,
+          "path": "/shots/lastone-desktop-mid-1024.ktx2",
+          "bytes": 186871
+        },
+        {
+          "use": "lo",
+          "w": 576,
+          "h": 352,
+          "levels": 4,
+          "path": "/shots/lastone-desktop-mid-576.ktx2",
+          "bytes": 75179
+        }
+      ],
+      "thumb": {
+        "w": 160,
+        "h": 100,
+        "path": "/shots/lastone-desktop-mid-thumb.jpg",
+        "bytes": 2723
+      }
     },
     {
       "id": "earningsync-desktop-full",
@@ -1020,7 +1596,31 @@
           "bytes": 148344,
           "quality": 84
         }
-      ]
+      ],
+      "ktx2": [
+        {
+          "use": "hi",
+          "w": 768,
+          "h": 1792,
+          "levels": 6,
+          "path": "/shots/earningsync-desktop-full-768.ktx2",
+          "bytes": 280860
+        },
+        {
+          "use": "lo",
+          "w": 576,
+          "h": 1344,
+          "levels": 5,
+          "path": "/shots/earningsync-desktop-full-576.ktx2",
+          "bytes": 178422
+        }
+      ],
+      "thumb": {
+        "w": 160,
+        "h": 374,
+        "path": "/shots/earningsync-desktop-full-thumb.jpg",
+        "bytes": 7919
+      }
     },
     {
       "id": "aljawhara-desktop-hero",
@@ -1064,7 +1664,31 @@
           "bytes": 8500,
           "quality": 84
         }
-      ]
+      ],
+      "ktx2": [
+        {
+          "use": "hi",
+          "w": 1024,
+          "h": 640,
+          "levels": 6,
+          "path": "/shots/aljawhara-desktop-hero-1024.ktx2",
+          "bytes": 54522
+        },
+        {
+          "use": "lo",
+          "w": 576,
+          "h": 352,
+          "levels": 4,
+          "path": "/shots/aljawhara-desktop-hero-576.ktx2",
+          "bytes": 30573
+        }
+      ],
+      "thumb": {
+        "w": 160,
+        "h": 100,
+        "path": "/shots/aljawhara-desktop-hero-thumb.jpg",
+        "bytes": 1003
+      }
     },
     {
       "id": "earningsync-mobile-hero",
@@ -1108,7 +1732,31 @@
           "bytes": 19666,
           "quality": 84
         }
-      ]
+      ],
+      "ktx2": [
+        {
+          "use": "hi",
+          "w": 448,
+          "h": 960,
+          "levels": 5,
+          "path": "/shots/earningsync-mobile-hero-448.ktx2",
+          "bytes": 95027
+        },
+        {
+          "use": "lo",
+          "w": 320,
+          "h": 704,
+          "levels": 5,
+          "path": "/shots/earningsync-mobile-hero-320.ktx2",
+          "bytes": 60278
+        }
+      ],
+      "thumb": {
+        "w": 96,
+        "h": 208,
+        "path": "/shots/earningsync-mobile-hero-thumb.jpg",
+        "bytes": 3959
+      }
     },
     {
       "id": "aljawhara-mobile-hero",
@@ -1152,7 +1800,31 @@
           "bytes": 11484,
           "quality": 84
         }
-      ]
+      ],
+      "ktx2": [
+        {
+          "use": "hi",
+          "w": 448,
+          "h": 960,
+          "levels": 5,
+          "path": "/shots/aljawhara-mobile-hero-448.ktx2",
+          "bytes": 82553
+        },
+        {
+          "use": "lo",
+          "w": 320,
+          "h": 704,
+          "levels": 5,
+          "path": "/shots/aljawhara-mobile-hero-320.ktx2",
+          "bytes": 52188
+        }
+      ],
+      "thumb": {
+        "w": 96,
+        "h": 208,
+        "path": "/shots/aljawhara-mobile-hero-thumb.jpg",
+        "bytes": 2228
+      }
     },
     {
       "id": "lastone-desktop-full",
@@ -1180,7 +1852,31 @@
           "bytes": 247938,
           "quality": 84
         }
-      ]
+      ],
+      "ktx2": [
+        {
+          "use": "hi",
+          "w": 768,
+          "h": 3200,
+          "levels": 6,
+          "path": "/shots/lastone-desktop-full-768.ktx2",
+          "bytes": 702874
+        },
+        {
+          "use": "lo",
+          "w": 576,
+          "h": 2432,
+          "levels": 5,
+          "path": "/shots/lastone-desktop-full-576.ktx2",
+          "bytes": 443632
+        }
+      ],
+      "thumb": {
+        "w": 160,
+        "h": 666,
+        "path": "/shots/lastone-desktop-full-thumb.jpg",
+        "bytes": 12932
+      }
     },
     {
       "id": "lastone-mobile-hero",
@@ -1224,7 +1920,31 @@
           "bytes": 30150,
           "quality": 84
         }
-      ]
+      ],
+      "ktx2": [
+        {
+          "use": "hi",
+          "w": 448,
+          "h": 960,
+          "levels": 5,
+          "path": "/shots/lastone-mobile-hero-448.ktx2",
+          "bytes": 204671
+        },
+        {
+          "use": "lo",
+          "w": 320,
+          "h": 704,
+          "levels": 5,
+          "path": "/shots/lastone-mobile-hero-320.ktx2",
+          "bytes": 123639
+        }
+      ],
+      "thumb": {
+        "w": 96,
+        "h": 208,
+        "path": "/shots/lastone-mobile-hero-thumb.jpg",
+        "bytes": 4623
+      }
     },
     {
       "id": "hr-dashboard",
@@ -1268,7 +1988,31 @@
           "bytes": 34138,
           "quality": 84
         }
-      ]
+      ],
+      "ktx2": [
+        {
+          "use": "hi",
+          "w": 1024,
+          "h": 640,
+          "levels": 6,
+          "path": "/shots/hr-dashboard-1024.ktx2",
+          "bytes": 100555
+        },
+        {
+          "use": "lo",
+          "w": 576,
+          "h": 352,
+          "levels": 4,
+          "path": "/shots/hr-dashboard-576.ktx2",
+          "bytes": 43841
+        }
+      ],
+      "thumb": {
+        "w": 160,
+        "h": 100,
+        "path": "/shots/hr-dashboard-thumb.jpg",
+        "bytes": 2311
+      }
     },
     {
       "id": "hr-payroll",
@@ -1312,7 +2056,31 @@
           "bytes": 33840,
           "quality": 84
         }
-      ]
+      ],
+      "ktx2": [
+        {
+          "use": "hi",
+          "w": 1024,
+          "h": 640,
+          "levels": 6,
+          "path": "/shots/hr-payroll-1024.ktx2",
+          "bytes": 105429
+        },
+        {
+          "use": "lo",
+          "w": 576,
+          "h": 352,
+          "levels": 4,
+          "path": "/shots/hr-payroll-576.ktx2",
+          "bytes": 46811
+        }
+      ],
+      "thumb": {
+        "w": 160,
+        "h": 100,
+        "path": "/shots/hr-payroll-thumb.jpg",
+        "bytes": 2700
+      }
     },
     {
       "id": "hr-payslip",
@@ -1356,7 +2124,31 @@
           "bytes": 37052,
           "quality": 84
         }
-      ]
+      ],
+      "ktx2": [
+        {
+          "use": "hi",
+          "w": 1024,
+          "h": 640,
+          "levels": 6,
+          "path": "/shots/hr-payslip-1024.ktx2",
+          "bytes": 110518
+        },
+        {
+          "use": "lo",
+          "w": 576,
+          "h": 352,
+          "levels": 4,
+          "path": "/shots/hr-payslip-576.ktx2",
+          "bytes": 49129
+        }
+      ],
+      "thumb": {
+        "w": 160,
+        "h": 100,
+        "path": "/shots/hr-payslip-thumb.jpg",
+        "bytes": 2782
+      }
     },
     {
       "id": "hr-sio",
@@ -1400,7 +2192,31 @@
           "bytes": 33460,
           "quality": 84
         }
-      ]
+      ],
+      "ktx2": [
+        {
+          "use": "hi",
+          "w": 1024,
+          "h": 640,
+          "levels": 6,
+          "path": "/shots/hr-sio-1024.ktx2",
+          "bytes": 107510
+        },
+        {
+          "use": "lo",
+          "w": 576,
+          "h": 352,
+          "levels": 4,
+          "path": "/shots/hr-sio-576.ktx2",
+          "bytes": 49979
+        }
+      ],
+      "thumb": {
+        "w": 160,
+        "h": 100,
+        "path": "/shots/hr-sio-thumb.jpg",
+        "bytes": 2856
+      }
     },
     {
       "id": "hr-eosb",
@@ -1444,7 +2260,31 @@
           "bytes": 27676,
           "quality": 84
         }
-      ]
+      ],
+      "ktx2": [
+        {
+          "use": "hi",
+          "w": 1024,
+          "h": 640,
+          "levels": 6,
+          "path": "/shots/hr-eosb-1024.ktx2",
+          "bytes": 93589
+        },
+        {
+          "use": "lo",
+          "w": 576,
+          "h": 352,
+          "levels": 4,
+          "path": "/shots/hr-eosb-576.ktx2",
+          "bytes": 43003
+        }
+      ],
+      "thumb": {
+        "w": 160,
+        "h": 100,
+        "path": "/shots/hr-eosb-thumb.jpg",
+        "bytes": 2533
+      }
     },
     {
       "id": "hr-leave",
@@ -1488,7 +2328,31 @@
           "bytes": 41136,
           "quality": 84
         }
-      ]
+      ],
+      "ktx2": [
+        {
+          "use": "hi",
+          "w": 1024,
+          "h": 640,
+          "levels": 6,
+          "path": "/shots/hr-leave-1024.ktx2",
+          "bytes": 122303
+        },
+        {
+          "use": "lo",
+          "w": 576,
+          "h": 352,
+          "levels": 4,
+          "path": "/shots/hr-leave-576.ktx2",
+          "bytes": 53317
+        }
+      ],
+      "thumb": {
+        "w": 160,
+        "h": 100,
+        "path": "/shots/hr-leave-thumb.jpg",
+        "bytes": 2709
+      }
     },
     {
       "id": "hr-bahrainisation",
@@ -1532,7 +2396,31 @@
           "bytes": 31486,
           "quality": 84
         }
-      ]
+      ],
+      "ktx2": [
+        {
+          "use": "hi",
+          "w": 1024,
+          "h": 640,
+          "levels": 6,
+          "path": "/shots/hr-bahrainisation-1024.ktx2",
+          "bytes": 110663
+        },
+        {
+          "use": "lo",
+          "w": 576,
+          "h": 352,
+          "levels": 4,
+          "path": "/shots/hr-bahrainisation-576.ktx2",
+          "bytes": 52017
+        }
+      ],
+      "thumb": {
+        "w": 160,
+        "h": 100,
+        "path": "/shots/hr-bahrainisation-thumb.jpg",
+        "bytes": 3346
+      }
     },
     {
       "id": "hr-org",
@@ -1576,7 +2464,31 @@
           "bytes": 31062,
           "quality": 84
         }
-      ]
+      ],
+      "ktx2": [
+        {
+          "use": "hi",
+          "w": 1024,
+          "h": 640,
+          "levels": 6,
+          "path": "/shots/hr-org-1024.ktx2",
+          "bytes": 110344
+        },
+        {
+          "use": "lo",
+          "w": 576,
+          "h": 352,
+          "levels": 4,
+          "path": "/shots/hr-org-576.ktx2",
+          "bytes": 48387
+        }
+      ],
+      "thumb": {
+        "w": 160,
+        "h": 100,
+        "path": "/shots/hr-org-thumb.jpg",
+        "bytes": 2420
+      }
     },
     {
       "id": "hr-ar-dashboard",
@@ -1620,7 +2532,31 @@
           "bytes": 30860,
           "quality": 84
         }
-      ]
+      ],
+      "ktx2": [
+        {
+          "use": "hi",
+          "w": 1024,
+          "h": 640,
+          "levels": 6,
+          "path": "/shots/hr-ar-dashboard-1024.ktx2",
+          "bytes": 99991
+        },
+        {
+          "use": "lo",
+          "w": 576,
+          "h": 352,
+          "levels": 4,
+          "path": "/shots/hr-ar-dashboard-576.ktx2",
+          "bytes": 43326
+        }
+      ],
+      "thumb": {
+        "w": 160,
+        "h": 100,
+        "path": "/shots/hr-ar-dashboard-thumb.jpg",
+        "bytes": 2298
+      }
     },
     {
       "id": "hr-mobile-home",
@@ -1664,7 +2600,31 @@
           "bytes": 21602,
           "quality": 84
         }
-      ]
+      ],
+      "ktx2": [
+        {
+          "use": "hi",
+          "w": 448,
+          "h": 960,
+          "levels": 5,
+          "path": "/shots/hr-mobile-home-448.ktx2",
+          "bytes": 86818
+        },
+        {
+          "use": "lo",
+          "w": 320,
+          "h": 704,
+          "levels": 5,
+          "path": "/shots/hr-mobile-home-320.ktx2",
+          "bytes": 54486
+        }
+      ],
+      "thumb": {
+        "w": 96,
+        "h": 208,
+        "path": "/shots/hr-mobile-home-thumb.jpg",
+        "bytes": 3592
+      }
     },
     {
       "id": "hr-mobile-pay",
@@ -1708,7 +2668,31 @@
           "bytes": 25472,
           "quality": 84
         }
-      ]
+      ],
+      "ktx2": [
+        {
+          "use": "hi",
+          "w": 448,
+          "h": 960,
+          "levels": 5,
+          "path": "/shots/hr-mobile-pay-448.ktx2",
+          "bytes": 109280
+        },
+        {
+          "use": "lo",
+          "w": 320,
+          "h": 704,
+          "levels": 5,
+          "path": "/shots/hr-mobile-pay-320.ktx2",
+          "bytes": 68196
+        }
+      ],
+      "thumb": {
+        "w": 96,
+        "h": 208,
+        "path": "/shots/hr-mobile-pay-thumb.jpg",
+        "bytes": 4278
+      }
     },
     {
       "id": "hr-payroll-run",
@@ -1752,7 +2736,31 @@
           "bytes": 46770,
           "quality": 84
         }
-      ]
+      ],
+      "ktx2": [
+        {
+          "use": "hi",
+          "w": 1024,
+          "h": 640,
+          "levels": 6,
+          "path": "/shots/hr-payroll-run-1024.ktx2",
+          "bytes": 135514
+        },
+        {
+          "use": "lo",
+          "w": 576,
+          "h": 352,
+          "levels": 4,
+          "path": "/shots/hr-payroll-run-576.ktx2",
+          "bytes": 56884
+        }
+      ],
+      "thumb": {
+        "w": 160,
+        "h": 100,
+        "path": "/shots/hr-payroll-run-thumb.jpg",
+        "bytes": 3175
+      }
     },
     {
       "id": "hr-people",
@@ -1796,7 +2804,31 @@
           "bytes": 38718,
           "quality": 84
         }
-      ]
+      ],
+      "ktx2": [
+        {
+          "use": "hi",
+          "w": 1024,
+          "h": 640,
+          "levels": 6,
+          "path": "/shots/hr-people-1024.ktx2",
+          "bytes": 123967
+        },
+        {
+          "use": "lo",
+          "w": 576,
+          "h": 352,
+          "levels": 4,
+          "path": "/shots/hr-people-576.ktx2",
+          "bytes": 55673
+        }
+      ],
+      "thumb": {
+        "w": 160,
+        "h": 100,
+        "path": "/shots/hr-people-thumb.jpg",
+        "bytes": 2894
+      }
     },
     {
       "id": "hr-wps",
@@ -1840,7 +2872,31 @@
           "bytes": 34488,
           "quality": 84
         }
-      ]
+      ],
+      "ktx2": [
+        {
+          "use": "hi",
+          "w": 1024,
+          "h": 640,
+          "levels": 6,
+          "path": "/shots/hr-wps-1024.ktx2",
+          "bytes": 104755
+        },
+        {
+          "use": "lo",
+          "w": 576,
+          "h": 352,
+          "levels": 4,
+          "path": "/shots/hr-wps-576.ktx2",
+          "bytes": 46240
+        }
+      ],
+      "thumb": {
+        "w": 160,
+        "h": 100,
+        "path": "/shots/hr-wps-thumb.jpg",
+        "bytes": 2642
+      }
     }
   ]
 }
