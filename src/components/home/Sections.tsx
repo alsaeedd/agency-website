@@ -673,8 +673,7 @@ export function Clients() {
                       tabIndex={dup ? -1 : undefined}
                     >
                       {img}
-                      <span className="cl-cue" aria-hidden="true"><IcoOut /></span>
-                      <span className="cl-label" aria-hidden="true">{L.cliVisit} {c.name}</span>
+                      <span className="cl-label" aria-hidden="true">{L.cliVisit} {c.name}<IcoOut /></span>
                     </a>
                   ) : (
                     <span key={`${copy}-${c.key}`} className={cls} aria-hidden={dup || undefined}>{img}</span>

@@ -342,20 +342,50 @@ a.wk-shell:hover .wk-media img { transform: scale(1.03); }
 [dir="rtl"] .cl-track { animation-name: cl-marquee-rtl; }
 @keyframes cl-marquee { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-33.333%, 0, 0); } }
 @keyframes cl-marquee-rtl { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(33.333%, 0, 0); } }
+/* card: identical box per mark; "on" state (hover on fine pointers, keyboard focus) drives every child through --cl-on */
 .cl-logo {
+  --cl-s: 1; --cl-y: 0%; --cl-f: brightness(1); --cl-lift: 0px; --cl-on: 0; --cl-o: .9; --cl-tone: saturate(1) brightness(1);
   position: relative; flex: none; display: grid; place-items: center; width: 168px; height: 112px;
-  border-radius: 1.25rem; color: inherit; text-decoration: none; opacity: .82;
-  transition: opacity .4s var(--ease-out-quad), background-color .4s var(--ease-out-quad);
+  border-radius: 1.25rem; color: inherit; text-decoration: none; outline: none;
 }
-.cl-logo img { width: auto; height: auto; max-width: 78%; max-height: 64%; object-fit: contain; }
-/* contrast on the violet-black: thin dark marks go white, the dark GT seal is lifted */
-.cl-logo--kaakbsemsom img, .cl-logo--lastone img { filter: brightness(0) invert(1); }
-.cl-logo--goldentouch img { filter: brightness(2.6) saturate(.85); }
-.cl-logo--knightsgate img { filter: brightness(1.45); }
-.cl-logo.is-linked:hover { opacity: 1; background: rgba(255, 255, 255, .045); }
-.cl-cue { position: absolute; top: .55rem; inset-inline-end: .55rem; color: var(--color-text-secondary); opacity: 0; transition: opacity .3s; }
-.cl-label { position: absolute; bottom: .35rem; left: 0; right: 0; color: var(--color-text-secondary); font-size: .68rem; text-align: center; white-space: nowrap; opacity: 0; transition: opacity .3s; }
-.cl-logo.is-linked:hover .cl-cue, .cl-logo.is-linked:hover .cl-label, .cl-logo:focus-visible .cl-cue, .cl-logo:focus-visible .cl-label { opacity: 1; }
+.cl-logo::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  border: 1px solid rgba(167, 139, 250, .3);
+  background: radial-gradient(120% 95% at 50% 0%, rgba(167, 139, 250, .16), rgba(167, 139, 250, .04) 55%, rgba(22, 14, 39, .55));
+  box-shadow: 0 18px 40px -22px rgba(124, 58, 237, .75), inset 0 1px 0 rgba(255, 255, 255, .07);
+  opacity: var(--cl-on); transition: opacity .6s var(--ease-out-expo);
+}
+.cl-logo img {
+  position: absolute; inset: 0; margin: auto; width: 74%; height: 54%; object-fit: contain;
+  transform: translate3d(0, calc(var(--cl-y) + var(--cl-lift)), 0) scale(var(--cl-s));
+  filter: var(--cl-f) var(--cl-tone); opacity: var(--cl-o);
+  transition: transform .8s var(--ease-out-expo), filter .6s var(--ease-out-expo), opacity .6s var(--ease-out-expo);
+}
+/* contrast on the violet-black: thin dark marks go white, the dark GT seal and KG shield are lifted */
+.cl-logo--kaakbsemsom, .cl-logo--lastone { --cl-f: brightness(0) invert(1); }
+.cl-logo--goldentouch { --cl-f: brightness(2.6) saturate(.85); --cl-s: .92; }
+/* optical balance: heavy or wide marks come down, light or thin ones go up, off-centre ink is re-centred */
+.cl-logo--knightsgate { --cl-f: brightness(1.45); --cl-s: .94; --cl-y: -5%; }
+.cl-logo--lastone { --cl-s: 1.1; --cl-y: -6%; }
+.cl-logo--kaakbsemsom { --cl-s: 1.14; --cl-y: -5%; }
+.cl-logo--shfeek { --cl-s: .9; --cl-y: 7%; }
+.cl-logo--jerar { --cl-s: .84; --cl-y: -3%; }
+.cl-logo--yellowsports { --cl-s: .8; }
+.cl-logo--custompc, .cl-logo--earningsync { --cl-s: .9; }
+.cl-logo--palmnplate { --cl-s: 1.08; --cl-y: -2%; }
+.cl-label {
+  position: absolute; inset-inline: 0; bottom: .7rem; display: flex; align-items: center; justify-content: center; gap: .3rem;
+  color: var(--color-text-secondary); font-size: .66rem; font-weight: 500; letter-spacing: .05em; white-space: nowrap;
+  opacity: var(--cl-on); transform: translate3d(0, calc((1 - var(--cl-on)) * 6px), 0);
+  transition: opacity .5s var(--ease-out-expo), transform .8s var(--ease-out-expo);
+}
+.cl-label svg { width: .8rem; height: .8rem; color: #a78bfa; flex: none; }
+.cl-logo.is-linked:focus-visible { --cl-on: 1; --cl-lift: -11px; --cl-o: 1; --cl-tone: saturate(1.05) brightness(1.08); }
+/* mouse only: marks rest slightly muted and wake on hover; touch keeps full colour and never sticks */
+@media (hover: hover) and (pointer: fine) {
+  .cl-logo { --cl-o: .66; --cl-tone: saturate(.3) brightness(.95); }
+  .cl-logo.is-linked:hover { --cl-on: 1; --cl-lift: -11px; --cl-o: 1; --cl-tone: saturate(1.05) brightness(1.08); }
+}
 
 @media (max-width: 767px) {
   .cl-row { height: 80px; }
