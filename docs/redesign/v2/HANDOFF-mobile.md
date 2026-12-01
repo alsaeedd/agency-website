@@ -1,34 +1,40 @@
-# HANDOFF-mobile: real 3D journey on phones (checkpoint 6, 2026-12-01)
-Branch `worktree-agent-a6665d2721927a3eb`. R1 c069060 tiering; R2 38b527d framing; R3 95117a7 uploads; R4 a515357 sampler; R5 11902ce hand-off snapshot. R6 = measurements only, no code change.
+# HANDOFF-mobile: real 3D journey on phones (checkpoint 7, 2026-12-01)
+Branch `worktree-agent-a6665d2721927a3eb`. R1 c069060 tiering; R2 38b527d framing; R3 95117a7 uploads; R4 a515357 sampler; R5 11902ce hand-off snapshot. R6 + R7 = measurements only, no code change kept.
 
 ## Carried over
-- engine.ts edits for the /ral-hr/ `mod` merge: still 2 lines only (`import { noteGLFrame }` + first line of `draw()`). R6 adds none.
-- `?tier=N&live` = start tier with the sampler on. Journey loop: gsap.ticker; `if (!inView) return` (IO rootMargin 50px) already stops
-  engine.frame and stills.frame once the journey is off screen; GLB uploads only drain inside frame(), so nothing GPU-side runs out of view.
-  Canvas stays a (culled, off-screen) layer and keeps its textures; parking it was NOT done: no evidence it costs the 2D sections.
+- engine.ts edits for the /ral-hr/ `mod` merge: still 2 lines only (`import { noteGLFrame }` + first line of `draw()`). R7 adds none.
+- `?tier=N&live` = start tier with the sampler on. Journey loop stops engine.frame/stills.frame off screen; GLB uploads drain only inside frame().
+- 3D does not slow the 2D sections (R6: --no3d at the same tier gives the same Work/Services/ralhr frames).
 
-## R6 findings (mid EN, :4820, one browser at a time)
-| run | drop% | d60% | worst ms | CLS | work / services / ralhr max ms |
+## R7 ralhr first raster (mid, T2)
+- Headless probe (wheel into #ralhr, ?tier=2, no3d) never reproduced the long GPU frame (rAF max 14-35 ms, CrGpuMain max 3-5 ms) in any variant:
+  base, will-change off, images hidden, shadows off, gradient title + ::before off, first screen only.
+- Only signal: the 4 stacked hidden .hr-screen layers (opacity 0 + will-change) carry ~220 ms of image decode (first-screen-only: 600 to 380 ms). src/lib/predecode already decodes Shot images ahead.
+- Tried: hidden screens `visibility: hidden` on weak coarse phones, warmed one per idle slot once the stage is on screen (scrub un-hides early).
+  feel mid EN x3 + AR: ralhr long frame still in 2 of 4 runs (278, 222 ms) vs R6 2 of 4 (243-257). No gain, reverted.
+- Next: one traced bad run (`feel.mjs --trace --trace-profiles mid`), read the ralhr long frame's GPU children. If it is Graphite/Dawn pipeline
+  compiles (FXC) it is an Edge-on-Windows harness artefact (Android Chrome has a GL program cache): weigh that before touching CSS.
+- Services 104-125 ms in every run: same class of first raster, not looked at in R7.
+
+## R7 feel (build with the tried warm-up, :4821, --patterns wheel; tier = start>end)
+| run | drop% | d60% | worst ms | CLS | tier |
 |---|---|---|---|---|---|
-| ?tier=1 (T1 stills + T1 2D) | 21.4 | 2.4 | 181 | 0.034 | 76 / 28 / - |
-| 3D, traced | 21.3 | 3.5 | 118 | 0.000 | 97 / 118 / - |
-| 3D | 13.9 | 4.0 | 257 | 0.000 | 83 / 118 / 257 |
-| 3D + ?sw | 12.4 | 2.9 | 132 | 0.000 | 90 / 118 / - (warm-up started, 0 slots before first touch) |
-| --no3d (T2 stills, same tier) | 13.2 | 3.6 | 243 | 0.034 | 83 / 111 / 243 |
-- The 3D does NOT slow the 2D sections: --no3d (same tier 2) has the same Work/Services/ralhr frames. The ?tier=1 gap comes from the
-  lighter T1 2D styles, not from the 3D. Premise of the R6 brief is false.
-- Trace: every long frame below the journey is one CrGpuMain RendererRasterWorker task (70-115 ms) = first GPU raster of the section
-  plus Skia Graphite/Dawn pipeline compiles (CreatePipelineAsync, FXC, 200-320 ms summed per gap). Top 3: services 118, work 97, work 97.
-  Intermittent worst: ralhr first raster 243-257 ms (in 2 of 4 T2 runs), the real cause of the d60 swing (3.3 to 4.7).
-- These compiles are Edge-on-Windows Graphite (D3D11 FXC); real Android Chrome (Ganesh/GL, program cache) differs. Harness caveat.
+| mid EN 1 | 13.7 | 5.2 | 278 (ralhr) | 0.000 | 2>2 |
+| mid EN 2 | 12.8 | 3.1 | 125 (services) | 0.000 | 2>2 |
+| mid EN 3 | 17.3 | 3.9 | 125 | 0.000 | 2>2 |
+| mid AR | 12.9 | 4.2 | 222 (ralhr) | 0.000 | 2>2 |
+| low EN | 22.0 | 2.5 | 167 | 0.000 | 1>1 |
+| desktop EN | 2.4 | 1.8 | 90 | 0.000 | 3>3 |
 
-## AR hand-off brightness
-- fade-test still: ar@0.665 lum 39.4 to 48.1 (EN 0.43 and 0.78 flat). Tried "keep a part-faded still opaque when nothing is loaded under
-  it" (JourneyStills frame): no change, reverted. Not the crossfade window. Next suspects: engine.still() snapshot skips the composite
-  pass (grading/vignette), or the 0.665 scene's AR tall still differs. Frames: scratchpad fade/f-0.665-*.jpg, cmp.jpg (regenerate).
+## AR hand-off brightness (R7)
+- engine.still() does NOT skip the composite: it calls draw(), which runs the rt + vignette/grade/sRGB pass when useComp.
+- Probe at ar@0.665, no tier drop: FIRST still() lum 46.5, later still() calls 38.0-38.1, live screen 39 right after the first call and after.
+  In an earlier run the live screen read 46.5 before any still() call.
+- So the hand-off snapshot holds the pre-call look (46.5) while the live view sits at 39 just after it; the fade then rises 39 to 46-48
+  (the 39.4 to 48.1 jump). Either still()'s restore (applySize, shX, rt size, scale) changes the live state, or the scene darkens by itself
+  ~3 s after the scroll and the snapshot catches the earlier moment.
+- Next: log renderer size, pixel ratio, scale, rt size, shX/shY, camera.projectionMatrix, world.flash before/after still(); take two stills
+  back to back. If the restore is the cause, fix it inside still() (minimal engine.ts edit, list it here).
 
 ## Next
-1. ralhr + services first raster on T2 phones (bg-blobs, cards): find the costly draw (DPR 3 tiles, blur/shadow) and cheapen it for
-   coarse T2 only with no visible change, or pre-raster just that section once the journey reaches its last scene.
-2. AR 0.665 brightness: diff engine.still() vs the live draw path (composite pass) before touching stills CSS.
-3. Merge with the /ral-hr/ `mod` branch (engine.ts conflicts limited to the 2 R4 lines).
+1. AR still() restore diff above. 2. One traced bad ralhr run. 3. Merge with the /ral-hr/ `mod` branch (engine.ts conflicts: the 2 R4 lines).
