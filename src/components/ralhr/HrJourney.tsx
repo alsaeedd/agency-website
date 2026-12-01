@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { gsap } from 'gsap'
 import { getDeviceProfile } from '../../lib/deviceProfile'
 import { DAMP, clamp01, getLenis, smooth } from '../../three/bus'
@@ -47,7 +47,7 @@ const heroShot = () => (lg() === 'ar' ? 'hr-ar-dashboard' : HR_SHOT.hero)
 
 export default function HrJourney({ hero, label }: { hero: ReactNode; label: string }) {
   const lang = lg()
-  const C = copy()
+  const C = useMemo(copy, [lang]) // round 8: a fresh scenes array each render re-ran the engine effect (engine built twice, shots manifest fetched twice)
   const rootRef = useRef<HTMLElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLDivElement>(null)
@@ -249,7 +249,7 @@ export default function HrJourney({ hero, label }: { hero: ReactNode; label: str
       engine?.dispose(); engine = null
       root.classList.remove('jr--stills', 'hj--stills')
     }
-  }, [lang, C.scenes])
+  }, [lang, C])
 
   const keys = ['hero', ...HR_LINES] as const
   return (
