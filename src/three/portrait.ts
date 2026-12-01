@@ -7,10 +7,10 @@ import { OVERLAYS, clamp01, smooth as sm } from "./bus";
 // tilt = raise the target only, dx = slide camera + target sideways (world units)
 type Frame = { back?: number; fov?: number; dy?: number; tilt?: number; dx?: number };
 // tuned at 390x844 + 360x780 EN/AR (HANDOFF-mobile.md): web fits all three monitors, auto fits every node,
-// hr stays nearer so the mail ribbon never cuts the frame, launch moves in and looks up to the skyline
+// hr stays nearer so the mail ribbon never cuts the frame, launch moves in and zooms so the lit band and the towers behind it fill the sky
 export const PF: Record<string, Frame> = {
   idea: {}, scope: {}, web: { back: 0.4 }, apps: {}, auto: { back: 0.35 },
-  hr: { back: -0.25, fov: 0.2 }, launch: { back: -0.35, fov: -0.15, tilt: 4.5 }, end: {},
+  hr: { back: -0.25, fov: 0.2 }, launch: { back: -0.6, fov: -0.45, tilt: 3 }, end: {},
 };
 if (typeof location !== "undefined" && /[?&]jdebug/.test(location.search)) (window as unknown as { __pf: unknown }).__pf = PF;
 const WIN = OVERLAYS.filter((o) => o.key in PF);

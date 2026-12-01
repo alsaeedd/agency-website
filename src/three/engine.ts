@@ -221,8 +221,8 @@ export async function createEngine(o: EngineOpts): Promise<Engine> {
   // into the real target (never shown: before reveal the canvas is hidden, after it the frame's draw overwrites it)
   const warmQ: THREE.Object3D[] = [];
   // GPU texture uploads wait for a still frame, one per frame, so they never land inside a scroll
-  const upQ: [THREE.Texture, () => void][] = [];
-  const upload = (t: THREE.Texture) => new Promise<void>((r) => upQ.push([t, r]));
+  const upQ: [THREE.Texture | null, () => void][] = [];
+  const upload = (t: THREE.Texture | null) => new Promise<void>((r) => upQ.push([t, r]));
   // T1 switch-over: islands warmed for the canvas target (still frames only), then the composite is dropped
   const liteQ: THREE.Object3D[] = [];
   const warmOne = (root: THREE.Object3D, toCanvas = !useComp) => {
@@ -362,7 +362,7 @@ export async function createEngine(o: EngineOpts): Promise<Engine> {
         if (m && !Array.isArray(m) && m.map) maps.add(m.map);
       });
       for (const t of maps) { await upload(t); if (dead) break; }
-      await idle();
+      await upload(null); // attach + compile on a settled frame too, never inside a scroll
       if (dead) break;
       try {
         const touched = world.attachGLB(KITS[i].slice(2), g.scene);
@@ -403,7 +403,7 @@ export async function createEngine(o: EngineOpts): Promise<Engine> {
       const div = idleFrames > 30 ? (tier <= 1 ? 4 : coarse ? 3 : 2) : tier <= 1 && 1000 / base >= 100 ? 2 : 1;
       if (div > 1 && frameNo % div) return;
       // pending warm-ups (GLBs, tier change) only on still frames, one island each
-      if (!moved && upQ.length) { const [t, r] = upQ.shift()!; renderer.initTexture(t); r(); }
+      if (!moved && idleFrames > 2 && upQ.length) { const [t, r] = upQ.shift()!; if (t) renderer.initTexture(t); r(); }
       else if (warmQ.length && !moved) warmOne(warmQ.shift()!);
       else if (liteQ.length && !moved) { warmOne(liteQ.shift()!, true); if (!liteQ.length) useComp = false; }
       if (moved && idleFrames === 0) sample(iv, now);
@@ -416,7 +416,7 @@ export async function createEngine(o: EngineOpts): Promise<Engine> {
       const keep = { w, h, scale };
       w = sw; h = sh; scale = 1;
       renderer.setPixelRatio(1); renderer.setSize(sw, sh, false); rt.setSize(sw, sh);
-      camera.aspect = sw / sh; camera.updateProjectionMatrix();
+      camera.aspect = sw / sh; camera.updateProjectionMatrix(); shX = NaN; // keep the lens shift: stills match live
       draw(lastP, lastTime, 0);
       const url = canvas.toDataURL("image/webp", 0.82);
       ({ w, h, scale } = keep);

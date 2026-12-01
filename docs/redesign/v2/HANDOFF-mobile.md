@@ -1,40 +1,44 @@
-# HANDOFF-mobile: real 3D journey on phones (checkpoint 2, 2026-12-01)
-Branch `worktree-agent-a6665d2721927a3eb`. Round 1 (c069060): phone tiering, iPhones + mid Androids on T2 3D, low phones on tall stills.
-Round 2: portrait framing, stills re-render, live hand-off test, perf.
+# HANDOFF-mobile: real 3D journey on phones (checkpoint 3, 2026-12-01)
+Branch `worktree-agent-a6665d2721927a3eb`. R1 c069060 phone tiering; R2 38b527d portrait framing, tall stills, tools. R3 below.
 
-## Code this round
-- NEW src/three/portrait.ts: `portraitFrame()` = the old engine.ts portrait block (same math) + per-chapter phone extras `PF`,
-  only for aspect <= 0.62 (full at <= 0.52), so desktop and tablets are untouched. `?jdebug` exposes `window.__pf` for live tuning.
-- engine.ts (for the /ral-hr/ `mod` merge): +1 import, the 9-line portrait block in `place()` became `fov = portraitFrame(p, P, L, fov, camera.aspect);`.
-- PF: web back 0.4, auto back 0.35, hr back -0.25 fov 0.2, launch back -0.35 fov -0.15 tilt 4.5.
-- Tall stills re-rendered at 1080x2340 (exact 390x844 / 360x780 aspect, was 2560). mobile-shots.mjs updated.
-- Tools: scripts/perf/frame-tune.mjs (variants JSON -> sheet, BYLANG=1 for lang rows), scripts/perf/fade-test.mjs.
+## Code R3 (engine.ts edits for the /ral-hr/ `mod` merge: 5 lines)
+- upQ/upload take `null` = a pure "settled frame" gate; the loop serves upQ only on `!moved && idleFrames > 2` (was `!moved`), `if (t) renderer.initTexture(t)`.
+- loadGLBs: `await idle()` before attachGLB + whole-scene compileAll is now `await upload(null)`. requestIdleCallback fires between
+  scroll frames, so kits (arriving in path order while you scroll, ~17-19 s on mid) attached + compiled inside a fling: the suspected 90-118 ms frames.
+- still(): `shX = NaN` after updateProjectionMatrix, so stills keep the portrait lens shift (they were rendered without it).
+- portrait.ts PF launch: back -0.6, fov -0.45, tilt 3 (was -0.35/-0.15/4.5): zoom so the lit band + towers behind fill the sky. Phones only.
+- public/journey/*-tall.webp re-rendered (`mobile-shots.mjs stills`) with both fixes.
 
-## Framing (390x844 + 360x780, EN + AR, T2 3D dpr 1.5, 0 console errors)
-| chapter | before | now |
-|---|---|---|
-| web | outer monitors clipped both edges | fixed: all 3 monitors in frame |
-| auto | nodes clipped at edges | fixed: every node in frame, EN + AR |
-| hr | AR diagonal beam bottom-right | fixed: it was the moving mail ribbon; the portrait step-back put the camera on its path. Nearer camera, 0 of 6 AR shots show it |
-| launch | skyline cut at top, near empty | partly: whole skyline band mid-frame, but the sky above is sparse. Scene is dim boxes; needs content, not framing |
-| hero, idea, scope, apps, end | ok | unchanged |
+## Checks
+- frame-tune launch 390x844 EN/AR: T2 3D dpr 1.5, 0 errors. Still dim boxes: content, not framing, is the ceiling here.
+- fade-test (EN web, AR auto, EN hr): no scroll/layout jump. Web vertical shift fixed; the still is still ~1.2x larger than live and
+  AR auto sits lower. Suspect: stills render at `?tier=3` on a mouse page (desktop GLBs, non-coarse); live is T2 coarse. Next: render
+  stills in mobile-shots.mjs with hasTouch/isMobile/tier 2 and compare at the identical scroll p.
 
-## Live 3D -> stills hand-off (fade-test.mjs, mid 390x844@3, real scroll, dispatch ral:tier 1)
-- EN web, AR auto, EN hr: scrollY, page height and stage top identical in every frame (no jump), no blank frame, ends in stills.
-- Issue: the still sits ~10% lower and ~1.2x larger than the live frame, so the cross-fade visibly shifts the subject. Suspect
-  `still()` in engine.ts (~line 427) calls updateProjectionMatrix and drops the copy lens shift, or the scroll p is off-rest. Fix next.
+## Perf R3 (feel.mjs, preview :4820, RAM 5.3-5.6 GB free 20+ min: run anyway, one browser). m = mid+low EN/AR, t = traced mid EN, d = desktop EN
+```
+[m]
+url                    prof      hz   tier    pat    drop%  d60%   p50   p95   p99   max/>1s  stall% jump  loaf n/max  lt n/max  cls    lcp   settle
+worst sections (p95 ms / drop%) and LoAF script time:
+  localhost:4820/ mid TIER DOWNGRADE: [{"t":18388,"tier":1,"reason":"stall"}]
+  localhost:4820/ar/ low TIER DOWNGRADE: [{"t":22461,"tier":0,"reason":"p90-window"}]
+summary: cold / warm as drop% / d60% / worst frame after 1 s (ms)
+  S localhost:4820/ mid 2>1 cold 12.3/2.9/125 warm - settle - cls 0.000 ev stall
+[t]
+url                    prof      hz   tier    pat    drop%  d60%   p50   p95   p99   max/>1s  stall% jump  loaf n/max  lt n/max  cls    lcp   settle
+worst sections (p95 ms / drop%) and LoAF script time:
+    trace: busy% {"CrRendererMain":"57.6","CrGpuMain":"18.4","ThreadPoolForegroundWorker":"8.6","Compositor":"7.6","VizCompositorThread":"3.9","CrBrowserMain":"3.8","Chro
+  localhost:4820/ mid TIER DOWNGRADE: [{"t":20445,"tier":1,"reason":"stall"}]
+summary: cold / warm as drop% / d60% / worst frame after 1 s (ms)
+  S localhost:4820/ mid 2>1 cold 21.8/2.9/125 warm - settle - cls 0.000 ev stall
+[d]
+url                    prof      hz   tier    pat    drop%  d60%   p50   p95   p99   max/>1s  stall% jump  loaf n/max  lt n/max  cls    lcp   settle
+worst sections (p95 ms / drop%) and LoAF script time:
+  localhost:4820/ desk@0 TIER DOWNGRADE: [{"t":64679,"tier":2,"reason":"stall"}]
+summary: cold / warm as drop% / d60% / worst frame after 1 s (ms)
+  S localhost:4820/ desk@0 3>2 cold 3.4/2.5/132 warm - settle 319 cls 0.000 ev stall
+```
 
-## Perf (feel.mjs, preview :4820; RAM 4.4-5.7 GB free for 20+ min with other agents, so run anyway, one browser)
-| run | drop% | d60% | worst ms | CLS | tier |
-|---|---|---|---|---|---|
-| mid EN | 12.6 | 3.0 | 118 | 0.000 | 2 -> 1 stall at 19 s (hands off to stills) |
-| mid AR | 16.5 | 2.5 | 111 | 0.000 | 2 -> 1 stall at 17 s |
-| low EN / AR | 19.3 / 26 | 2.4 / 2.6 | 167 / 201 | 0.042 / 0.037 | 1 stills |
-| desktop EN | 2.6 | 1.9 | 104 | 0.000 | 3 -> 2 stall at 64 s |
-d60 and CLS meet targets; long frames (90-118 ms in journey) do not. Desktop camera path is identical (portrait = 0): its stall is
-likely machine load, recheck on an idle machine against PERF-FINAL.md. Traces: %TEMP%\feel-1796101616894 (mobile), feel-1796101734849.
-
-## Next (in order)
-1. Mid phone stalls to stills: find the 90-118 ms journey frames in the traces; try coarse T2 DPR 1.5 -> 1.25 and lighter post on coarse; rerun on an idle machine.
-2. Fix the still vs live composition mismatch, `node scripts/perf/mobile-shots.mjs stills <base> <out>`, rerun fade-test.mjs.
-3. Launch chapter content for portrait (design change: owner sign-off). 4. iPhone WebKit pass (`mobile-shots.mjs webkit`).
+## Next
+1. If mid still drops tier: the traced long frames in the t log (feel.mjs --summarize <trace>), then lower coarse T2 DPR 1.5 -> 1.25.
+2. Still size mismatch above. 3. iPhone WebKit pass (`mobile-shots.mjs webkit`).
