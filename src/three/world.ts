@@ -101,13 +101,27 @@ function shader(o: {
   });
 }
 
-function canvasTex(w: number, h: number, draw: (g: CanvasRenderingContext2D) => void, srgb = true) {
+// canvas textures: k draws at k x the logical size (letters, labels and icons stay crisp at DPR 2 to 3); trilinear
+// mips + anisotropic filtering (three clamps it to the GPU max) keep them clean when minified or seen at an angle
+let TEX_ANISO = 8, TXK = 2;
+function canvasTex(w: number, h: number, draw: (g: CanvasRenderingContext2D) => void, srgb = true, k = 1) {
   const c = document.createElement("canvas");
-  c.width = w; c.height = h;
-  draw(c.getContext("2d")!);
+  c.width = Math.round(w * k); c.height = Math.round(h * k);
+  const g = c.getContext("2d")!;
+  if (k !== 1) g.scale(k, k);
+  draw(g);
   const t = new THREE.CanvasTexture(c);
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  t.generateMipmaps = true;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.anisotropy = TEX_ANISO;
   return t;
+}
+/** fillText with the alphabetic baseline on a whole device pixel; y is where a "middle" baseline used to sit */
+function crispText(g: CanvasRenderingContext2D, s: string, x: number, y: number, k = 1) {
+  g.textBaseline = "middle"; const a = g.measureText(s).actualBoundingBoxAscent;
+  g.textBaseline = "alphabetic"; const b = g.measureText(s).actualBoundingBoxAscent;
+  g.fillText(s, Math.round(x * k) / k, Math.round((y + b - a) * k) / k);
 }
 
 const glowTex = () => canvasTex(128, 128, (g) => {
@@ -220,6 +234,10 @@ export function buildWorld(ctx: WorldCtx): World {
   seed = 1337;
   const { tier, lang } = ctx;
   const rtl = lang === "ar";
+  TEX_ANISO = tier <= 1 ? Math.max(2, ctx.aniso) : 8; TXK = tier >= 3 ? 3 : 2;
+  // FogExp2 has no start: begin it 4 units out so nearby outlines and letters stay crisp; the far haze is unchanged
+  THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace("exp( - fogDensity * fogDensity * vFogDepth * vFogDepth )",
+    "exp( - fogDensity * fogDensity * max( vFogDepth - 4.0, 0.0 ) * max( vFogDepth - 4.0, 0.0 ) )");
   const scale = tier >= 3 ? 1 : tier === 2 ? 0.6 : 0.4;
   const scene = new THREE.Scene();
   scene.background = skyTex();
@@ -447,9 +465,8 @@ export function buildWorld(ctx: WorldCtx): World {
       g.font = `500 88px Inter, "Segoe UI", system-ui, sans-serif`;
       g.direction = rtl ? "rtl" : "ltr";
       g.textAlign = rtl ? "right" : "left";
-      g.textBaseline = "middle";
       g.fillStyle = "#f2ecff";
-      g.fillText(msg, rtl ? CW - 16 : 16, CH / 2 + 4);
+      crispText(g, msg, rtl ? CW - 16 : 16, CH / 2 + 4);
       textW = Math.min(CW - 32, g.measureText(msg).width);
     });
     disposables.push(tex);
@@ -461,7 +478,7 @@ export function buildWorld(ctx: WorldCtx): World {
 }`,
       fs: /* glsl */ `uniform sampler2D map; uniform float uReveal, uFade, uRtl, uSpan; varying vec2 vUv;
         void main() {
-          vec4 t = texture2D(map, vUv);
+          vec4 t = texture2D(map, vUv, -0.5); // small negative LOD bias: the letters stay crisp when minified
           float x = uRtl > 0.5 ? (1.0 - vUv.x) : vUv.x;
           float m = step(x, uReveal * uSpan + 0.008);
           gl_FragColor = vec4(t.rgb, t.a * m * uFade);
@@ -485,7 +502,7 @@ export function buildWorld(ctx: WorldCtx): World {
       map: canvasTex(64, 64, (g) => {
         g.strokeStyle = "#0c0715"; g.lineWidth = 7; g.lineCap = "round"; g.lineJoin = "round";
         g.beginPath(); g.moveTo(32, 52); g.lineTo(32, 14); g.moveTo(16, 28); g.lineTo(32, 12); g.lineTo(48, 28); g.stroke();
-      }), transparent: true,
+      }, true, TXK), transparent: true,
     }));
     arrow.position.copy(send.position).setZ(0.088);
     g0.add(arrow);
@@ -1069,9 +1086,9 @@ export function buildWorld(ctx: WorldCtx): World {
     const word = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.6), new THREE.MeshBasicMaterial({
       transparent: true, depthWrite: false,
       map: canvasTex(512, 180, (g) => {
-        g.font = `700 150px Inter, "Segoe UI", system-ui, sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
-        g.fillStyle = "#f4efff"; g.fillText("RAL", 256, 98);
-      }),
+        g.font = `700 150px Inter, "Segoe UI", system-ui, sans-serif`; g.textAlign = "center";
+        g.fillStyle = "#f4efff"; crispText(g, "RAL", 256, 98, TXK);
+      }, true, TXK),
     }));
     logoMats.push(word.material as THREE.MeshBasicMaterial);
     logoProc.add(word);
@@ -1099,7 +1116,8 @@ export function buildWorld(ctx: WorldCtx): World {
     for (let i = 0; i < groups.length; i++) groups[i].visible = showAllOn || (p >= WIN[i][0] && p <= WIN[i][1]);
     L2.group.visible = p <= 0.352 || showAllOn;
 
-    fog.density = lerp(0.034, 0.0065, smooth(0.83, 0.93, p));
+    // phones step the camera back (portrait.ts), so the same objects sat deeper in the fog: thin it to match
+    fog.density = lerp(0.034, 0.0065, smooth(0.83, 0.93, p)) / (1 + 0.25 * Math.min(1.5, Math.max(0, 1.25 / cam.aspect - 1)));
     floorU.uCity.value = smooth(0.84, 0.95, p) * 0.55;
     pools[7].w = smooth(0.9, 0.98, p) * 1.2;
 
@@ -1555,7 +1573,7 @@ function iconAtlas(disp: { dispose(): void }[]) {
     cell(7, () => { rr(-32, -26, 64, 58, 8); g.beginPath(); g.moveTo(-32, -8); g.lineTo(32, -8); g.moveTo(-16, -36); g.lineTo(-16, -18); g.moveTo(16, -36); g.lineTo(16, -18); g.stroke(); }); // calendar
     cell(8, () => { g.beginPath(); g.moveTo(-36, -26); g.lineTo(-24, -26); g.lineTo(-14, 16); g.lineTo(26, 16); g.lineTo(34, -12); g.lineTo(-20, -12); g.stroke(); g.beginPath(); g.arc(-8, 30, 5, 0, 6.283); g.arc(20, 30, 5, 0, 6.283); g.fill(); }); // cart
     cell(9, () => { g.beginPath(); g.moveTo(-24, 16); g.quadraticCurveTo(-24, -30, 0, -30); g.quadraticCurveTo(24, -30, 24, 16); g.lineTo(30, 22); g.lineTo(-30, 22); g.closePath(); g.stroke(); g.beginPath(); g.arc(0, 30, 6, 0, Math.PI); g.stroke(); }); // bell
-  });
+  }, true, TXK);
   disp.push(t);
   return t;
 }

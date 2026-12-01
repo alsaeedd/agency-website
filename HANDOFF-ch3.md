@@ -1,36 +1,32 @@
-# HANDOFF: home journey chapter 03 (mobile "buggy screens", "blurry background")
+# HANDOFF: home journey chapter 03 (round 2 checkpoint)
 
-Branch `fix/ch3-mobile` (off redesign-2027 15f1bfe), worktree agent-a7830d2c3979f701c. Not pushed.
+Branch `fix/ch3-mobile`, worktree agent-a7830d2c3979f701c. Not pushed. Round 1 ea17e3b, round 2 = the commit adding this file.
 
-## What "section 3" is
-Chapter 03 WEBSITES (overlay key `web`, p 0.372..0.492, rests 0.392/0.432/0.472): the studio desk with
-3 monitors (full-page site shots that scroll), laptop and phone (`S3 WEBSITES` in src/three/world.ts).
+## TOP PRIORITY (coordinator, NOT started): the devices intersect in ch03
+Owner: "THE PCS ARE INSIDE EACH OTHER". The 3 monitors, laptop and phone visibly intersect on his phone; round 1 after-sheet frames 13-15 show the left monitor cutting into the middle one as the camera orbits.
+- Fix the desk layout in src/three/world.ts (`S3 WEBSITES`): space and angle every device so no two meshes overlap from any camera angle on the ch03 path (p 0.372..0.492), phone portrait and desktop, EN and AR. Reframe with the camera (portrait.ts PF.web), never by pushing meshes together.
+- Add a frame-by-frame check through all of ch03 at 390x844 and 1440 and look at it. `.probe-world.mjs` (untracked, worktree root) has goto, lit-extent and crop helpers to extend. Hard proof: a jdebug hook exposing the S3 device meshes, then a Box3 overlap test per pair.
+- In the round 2 after crop at p 0.432 the left/middle and middle/right monitor bezels already touch edge to edge.
 
-## Done (commit ea17e3b)
-| Bug | Root cause | Fix |
-|---|---|---|
-| Screens look black while scrolling, then pop in | before a shot is set the screen drew a near-black skeleton (linear 0.012), then a hard uHas 0 to 1 swap | SCREEN_FS: lit violet-glass skeleton, shot mixed in by uHas; setShot starts a 0.4 s fade ramped in update() |
-| Screens flicker against bezels/bodies on phone GPUs | screen planes sit 2 mm off the bezel/body | polygonOffset (factor -1, units -4) on every screen material (kit GLB screens share it) |
-| Client chips garble mid-scroll ("Pal... kgadvisors") | chip n faded in while chip n-1 was still fully on, same spot | Journey.tsx: outgoing chip fades out before the next fades in |
-| Background soft on phones | canvas renders at dpr 1.5 on a DPR 3 phone (tier 2), upscaled 2x | engine agent's (DPR); not touched |
+## Done in round 2
+| Item | Change |
+|---|---|
+| canvasTex | k param draws at k x size; generateMipmaps, LinearMipmapLinear, anisotropy 8 (tier 1: max(2, ctx.aniso)); three clamps to the GPU max |
+| letters | crispText(): alphabetic baseline on a whole device pixel; prompt text shader LOD bias -0.5; RAL word x3 desktop / x2 phone, send arrow and icon atlas x2 (prompt texture stays 2048x256, already covers DPR 3) |
+| fog, home | FogExp2 now starts 4 units out (fog_fragment EXP2 branch patched in buildWorld); density / (1 + 0.25 x portrait) on phones |
+| fog, RAL HR | Fog 7..30 -> 10..30 |
+| phone framing | PF web back 0.4 -> 0.08, scope and apps back -0.2. Lit width at 390x844 (EN = AR): web 0.432 66 -> 85%, 0.472 88 -> 95%, scope 64 -> 76%, apps 66 -> 81%; copy stays clear |
+| glow sprites | not changed |
 
-Checked: nothing in world.ts disposes or recreates screen meshes mid-scroll; kit swaps (hideKids) reuse the same screen
-material and the engine attaches kits only on settled frames. Black frames come from the engine holding uploads while
-frames are slow (engine.ts L441 `iv < base * 1.5`), engine agent's area.
+## Numbers (feel.mjs, mid + desktop, wheel; before = 29e71fa, same machine, perf lock held)
+| page | mid d60% | mid drop% | desktop drop% |
+|---|---|---|---|
+| home | 2.4 -> 3.9 | 14.4 -> 22.6 | 3.3 -> 3.0 |
+| ral-hr | 2.6 -> 3.4 | 8.8 -> 16.1 | 3.2 -> 3.1 |
+RAL HR only changed a fog constant (zero cost) yet regressed as much as home, so the machine was likely busier. Rerun both
+builds back to back before blaming the change; if home mid stays over 3%, suspects: larger screens on phones (more fill), x2 icon atlas.
 
-## Measurements (scratchpad ch3.mjs, headed Edge, 390x844 DPR 3, ?jdebug&tier=2&live)
-- unfilled-screen frames in ch03 sweep: before 0/40 (warm), 0/40 (cold: 4G + 4x CPU); after 0/40 both.
-  Desktop GPU never starves uploads, so the owner's black state does not reproduce locally; after the fix an unfilled
-  screen is violet glass, never black.
-- feel mid d60: before 3.9%, after 3.1% (tier 2>2, no drop; the baseline was already over 3%). EN, AR and desktop 1440 sweeps: 0 errors.
-- Debug hook added: `window.__scr` (screens, jdebug only) for counting.
-
-## Next (coordinator round 2, not started)
-1. world.ts canvasTex (L104) + 2048x256 message texture (~L443) + label textures: size for DPR 2-3, generateMipmaps,
-   LinearMipmapLinear, anisotropy = renderer max (world has no renderer: pass maxAniso into createWorld or set in engine).
-2. Fog FogExp2 0.034 (#120a21, L229) and glow sprites (sprite(), ~L242): keep mood, make distant edges crisp.
-3. Screen shot textures: anisotropy + mipmaps. Textures are built in engine.ts upload path (other agent); setting
-   anisotropy after upload needs needsUpdate (re-upload), so set it before initTexture in engine.ts.
-4. 1:1 crops of letters/outlines at 390x844 DPR 3 and 1440 DPR 1, before/after. Keep phone d60 under 3%.
-Gotchas: node_modules is a junction to the main repo; after build `git checkout -- public/3d/basis/ktx2-worker.js`;
-preview runs on :4791 (this agent's); perf lock at repo root .perf-lock.
+Files: crops C:\Users\Suhaib\AppData\Local\Temp\claude\c8d034b527f266b3\611b3ed3-b4e6-466d-b419-67c552b4efbd\scratchpad\crops-world\{before,after}-{390,1440}-{0.03,0.16,0.432,0.88}.png;
+frames C:\Users\Suhaib\AppData\Local\Temp\claude\c8d034b527f266b3\611b3ed3-b4e6-466d-b419-67c552b4efbd\scratchpad\frames-w\; feel logs C:\Users\Suhaib\AppData\Local\Temp\claude\c8d034b527f266b3\611b3ed3-b4e6-466d-b419-67c552b4efbd\scratchpad\w-feel-{before,after}.log.
+Screen-shot text at 390 stays soft: render DPR 1.5 on DPR 3 and the shot textures are the engine agent's (engine.ts).
+Gotchas: after build `git checkout -- public/3d/basis/ktx2-worker.js`; perf lock at repo root .perf-lock; world files are CRLF.
