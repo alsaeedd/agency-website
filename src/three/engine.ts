@@ -4,6 +4,7 @@
  * this file never reads layout per frame (PLAYBOOK 2b-2d, LAG-REAL).
  */
 import * as THREE from "three";
+import type { KTX2Loader } from "three/examples/jsm/loaders/KTX2Loader.js";
 import type { Lang } from "../i18n";
 import type { World, WorldCtx } from "./world";
 import { OVERLAYS as HOME_OVERLAYS, SCENE_STARTS as HOME_STARTS, smooth as sm, type OverlayWin } from "./bus";
@@ -37,11 +38,12 @@ export interface JourneyMod {
 }
 
 interface ShotVar { format: string; w: number; h: number; path: string }
-interface Shot { id: string; kind: string; w: number; h: number; variants: ShotVar[] }
+interface Shot { id: string; kind: string; w: number; h: number; variants: ShotVar[]; ktx2?: { use: string; w: number; h: number; path: string }[]; thumb?: { path: string } }
 
-// phones: T2 is the phone profile (mobile GLBs, no MSAA) at DPR 1.5, ~0.75 Mpx on a 390 px phone; a phone's
+// phones: T2/T3 render at DPR 2 (~1.3 Mpx on a 390 px phone, sharp text on the screens); the governor in sample()
+// steps it down 10 % at a time (to 1.2) only when frames miss their budget. A phone's
 // live drop hands off to the stills (Journey.tsx), so coarse T1 only renders if forced. Desktops keep theirs.
-const DPR_CAP = (t: number, coarse: boolean) => (t >= 3 ? 1.5 : t === 2 ? (coarse ? 1.5 : 1.25) : coarse ? 0.85 : 1);
+const DPR_CAP = (t: number, coarse: boolean) => (t >= 3 ? (coarse ? 2 : 1.5) : t === 2 ? (coarse ? 2 : 1.25) : coarse ? 0.85 : 1);
 const raf = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
 const idle = () => new Promise<void>((r) => {
   if ("requestIdleCallback" in window) window.requestIdleCallback(() => r(), { timeout: 600 });
@@ -220,6 +222,25 @@ export async function createEngine(o: EngineOpts): Promise<Engine> {
       mood(p);
       renderer.render(compScene, compCam);
     } else renderer.render(scene, camera);
+    if (probe) probeFrame();
+  };
+  // perf probe (perf scripts set window.__ralProbe before load): counts drawn frames where an on-screen
+  // device still shows the dark skeleton instead of a screenshot. Off (one undefined check) for real visitors.
+  const probe = (window as unknown as { __ralProbe?: { frames: number; blank: number; slots: Record<string, number> } }).__ralProbe;
+  const frus = new THREE.Frustum(), pv = new THREE.Matrix4(), slotOf = new Map<THREE.Material, string>();
+  const probeFrame = () => {
+    if (!probe) return;
+    for (const s of world.screens) slotOf.set(s.mat, s.slot);
+    pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    frus.setFromProjectionMatrix(pv);
+    let n = 0;
+    scene.traverseVisible((o) => {
+      const m = (o as THREE.Mesh).material as THREE.ShaderMaterial | undefined;
+      const s = m && !Array.isArray(m) ? slotOf.get(m) : undefined;
+      if (s && m!.uniforms.uHas.value < 0.5 && (o as THREE.Mesh).geometry && frus.intersectsObject(o)) { n++; probe.slots[s] = (probe.slots[s] || 0) + 1; }
+    });
+    probe.frames++;
+    if (n) probe.blank++;
   };
   // compile against the target the scene really renders to: a render target gets linear output,
   // the canvas sRGB, and three keys programs on that, so compiling for the wrong one means a
@@ -304,47 +325,120 @@ export async function createEngine(o: EngineOpts): Promise<Engine> {
   };
   window.addEventListener("ral:tier", onTier);
 
-  // ---- real screenshots on every screen (never blank: skeleton until loaded) ----
+  // one KTX2 transcoder (worker pool) shared by the screenshots and the Blender kits, made on first use
+  let ktxP: Promise<KTX2Loader> | null = null;
+  const getKtx2 = () => (ktxP ??= import("three/examples/jsm/loaders/KTX2Loader.js").then(({ KTX2Loader }) => {
+  // The Basis transcoder (Emscripten) calls `new Function`. Stock init() runs it in a blob: worker, which
+  // inherits the page CSP and would need 'unsafe-eval' site-wide. This one starts the static same-origin
+  // worker built by scripts/build-ktx2-worker.mjs, which has its own worker-only CSP (public/_headers).
+  class StaticKTX2Loader extends KTX2Loader {
+    init() {
+      this.transcoderPending ??= fetch("/3d/basis/basis_transcoder.wasm")
+        .then((r) => { if (!r.ok) throw new Error(`basis wasm ${r.status}`); return r.arrayBuffer(); })
+        .then((bin) => {
+          this.transcoderBinary = bin;
+          this.workerPool.setWorkerCreator(() => {
+            const wk = new Worker("/3d/basis/ktx2-worker.js");
+            const b = bin.slice(0);
+            wk.postMessage({ type: "init", config: this.workerConfig, transcoderBinary: b }, [b]);
+            return wk;
+          });
+        });
+      return this.transcoderPending;
+    }
+  }
+    return new StaticKTX2Loader().detectSupport(renderer);
+  }));
+
+  // ---- real screenshots on every screen (never blank, not even the skeleton while scrolling) ----
+  // Two stages per slot, never black: (1) a ~3 KB thumb, a sub-millisecond upload, lands a few frames after boot;
+  // (2) the sharp one follows in journey order: KTX2 (UASTC, mips baked, transcoded in the basis workers, a
+  // compressed upload well under a millisecond) or, without KTX2, the WebP decoded to RGBA (heavy: calm frames only).
+  // Both stages report the same logical size, so the fit never moves when the sharp one swaps in.
   const maxTex = renderer.capabilities.maxTextureSize;
-  const decode = async (shot: Shot) => {
-    const webp = shot.variants.filter((v) => v.format === "webp").sort((a, b) => a.w - b.w);
-    if (!webp.length) return null;
-    const big = tier >= 3 && !coarse;
-    const target = shot.kind === "full" ? (tier >= 3 ? 1152 : tier === 2 ? 900 : 720) : shot.kind === "mobile" ? (big ? 780 : 390) : big ? 1600 : 1024;
-    const v = webp.find((x) => x.w >= target) ?? webp[webp.length - 1];
-    let dw = Math.min(target, v.w), dh = Math.round((v.h * dw) / v.w);
-    if (dh > maxTex) { dh = maxTex; dw = Math.round((v.w * maxTex) / v.h); }
-    const blob = await (await fetch(v.path)).blob();
+  const anisoShot = Math.min(16, renderer.capabilities.getMaxAnisotropy());
+  const hiRes = tier >= 3 && !coarse;
+  const logical = (shot: Shot): [number, number] => {
+    const target = shot.kind === "full" ? (tier >= 3 ? 1152 : tier === 2 ? 900 : 720) : shot.kind === "mobile" ? (hiRes ? 780 : 390) : hiRes ? 1600 : 1024;
+    let dw = Math.min(target, shot.w), dh = Math.round((shot.h * dw) / shot.w);
+    if (dh > maxTex) { dh = maxTex; dw = Math.round((shot.w * maxTex) / shot.h); }
+    return [dw, dh];
+  };
+  const bitmapTex = async (url: string, dw?: number, dh?: number) => {
+    const blob = await (await fetch(url)).blob();
     let bmp: ImageBitmap;
     try {
-      bmp = await createImageBitmap(blob, { resizeWidth: dw, resizeHeight: dh, resizeQuality: "high", premultiplyAlpha: "none", colorSpaceConversion: "none" });
+      bmp = await createImageBitmap(blob, dw ? { resizeWidth: dw, resizeHeight: dh, resizeQuality: "high", premultiplyAlpha: "none", colorSpaceConversion: "none" } : { premultiplyAlpha: "none", colorSpaceConversion: "none" });
     } catch { bmp = await createImageBitmap(blob); }
     const tex = new THREE.Texture(bmp as unknown as HTMLImageElement);
     tex.flipY = false;
     tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = aniso;
+    tex.anisotropy = anisoShot;
     tex.needsUpdate = true;
-    return { tex, w: bmp.width, h: bmp.height };
+    return tex;
   };
+  const sharpTex = async (shot: Shot): Promise<{ tex: THREE.Texture; heavy: boolean } | null> => {
+    const k = shot.ktx2?.find((v) => v.use === (hiRes ? "hi" : "lo"));
+    if (k && k.h <= maxTex && k.w <= maxTex) {
+      try {
+        const tex = await (await getKtx2()).loadAsync(k.path);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = anisoShot;
+        return { tex, heavy: !(tex as THREE.CompressedTexture).isCompressedTexture };
+      } catch (e) { console.warn("[journey] ktx2 shot", shot.id, e); }
+    }
+    const webp = shot.variants.filter((v) => v.format === "webp").sort((a, b) => a.w - b.w);
+    if (!webp.length) return null;
+    const [dw, dh] = logical(shot);
+    const v = webp.find((x) => x.w >= dw) ?? webp[webp.length - 1];
+    return { tex: await bitmapTex(v.path, dw, dh), heavy: true };
+  };
+  type ShotJob = { tex: THREE.Texture; slot: string; w: number; h: number; stage: 1 | 2; heavy: boolean };
+  const shotQ: ShotJob[] = [], shotStage = new Map<string, { stage: number; tex: THREE.Texture | null }>();
+  let shotsLeft = 0, thumbsLeft = 0, shotT = 0;
+  const putShot = (j: ShotJob) => {
+    const cur = shotStage.get(j.slot);
+    if (!cur || cur.stage >= j.stage) { j.tex.dispose(); return; } // a late thumb never covers the sharp one
+    renderer.initTexture(j.tex);
+    world.setShot(j.slot, j.tex, j.w, j.h);
+    cur.tex?.dispose();
+    if (cur.stage < 1 && !--thumbsLeft) performance.mark("ral:shots-first");
+    if (j.stage === 2 && !--shotsLeft) performance.mark("ral:shots-done"); // perf scripts read both marks
+    cur.stage = j.stage; cur.tex = j.tex;
+    dirty = true;
+  };
+  // the frame loop drains the queue while the canvas is driven; this covers the rest (journey still off screen)
+  const shotIdle = () => {
+    shotT = 0;
+    if (dead || !shotQ.length) return;
+    if (performance.now() - lastNow > 300) { const t1 = performance.now(); while (shotQ.length && performance.now() - t1 < 4) putShot(shotQ.shift()!); }
+    if (shotQ.length) shotT = window.setTimeout(() => void idle().then(shotIdle), 150);
+  };
+  const queueShot = (j: ShotJob) => { shotQ.push(j); if (!shotT) shotT = window.setTimeout(() => void idle().then(shotIdle), 0); };
   const loadShots = async () => {
     const man = await fetch("/shots/manifest.json").then((r) => (r.ok ? r.json() : null)).catch(() => null) as { images: Shot[] } | null;
     if (!man || dead) return;
     const byId = new Map(man.images.map((i) => [i.id, i]));
-    // every screenshot fetches + decodes at once (off thread); uploads stay in journey order
+    // journey order = nearest first from the top; everything fetches + decodes at once (off thread)
     const slots = [...new Set(world.screens.map((s) => s.slot))].filter((s) => byId.has(s));
-    const dec = slots.map((s) => decode(byId.get(s)!).catch((e) => { console.warn("[journey] shot", s, e); return null; }));
-    for (let i = 0; i < slots.length; i++) {
-      const slot = slots[i];
-      if (dead) return;
+    shotsLeft = thumbsLeft = slots.length;
+    for (const s of slots) shotStage.set(s, { stage: 0, tex: null });
+    const fail = (slot: string, e: unknown) => { console.warn("[journey] shot", slot, e); if (!--shotsLeft) performance.mark("ral:shots-done"); };
+    await Promise.all(slots.map(async (slot) => {
+      const shot = byId.get(slot)!;
+      const [w, h] = logical(shot);
+      const sharp = sharpTex(shot);
+      if (shot.thumb) {
+        try { const tex = await bitmapTex(shot.thumb.path); if (dead) tex.dispose(); else queueShot({ tex, slot, w, h, stage: 1, heavy: false }); }
+        catch (e) { console.warn("[journey] thumb", slot, e); }
+      }
       try {
-        const r = await dec[i];
-        if (!r || dead) { r?.tex.dispose(); continue; }
-        await upload(r.tex);
-        if (dead) return;
-        world.setShot(slot, r.tex, r.w, r.h);
-        dirty = true;
-      } catch (e) { console.warn("[journey] shot", slot, e); }
-    }
+        const r = await sharp;
+        if (!r) return fail(slot, "no source");
+        if (dead) { r.tex.dispose(); return; }
+        queueShot({ tex: r.tex, slot, w, h, stage: 2, heavy: r.heavy });
+      } catch (e) { fail(slot, e); }
+    }));
   };
 
   // ---- Blender kits (T2+) replace the procedural stand-ins, in path order ----
@@ -353,31 +447,11 @@ export async function createEngine(o: EngineOpts): Promise<Engine> {
     if (tier < 2 || dead) return;
     const man = await fetch("/3d/manifest.json").then((r) => (r.ok ? r.json() : null)).catch(() => null) as Record<string, Record<string, { file: string }>> | null;
     if (!man || dead) return;
-    const [{ GLTFLoader }, { KTX2Loader }, { MeshoptDecoder }] = await Promise.all([
+    const [{ GLTFLoader }, { MeshoptDecoder }, ktx2] = await Promise.all([
       import("three/examples/jsm/loaders/GLTFLoader.js"),
-      import("three/examples/jsm/loaders/KTX2Loader.js"),
       import("three/examples/jsm/libs/meshopt_decoder.module.js"),
+      getKtx2(),
     ]);
-    // The Basis transcoder (Emscripten) calls `new Function`. Stock init() runs it in a blob: worker, which
-    // inherits the page CSP and would need 'unsafe-eval' site-wide. This one starts the static same-origin
-    // worker built by scripts/build-ktx2-worker.mjs, which has its own worker-only CSP (public/_headers).
-    class StaticKTX2Loader extends KTX2Loader {
-      init() {
-        this.transcoderPending ??= fetch("/3d/basis/basis_transcoder.wasm")
-          .then((r) => { if (!r.ok) throw new Error(`basis wasm ${r.status}`); return r.arrayBuffer(); })
-          .then((bin) => {
-            this.transcoderBinary = bin;
-            this.workerPool.setWorkerCreator(() => {
-              const wk = new Worker("/3d/basis/ktx2-worker.js");
-              const b = bin.slice(0);
-              wk.postMessage({ type: "init", config: this.workerConfig, transcoderBinary: b }, [b]);
-              return wk;
-            });
-          });
-        return this.transcoderPending;
-      }
-    }
-    const ktx2 = new StaticKTX2Loader().detectSupport(renderer);
     const loader = new GLTFLoader().setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder);
     const variant = tier >= 3 && !coarse ? "desktop" : "mobile";
     // fetch + decode run ahead (workers); attach, upload and compile stay one kit at a time, in path order
@@ -404,7 +478,6 @@ export async function createEngine(o: EngineOpts): Promise<Engine> {
         dirty = true;
       } catch (e) { console.warn("[journey] kit", KITS[i], e); }
     }
-    ktx2.dispose();
   };
 
   // ---- boot: size, compile everything, warm one frame, then reveal ----
@@ -414,8 +487,7 @@ export async function createEngine(o: EngineOpts): Promise<Engine> {
   await compileAll();
   for (const c of [...scene.children]) { await raf(); if (dead) break; warmOne(c); }
   draw(0, 0, 0);
-  void loadShots();
-  void loadGLBs();
+  void Promise.allSettled([loadShots(), loadGLBs()]).then(() => ktxP?.then((k) => k.dispose()).catch(() => {}));
 
   return {
     frame(p, vel, dt, time, px, py) {
@@ -432,6 +504,13 @@ export async function createEngine(o: EngineOpts): Promise<Engine> {
       mx = nx; my = ny;
       idleFrames = moved ? 0 : idleFrames + 1;
       frameNo++;
+      // screenshots: thumbs + KTX2 go up on any frame, moving or not (a few per frame, ~3 ms cap); the RGBA fallback alone on a calm one
+      for (let k = 0; shotQ.length && performance.now() - now < 3; k++) {
+        if (shotQ[0].heavy && (k || (moved && iv >= base * 1.5))) break;
+        const j = shotQ.shift()!;
+        putShot(j);
+        if (j.heavy) break;
+      }
       // settled: ambient motion at a reduced rate (half on desktop, a third on phones, a quarter on T1);
       // T1 on 100 Hz+ screens: every other frame even while moving
       const div = idleFrames > 30 ? (tier <= 1 ? 4 : coarse ? 3 : 2) : tier <= 1 && 1000 / base >= 100 ? 2 : 1;
