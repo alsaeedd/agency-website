@@ -31,6 +31,8 @@
 
 /* Section index: tiny, fixed, desktop only */
 .hp-index { position: fixed; z-index: 30; inset-inline-end: 22px; top: 50%; transform: translateY(-50%); display: none; flex-direction: column; gap: 2px; }
+.hp-index { transition: opacity .35s, visibility .35s; }
+.hp-index.off { opacity: 0; visibility: hidden; pointer-events: none; }
 .hp-index a { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-direction: row-reverse; padding: 5px 0; font-size: 11px; letter-spacing: .06em; color: transparent; transition: color .3s; }
 .hp-index a i { width: 6px; height: 6px; border-radius: 50%; background: rgba(209, 196, 233, .25); transition: background .3s, transform .3s, box-shadow .3s; }
 .hp-index:hover a { color: rgba(209, 196, 233, .55); }

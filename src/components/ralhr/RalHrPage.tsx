@@ -43,8 +43,18 @@ function SectionIndex({ ready }: { ready: boolean }) {
     INDEX.forEach(([id]) => { const el = document.getElementById(id); if (el) io.observe(el) })
     return () => io.disconnect()
   }, [ready])
+  // the 3D journey has its own chapter rail on the same edge: the page index steps aside while it is on screen
+  const [inJourney, setInJourney] = useState(false)
+  useEffect(() => {
+    let raf = 0
+    const check = () => { raf = 0; const j = document.querySelector('.jr'); const r = j?.getBoundingClientRect(); setInJourney(!!r && r.top < innerHeight * 0.9 && r.bottom > innerHeight * 0.1) }
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(check) }
+    check()
+    addEventListener('scroll', onScroll, { passive: true })
+    return () => { removeEventListener('scroll', onScroll); cancelAnimationFrame(raf) }
+  }, [ready])
   return (
-    <nav className="hp-index" aria-label={t("On this page")}>
+    <nav className={'hp-index' + (inJourney ? ' off' : '')} aria-label={t("On this page")} aria-hidden={inJourney || undefined}>
       {INDEX.map(([id, l]) => <a key={id} href={'#' + id} className={on === id ? 'on' : ''} aria-current={on === id ? 'true' : undefined}><i />{t(l)}</a>)}
     </nav>
   )
