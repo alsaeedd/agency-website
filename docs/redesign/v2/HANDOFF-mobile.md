@@ -1,35 +1,34 @@
-# HANDOFF-mobile: real 3D journey on phones (checkpoint 5, 2026-12-01)
-Branch `worktree-agent-a6665d2721927a3eb` (ff to redesign-2027 cea39ad). R1 c069060 tiering; R2 38b527d framing; R3 95117a7 uploads; R4 a515357 sampler. R5 below.
+# HANDOFF-mobile: real 3D journey on phones (checkpoint 6, 2026-12-01)
+Branch `worktree-agent-a6665d2721927a3eb`. R1 c069060 tiering; R2 38b527d framing; R3 95117a7 uploads; R4 a515357 sampler; R5 11902ce hand-off snapshot. R6 = measurements only, no code change.
 
-## R4 recap
-- deviceProfile.ts live sampler judges only drawn 3D frames (`noteGLFrame()`); `?tier=N&live` = start tier with the sampler on.
-- engine.ts edits for the /ral-hr/ `mod` merge: still 2 lines only (`import { noteGLFrame }` + first line of `draw()`). R5 adds none.
-- AR tall stills `public/journey/*-tall-ar.webp`; mobile-shots.mjs stills renders EN then AR.
+## Carried over
+- engine.ts edits for the /ral-hr/ `mod` merge: still 2 lines only (`import { noteGLFrame }` + first line of `draw()`). R6 adds none.
+- `?tier=N&live` = start tier with the sampler on. Journey loop: gsap.ticker; `if (!inView) return` (IO rootMargin 50px) already stops
+  engine.frame and stills.frame once the journey is off screen; GLB uploads only drain inside frame(), so nothing GPU-side runs out of view.
+  Canvas stays a (culled, off-screen) layer and keeps its textures; parking it was NOT done: no evidence it costs the 2D sections.
 
-## R5 findings and code
-- First-visit "reload" on UAT: NOT a reload. Fresh-profile phone probe (scratchpad navprobe.cjs, Edge mid phone, 2 visits x 2 runs):
-  one main-frame navigation per visit, nav type `navigate`, one document response, no console errors. Two things replace content
-  after load and explain the lost Playwright page: (1) main.tsx uses `createRoot`, so React throws away the prerendered DOM (h1 node
-  replaced ~0.1-0.3 s in), every visit; (2) AdSense (ads-loader.js, load + idle) adds ad iframes (zrt_lookup, ads, sodar, recaptcha)
-  0.6-0.9 s after load on a cold cache, ~0.1 s when cached (the "clean" second visit). No fix needed; hydrateRoot is a separate,
-  riskier change (tier and language dependent markup) if ever wanted.
-- Stills hand-off fixed: Journey.tsx onTier takes one `engine.still()` snapshot of the live view (DPR min(dpr,1.5)) and
-  `createStills(stage, snap)` uses it as the current scene's image; later scenes load the baked stills. No engine.ts change.
-  fade-test + row-profile compare (live frame vs stills frame): vertical shift 0% at EN 0.43, AR 0.665, EN 0.78 (was ~15% AR).
-  AR 0.665 frames still differ in brightness (lum 39 to 48): likely the stills back glow / front haze layers; check by eye.
-- d60 (task 3): not changed. Worst mid EN frames are first raster of Work/Services/ralhr 2D sections, not the 3D. No cheap safe win found
-  within budget; candidates: content-visibility on below-journey sections for tier 2 only, or idle pre-raster of the next section.
+## R6 findings (mid EN, :4820, one browser at a time)
+| run | drop% | d60% | worst ms | CLS | work / services / ralhr max ms |
+|---|---|---|---|---|---|
+| ?tier=1 (T1 stills + T1 2D) | 21.4 | 2.4 | 181 | 0.034 | 76 / 28 / - |
+| 3D, traced | 21.3 | 3.5 | 118 | 0.000 | 97 / 118 / - |
+| 3D | 13.9 | 4.0 | 257 | 0.000 | 83 / 118 / 257 |
+| 3D + ?sw | 12.4 | 2.9 | 132 | 0.000 | 90 / 118 / - (warm-up started, 0 slots before first touch) |
+| --no3d (T2 stills, same tier) | 13.2 | 3.6 | 243 | 0.034 | 83 / 111 / 243 |
+- The 3D does NOT slow the 2D sections: --no3d (same tier 2) has the same Work/Services/ralhr frames. The ?tier=1 gap comes from the
+  lighter T1 2D styles, not from the 3D. Premise of the R6 brief is false.
+- Trace: every long frame below the journey is one CrGpuMain RendererRasterWorker task (70-115 ms) = first GPU raster of the section
+  plus Skia Graphite/Dawn pipeline compiles (CreatePipelineAsync, FXC, 200-320 ms summed per gap). Top 3: services 118, work 97, work 97.
+  Intermittent worst: ralhr first raster 243-257 ms (in 2 of 4 T2 runs), the real cause of the d60 swing (3.3 to 4.7).
+- These compiles are Edge-on-Windows Graphite (D3D11 FXC); real Android Chrome (Ganesh/GL, program cache) differs. Harness caveat.
 
-## Checks R5 (preview :4820, one browser at a time)
-| run | tier | drop% | d60% | worst ms | CLS | tier drop |
-|---|---|---|---|---|---|---|
-| mid EN | 2>2 | 15.0 | 4.7 | 278 | 0.000 | no |
-| mid AR | 2>2 | 14.1 | 2.5 | 111 | 0.000 | no |
-| low EN | 1>1 | 19.9 | 2.9 | 160 | 0.042 | no (stills from boot) |
-| desktop EN | 3>3 | 2.4 | 1.8 | 97 | 0.000 | no |
-- fade-test: 0 scroll or layout jumps, all three end in mode stills.
+## AR hand-off brightness
+- fade-test still: ar@0.665 lum 39.4 to 48.1 (EN 0.43 and 0.78 flat). Tried "keep a part-faded still opaque when nothing is loaded under
+  it" (JourneyStills frame): no change, reverted. Not the crossfade window. Next suspects: engine.still() snapshot skips the composite
+  pass (grading/vignette), or the 0.665 scene's AR tall still differs. Frames: scratchpad fade/f-0.665-*.jpg, cmp.jpg (regenerate).
 
 ## Next
-1. mid EN d60 4.7 (runs vary 3.3 / 4.4 / 4.7): target the 2D sections below the journey on tier 2 phones only.
-2. Eyeball AR auto hand-off brightness step; consider fading the haze layers in after the hand-off.
+1. ralhr + services first raster on T2 phones (bg-blobs, cards): find the costly draw (DPR 3 tiles, blur/shadow) and cheapen it for
+   coarse T2 only with no visible change, or pre-raster just that section once the journey reaches its last scene.
+2. AR 0.665 brightness: diff engine.still() vs the live draw path (composite pass) before touching stills CSS.
 3. Merge with the /ral-hr/ `mod` branch (engine.ts conflicts limited to the 2 R4 lines).
