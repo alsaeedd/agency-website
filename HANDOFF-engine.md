@@ -2,33 +2,33 @@
 
 ## Commits
 - 5e3b78f: KTX2 shots + thumbs, uploads on any frame, DPR 2 on capable phones.
-- c8303c7: sharp DPR target + viewport dynamic resolution, chroma split off on phones (1/4 on desktop), 2x MSAA on T2,
-  lighter KTX2 sets (hi 10.1 MB, lo 5.3 MB over all 44; was 20 / 10.3), thumbs fetched during shader compile,
-  sharp shots after the hero kit (4 s cap), nearest the camera first, 3 in flight. Probe: `scripts/perf/shots-probe.mjs`.
+- c8303c7: sharp DPR target + viewport dynamic resolution, chroma off on phones, lighter KTX2 sets, thumbs during compile.
+- 5609746: boot waits for the thumbs (1.2 s cap) and uploads them before the first draw; MSAA off on coarse pointers
+  (DPR 2 kept); screen materials get polygonOffset (-1, -4), set in engine.ts `liftScreens()` at boot and after each kit.
 
-## Measured (vite preview, feel --patterns wheel, cold d60 % / worst ms). Before = scratchpad dist-base (15f1bfe + probe hook)
+## Findings
+- Black frames: h1 (boot-order fix only) left 1 frame on hr-dashboard (phone + desktop). 5609746: 0 everywhere.
+- The "moire" on the small laptop + left monitor (390 crop) was depth fighting between the screen and the kit's own
+  display mesh, not texture filtering. polygonOffset removed it (scratchpad zoom-cmp.png = base/after, zoom-h2.png = fixed).
+  Cleaner long-term fix for the world.ts owner: hide or skip the kit display mesh under a screen.
+- Phone render target at rest: canvas 780x1688 for 390x844 DPR 3 (DPR 2). Scale at rest is 1 by construction
+  (draw uses `moving ? scale : 1`). `__journey.stats()` only exists with ?jdebug, so the probe logs the canvas size.
+- /ral-hr/ mid d60 is noisy: A/B back to back base 3.3, 3.6 vs h1 4.4, 3.7. The 6.3 was mostly noise.
+
+## Measured on 5609746 (feel wheel, cold d60 % / worst ms; desktop is drop %)
 | page | desktop | mid | low |
 |---|---|---|---|
-| home before | 2.1 / 104 | 3.7 / 146 | 2.8 / 174 |
-| home after | 2.0 / 104 | 3.0 / 111 | 2.5 / 132 (cls 0.042, same as base) |
-| /ral-hr/ before | 2.5 / 153 | 3.3 / 174 | 2.8 / 160 |
-| /ral-hr/ after | 2.3 / 132 | 6.3 / 97 (demo 18.9 % drop, 2 long tasks 85 ms) | 3.2 / 208 |
-No tier drops. Probe (phone 390 DPR 3 4x CPU ?tier=2&live / desktop headed), black frames home/hr:
-before phone 0/10, desktop 0/9; after phone 0/10, desktop 0/4. All on hr-dashboard at boot, before the first thumb.
-Shots done from nav (phone home/hr, desktop home/hr): before 3.2/2.3/2.2/1.3 s, after 3.7/2.5/1.8/1.05 s.
-Shot MB downloaded per page (same order): before 1.11/0.45/2.25/2.05 (webp), after 2.42/0.72/4.84/2.44.
-Crops (1:1, rest): scratchpad `crops/{base,after}-{390,1920}-{hero,journey}.png`, side by side in `crops/cmp-*.png`.
+| home | 1.8 / 111 | 3.3 / 132 | 2.7 / 181 |
+| /ral-hr/ | 2.7 / 132 | 4.6 / 167 | 7.2 / 132 (demo 16.6 %) |
+No tier drops. 41 node processes from other agents were running; /ral-hr/ low runs T1 with no kits and no composite,
+so none of 5609746 touches its demo section: rerun before trusting it.
 
-## Not done / next
-1. The boot-order fix (loadShots starts before compileAll, engine.ts ~L530) went in AFTER the measured build:
-   rebuild and rerun the probe; target 0 black frames on /ral-hr/ hr-dashboard.
-2. /ral-hr/ mid d60 6.3 (demo section): rerun feel twice to split noise from a real regression. Suspects, in order:
-   2x MSAA on T2 (rt samples, engine.ts L81), nearest() scene traverse per shot pick, kit attach long tasks.
-3. 390 journey crop: the small laptop screen at a glancing angle shows diagonal moire before AND after
-   (screen shader or shot, world.ts is owned by another agent).
-4. MSAA and DPR 2 cost on a real phone GPU is unmeasured (feel mid/low only throttle CPU).
-5. Check world.ts `attachGLB` keeps the screen maps (other agent).
+## Next
+1. Rerun feel /ral-hr/ mid,low base vs 5609746 back to back x2 on a quiet machine (`bash <scratchpad>/run3.sh <tag>`
+   builds, probes, then A/B /ral-hr/ mid). Targets: phones d60 < 3, desktop < 2.
+2. Suspects if real: nearest() scene traverse per shot pick, kit attach long tasks (payday/month 100-170 ms).
+3. MSAA/DPR cost on a real phone GPU is still unmeasured (feel only throttles CPU).
 
 ## How to run
-- `bash <scratchpad>/run2.sh`: probe dist-base, build, restore ktx2 worker, probe + feel after, perf lock per run, port 4391.
-- `node scripts/shots-ktx2.mjs` re-encodes only missing/stale files; prune files the manifest no longer lists.
+- `bash <scratchpad>/run4.sh <tag>`: build, restore ktx2 worker, probe, full feel; perf lock per run, port 4391.
+- `node scripts/shots-ktx2.mjs` re-encodes only missing/stale files.
