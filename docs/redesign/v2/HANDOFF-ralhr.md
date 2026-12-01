@@ -25,7 +25,9 @@ They use port 4834 (kill its listener first). `feel8.sh` = lock wait + feel.mjs 
 - engine.ts: not touched this round.
 
 ## feel.mjs /ral-hr/ (round 8, wheel/touch, fresh profile)
-FEEL_RESULTS
+feel-en desk@0 {} cls 0.0011 tier > 2 ev [{"t":21244,"tier":2,"reason":"stall"}] | feel-en oldlap {} cls 0.0025 tier > 2 ev [{"t":1282,"tier":2,"reason":"cpu"}] | feel-en
+mid {} cls 0.0043 tier > 1 ev [{"t":15194,"tier":1,"reason":"stall"}] | feel-en low {} cls 0 tier > 1 ev [] | feel-ar mid {} cls 0 tier > 1 ev
+[{"t":16091,"tier":1,"reason":"stall"}]
 
 ## engine.ts lines touched (for the merge with the mobile tiering branch)
 - Round 7: L244 comment, L245 `let upT = 0;`, L246 `const upIdle = ...`, L247 `const upload = ...` (replaces the one line
