@@ -1,5 +1,5 @@
 // Phone checks for the v2 journey (HANDOFF-mobile.md): node scripts/perf/mobile-shots.mjs <stills|shots|webkit|all> <base> <outDir>
-// stills = re-render public/journey/*-tall.webp (+ dist); shots = 390x844 + 360x780 EN/AR sheets; webkit = iPhone UA (WKQ="&tier=2" env to force).
+// stills = re-render public/journey/*-tall.webp (+ dist); shots = 390x844 + 360x780 EN/AR sheets; webkit = iPhone UA (WKQ="&tier=2" env to force, WKL=ar/ for AR).
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import fs from "node:fs";
@@ -35,29 +35,35 @@ const info = (pg) => pg.evaluate(() => ({ ptier: document.documentElement.datase
 async function stills() {
   const { chromium } = req("playwright-core");
   const b = await chromium.launch({ channel: "msedge", headless: true, args: GPUARGS });
-  const pg = await b.newPage({ viewport: { width: 390, height: 844 } });
-  const errs = errsOf(pg);
-  await pg.goto(base + "/?jdebug&tier=3", { waitUntil: "load" });
-  await pg.waitForFunction(() => window.__journey?.ready(), null, { timeout: 30000 });
-  await pg.waitForTimeout(9000);
   const enc = await b.newPage();
-  const files = [];
-  for (const [k, p] of Object.entries(KEYS)) {
-    await pg.evaluate((v) => window.__journey.goto(v), p);
-    await pg.waitForTimeout(2600);
-    const raw = await pg.evaluate(() => window.__journey.still(1080, 2340));
-    const url = await enc.evaluate(async (u) => {
-      const im = new Image(); im.src = u; await im.decode();
-      const c = document.createElement("canvas"); c.width = im.width; c.height = im.height;
-      c.getContext("2d").drawImage(im, 0, 0);
-      return c.toDataURL("image/webp", 0.74);
-    }, raw);
-    const buf = Buffer.from(url.split(",")[1], "base64");
-    for (const d of ["public/journey/", "dist/journey/"]) fs.writeFileSync(`${WT}${d}${k}-tall.webp`, buf);
-    fs.writeFileSync(`${out}/${k}-tall.webp`, buf);
-    files.push(`${out}/${k}-tall.webp`);
-    console.log(`still ${k} ${Math.round(buf.length / 1024)} KB`);
+  const files = [], errLists = [];
+  // r4: EN and AR each get their own tall stills (AR frames and labels its world differently)
+  for (const lang of ["", "ar/"]) {
+    const pg = await b.newPage({ viewport: { width: 390, height: 844 } });
+    errLists.push(errsOf(pg));
+    await pg.goto(`${base}/${lang}?jdebug&tier=3`, { waitUntil: "load" });
+    await pg.waitForFunction(() => window.__journey?.ready(), null, { timeout: 30000 });
+    await pg.waitForTimeout(9000);
+    for (const [k, p] of Object.entries(KEYS)) {
+      await pg.evaluate((v) => window.__journey.goto(v), p);
+      await pg.waitForTimeout(2600);
+      const raw = await pg.evaluate(() => window.__journey.still(1080, 2340));
+      const url = await enc.evaluate(async (u) => {
+        const im = new Image(); im.src = u; await im.decode();
+        const c = document.createElement("canvas"); c.width = im.width; c.height = im.height;
+        c.getContext("2d").drawImage(im, 0, 0);
+        return c.toDataURL("image/webp", 0.74);
+      }, raw);
+      const buf = Buffer.from(url.split(",")[1], "base64");
+      const name = `${k}-tall${lang ? "-ar" : ""}.webp`;
+      for (const d of ["public/journey/", "dist/journey/"]) fs.writeFileSync(`${WT}${d}${name}`, buf);
+      fs.writeFileSync(`${out}/${name}`, buf);
+      files.push(`${out}/${name}`);
+      console.log(`still ${name} ${Math.round(buf.length / 1024)} KB`);
+    }
+    await pg.close();
   }
+  const errs = errLists.flat();
   await sheet(b, files, `${out}/stills-sheet.jpg`, 8, 1000);
   console.log("stills errors:", errs.slice(0, 4).join(" | ") || "none");
   await b.close();
@@ -100,19 +106,20 @@ async function wk() {
   await ctx.addInitScript(() => { window.__tev = []; addEventListener("ral:tier", (e) => window.__tev.push(e.detail)); });
   const pg = await ctx.newPage();
   const errs = errsOf(pg);
-  const nav = await (async () => { await pg.goto(`${base}/?jdebug${process.env.WKQ || ""}`, { waitUntil: "load" }); return pg.evaluate(() => ({ t0: document.documentElement.dataset.ptier, hc: navigator.hardwareConcurrency, dm: navigator.deviceMemory ?? null, gl2: !!document.createElement("canvas").getContext("webgl2"), tev: window.__tev })); })();
+  const nav = await (async () => { await pg.goto(`${base}/${process.env.WKL || ""}?jdebug${process.env.WKQ || ""}`, { waitUntil: "load" }); return pg.evaluate(() => ({ t0: document.documentElement.dataset.ptier, hc: navigator.hardwareConcurrency, dm: navigator.deviceMemory ?? null, gl2: !!document.createElement("canvas").getContext("webgl2"), tev: window.__tev })); })();
   await pg.waitForFunction(() => window.__journey && window.__journey.mode() !== "boot", null, { timeout: 40000 }).catch(() => errs.push("never left boot"));
   await pg.waitForTimeout(8000);
   const files = [];
   for (const [i, p] of [0, 0.285, 0.43, 0.78, 0.975].entries()) {
     await pg.evaluate((v) => window.__journey.goto(v), p);
     await pg.waitForTimeout(2500);
-    const f = `${out}/wk-${i}.jpg`;
+    const f = `${out}/wk${process.env.WKL ? "-ar" : ""}-${i}.jpg`;
     await pg.screenshot({ path: f, type: "jpeg", quality: 70, scale: "css" });
     files.push(f);
   }
   const inf = await info(pg);
-  console.log("webkit", JSON.stringify({ nav, ptier: inf.ptier, mode: inf.mode, stats: inf.stats }), "errors:", errs.slice(0, 4).join(" | ") || "none");
+  await sheet(b, files, `${out}/wk${process.env.WKL ? "-ar" : ""}-sheet.jpg`, 5, 1300);
+  console.log("webkit" + (process.env.WKL ? " ar" : " en"), JSON.stringify({ nav, ptier: inf.ptier, mode: inf.mode, stats: inf.stats }), "errors:", errs.slice(0, 4).join(" | ") || "none");
   await b.close();
   const { chromium } = req("playwright-core");
   const c = await chromium.launch({ channel: "msedge", headless: true });

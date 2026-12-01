@@ -22,6 +22,9 @@
   object-fit: cover; object-position: 50% 50%;
   opacity: 0; visibility: hidden; will-change: transform, opacity;
 }
+/* after a phone's live drop the stills sit 1:1 with the stage (r4: the 116% box read ~1.2x larger than the
+   3D it replaces); JourneyStills.tsx anchors the drift at the hand-off frame */
+.jr--was3d .jrs-img { top: 0; height: 100%; }
 .jrs-front {
   background:
     radial-gradient(22% 14% at 62% 36%, rgba(209, 196, 233, 0.09), transparent 70%),

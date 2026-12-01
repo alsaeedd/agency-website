@@ -113,10 +113,12 @@ export function getDeviceProfile(): DeviceProfile {
     ptier = 2;
   }
 
-  const q = typeof location !== "undefined" ? new URLSearchParams(location.search).get("tier") : null;
+  const sp = typeof location !== "undefined" ? new URLSearchParams(location.search) : null;
+  const q = sp ? sp.get("tier") : null;
   if (q && /^[0-3]$/.test(q)) {
     ptier = Number(q) as Tier;
-    forced = true;
+    // ?tier=2&live: a start tier for tests that the live sampler still judges (r4 heavy-case proof)
+    forced = !sp!.has("live");
   }
 
   cached = {
@@ -136,6 +138,11 @@ function stamp(p: DeviceProfile) {
 
 // last scroll event (any source), shared by the sampler and the deferred stamp
 let lastScrollAt = 0;
+/** Last time the 3D journey drew a frame. engine.ts calls noteGLFrame() per drawn frame (it only
+ *  draws on screen); once it has drawn, the live sampler judges only those frames (r4). */
+let glAt = -1;
+let glSeen = false;
+export function noteGLFrame() { glAt = performance.now(); glSeen = true; }
 /** set once this page load has taken its one tier step (cpu start or a live drop, r6) */
 let stepped = false;
 
@@ -199,8 +206,12 @@ export function downgradeTier(reason: string) {
  * Live FPS sampler. One rAF loop, ~0.02 ms per frame.
  *  - first 60 frames: median > 22 ms  -> drop one tier
  *  - 2 s windows: p90 > 20 ms three windows in a row -> drop one tier
- *  - stalls: 3 frames > 50 ms within 5 s while scrolling, after the first
- *    second of scrolling -> drop one tier.
+ *  - stalls (3D only, r4): frames > 50 ms while scrolling, counted per 2.5 s of
+ *    3D scroll time; two windows in a row with 3+ each -> drop one tier.
+ *    One-off first-visit raster/shader compiles do not add up to that.
+ *  - scope (r4): once the journey has drawn on this page, only frames it drew
+ *    (on screen, engine.ts noteGLFrame) count for every check, so the 2D
+ *    sections below it never drop the 3D and nothing judges past the journey.
  *  - the startup CPU check, boot-median, stall and p90 share ONE tier step
  *    per page load (r6: cpu start then a stall took /ral-hr 3 > 2 > 1), then the
  *    sampler stops (r4: oldlap went 3 > 2 > 1, stall then p90, on cold
@@ -221,8 +232,7 @@ function startFpsSampler() {
   let badWindows = 0;
   let last = 0;
   let scrollStart = 0;
-  let stalls: number[] = [];
-  let stallFired = false;
+  let swTime = 0, swLong = 0, badStall = 0;
   let graceFrom = 0;
   let clean = 0;
   const onScroll = () => {
@@ -234,7 +244,7 @@ function startFpsSampler() {
   addEventListener("ral:tier", () => {
     graceFrom = performance.now();
     clean = 0;
-    stalls = [];
+    swTime = 0; swLong = 0; badStall = 0;
     win = [];
     winStart = 0;
     badWindows = 0;
@@ -246,6 +256,7 @@ function startFpsSampler() {
   const tick = (t: number) => {
     if (getDeviceProfile().ptier === 0 || stepped) return; // one tier step per page load
     const dt = last ? t - last : 0;
+    const gl = glAt >= last; // the journey drew since the previous frame began
     last = t;
     if (graceFrom) {
       if (dt > 0 && dt < 34) clean++;
@@ -253,16 +264,25 @@ function startFpsSampler() {
       requestAnimationFrame(tick);
       return;
     }
-    // A frame that ended while the user was scrolling (scroll event in the
-    // last 0.4 s) counts as a felt stall. Hidden-tab gaps never get here.
-    if (!stallFired && dt > 50 && dt < 1000 && scrollStart && t - dt - scrollStart > 1000 && t - lastScrollAt < 400 + dt) {
-      stalls = stalls.filter((s) => t - s < 5000);
-      stalls.push(t);
-      if (stalls.length >= 3) {
-        stallFired = true;
-        downgradeTier("stall");
-        return; // one live drop per page load
+    // A 3D frame that ended while the user was scrolling (scroll event in the
+    // last 0.4 s) adds to the stall window. Hidden-tab gaps never get here.
+    if (gl && dt > 0 && dt < 1000 && scrollStart && t - dt - scrollStart > 1000 && t - lastScrollAt < 400 + dt) {
+      swTime += dt;
+      if (dt > 50) swLong++;
+      if (swTime >= 2500) {
+        badStall = swLong >= 3 ? badStall + 1 : 0;
+        swTime = 0;
+        swLong = 0;
+        if (badStall >= 2) {
+          downgradeTier("stall");
+          return; // one live drop per page load
+        }
       }
+    }
+    // after the journey has drawn once, frames it did not draw are not judged
+    if (glSeen && !gl) {
+      requestAnimationFrame(tick);
+      return;
     }
     // Ignore gaps from background tabs / long pauses.
     if (dt > 0 && dt < 250) {

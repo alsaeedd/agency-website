@@ -10,6 +10,7 @@ import { OVERLAYS, SCENE_STARTS, smooth as sm } from "./bus";
 import { clamp01 } from "./bus";
 import { frameHold } from "../lib/frameHold";
 import { portraitFrame } from "./portrait";
+import { noteGLFrame } from "../lib/deviceProfile";
 
 export interface EngineStats { calls: number; tris: number; dpr: number; scale: number; hz: number; tier: number; drops: number }
 export interface Engine {
@@ -188,6 +189,7 @@ export async function createEngine(o: EngineOpts): Promise<Engine> {
   scene.matrixWorldAutoUpdate = false;
   const syncMatrices = () => { for (const c of scene.children) if (c.visible) c.updateMatrixWorld(); };
   const draw = (p: number, time: number, vel: number) => {
+    noteGLFrame(); // the live tier sampler judges only frames the journey drew (deviceProfile.ts r4)
     place(p);
     world.update(p, time, vel, camera);
     syncMatrices();
