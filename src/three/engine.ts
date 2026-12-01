@@ -5,8 +5,8 @@
  */
 import * as THREE from "three";
 import type { Lang } from "../i18n";
-import { buildWorld, KEYS } from "./world";
-import { OVERLAYS, SCENE_STARTS, smooth as sm } from "./bus";
+import type { World, WorldCtx } from "./world";
+import { OVERLAYS as HOME_OVERLAYS, SCENE_STARTS as HOME_STARTS, smooth as sm, type OverlayWin } from "./bus";
 import { clamp01 } from "./bus";
 import { frameHold } from "../lib/frameHold";
 import { portraitFrame } from "./portrait";
@@ -20,7 +20,21 @@ export interface Engine {
   still(w: number, h: number): string | null;
   stats(): EngineStats;
 }
-export interface EngineOpts { host: HTMLElement; lang: Lang; tier: number; coarse: boolean }
+export interface EngineOpts { host: HTMLElement; lang: Lang; tier: number; coarse: boolean; mod?: JourneyMod }
+/** Optional world module (RAL HR page, src/three/worldHr.ts): replaces the home world, camera keys,
+ *  overlay windows, scene starts (8), mood rows (8) and Blender kits. Home passes nothing. */
+export interface JourneyMod {
+  buildWorld: (ctx: WorldCtx) => World;
+  keys: typeof import("./world").KEYS;
+  overlays: OverlayWin[];
+  sceneStarts: number[];
+  mood?: number[][];
+  kits?: string[];
+  /** the slow scope-rest orbit (home, p 0.255 to 0.33); false keeps the camera still there */
+  orbit?: boolean;
+  /** phone + tablet camera framing; home uses portrait.ts */
+  portrait?: typeof portraitFrame;
+}
 
 interface ShotVar { format: string; w: number; h: number; path: string }
 interface Shot { id: string; kind: string; w: number; h: number; variants: ShotVar[] }
@@ -36,6 +50,8 @@ const idle = () => new Promise<void>((r) => {
 
 export async function createEngine(o: EngineOpts): Promise<Engine> {
   const { host, lang, coarse } = o;
+  const M = o.mod, home = M ? null : await import("./world"), buildWorld = M?.buildWorld ?? home!.buildWorld, KEYS = M?.keys ?? home!.KEYS; // home world loads only when no mod (RAL HR split)
+  const OVERLAYS = M?.overlays ?? HOME_OVERLAYS, SCENE_STARTS = M?.sceneStarts ?? HOME_STARTS;
   let tier = o.tier;
   let dead = false, lost = false, dirty = true;
 
@@ -103,7 +119,7 @@ export async function createEngine(o: EngineOpts): Promise<Engine> {
     slotY = s && h > 1 ? 1 - (2 * (s.offsetTop + s.offsetHeight / 2)) / h : NaN;
   };
   // mood per scene [keyX, keyY, keyStrength, tintR, tintG, tintB]: light side + warmth change scene to scene
-  const MOOD = [
+  const MOOD = M?.mood ?? [
     [0, 1, 0.35, 1.0, 0.97, 1.06], [0, 0, 0, 0.94, 0.9, 1.06], [-0.7, 0.7, 0.55, 0.96, 0.99, 1.08], [0.8, 0.5, 0.5, 1.12, 0.98, 0.9],
     [0.6, 0.8, 0.45, 1.08, 0.92, 1.04], [-0.6, -0.4, 0.45, 0.9, 1.05, 1.02], [-0.8, 0.5, 0.5, 1.1, 1.02, 0.92], [0, 1, 0.3, 0.86, 0.86, 0.96],
   ];
@@ -128,9 +144,9 @@ export async function createEngine(o: EngineOpts): Promise<Engine> {
     posC.getPoint(u, P);
     lookC.getPoint(u, L);
     let fov = KEYS[i][3] + (KEYS[i + 1][3] - KEYS[i][3]) * te;
-    fov = portraitFrame(p, P, L, fov, camera.aspect);
+    fov = (M?.portrait ?? portraitFrame)(p, P, L, fov, camera.aspect);
     // scope rest: the camera slowly orbits the blueprint laptop
-    const orb = sm(0.255, 0.285, p) * (1 - sm(0.296, 0.33, p));
+    const orb = M?.orbit === false ? 0 : sm(0.255, 0.285, p) * (1 - sm(0.296, 0.33, p));
     if (orb > 0) P.sub(L).applyAxisAngle(UP, Math.sin((performance.now() / 1000) * 0.22) * 0.2 * orb).add(L);
     // end: a slow settle, the camera breathes around the mark
     const ew = sm(0.94, 0.975, p);
@@ -224,7 +240,19 @@ export async function createEngine(o: EngineOpts): Promise<Engine> {
   const warmQ: THREE.Object3D[] = [];
   // GPU texture uploads wait for a still frame, one per frame, so they never land inside a scroll
   const upQ: [THREE.Texture | null, () => void][] = [];
-  const upload = (t: THREE.Texture | null) => new Promise<void>((r) => upQ.push([t, r]));
+  // safety net (RAL HR r7, r9): the still-frame slot below drains the queue; idle slots take it only while
+  // the canvas is not being driven (off screen, lastNow stale), so an upload never lands inside a scroll.
+  // Backstop: after ~10 s of nonstop motion the idle path takes it anyway (kits must arrive).
+  let upT = 0, upWait = 0;
+  const upIdle = async () => {
+    while (upQ.length && !dead) {
+      await idle();
+      if (performance.now() - lastNow < 300 && idleFrames <= 2 && ++upWait < 20) { upT = window.setTimeout(upIdle, 500); return; }
+      const j = upQ.shift(); if (j) { if (j[0]) renderer.initTexture(j[0]); j[1](); }
+    }
+    upT = 0; upWait = 0;
+  };
+  const upload = (t: THREE.Texture | null) => new Promise<void>((r) => { upQ.push([t, r]); if (!upT) upT = window.setTimeout(upIdle, performance.now() - lastNow > 300 ? 0 : 1000); });
   // T1 switch-over: islands warmed for the canvas target (still frames only), then the composite is dropped
   const liteQ: THREE.Object3D[] = [];
   const warmOne = (root: THREE.Object3D, toCanvas = !useComp) => {
@@ -317,7 +345,7 @@ export async function createEngine(o: EngineOpts): Promise<Engine> {
   };
 
   // ---- Blender kits (T2+) replace the procedural stand-ins, in path order ----
-  const KITS = ["a/slab", "a/tunnel", "a/blueprint", "a/laptop", "a/monitor", "a/desk", "a/phone", "b/phones", "b/graph", "b/ralhr", "a/logo"];
+  const KITS = M?.kits ?? ["a/slab", "a/tunnel", "a/blueprint", "a/laptop", "a/monitor", "a/desk", "a/phone", "b/phones", "b/graph", "b/ralhr", "a/logo"];
   const loadGLBs = async () => {
     if (tier < 2 || dead) return;
     const man = await fetch("/3d/manifest.json").then((r) => (r.ok ? r.json() : null)).catch(() => null) as Record<string, Record<string, { file: string }>> | null;

@@ -1,35 +1,40 @@
-# HANDOFF-mobile: real 3D journey on phones (checkpoint 4, 2026-12-01)
-Branch `worktree-agent-a6665d2721927a3eb`. R1 c069060 tiering; R2 38b527d framing; R3 95117a7 settled-frame uploads. R4 below.
+# HANDOFF-mobile: real 3D journey on phones (checkpoint 7, 2026-12-01)
+Branch `worktree-agent-a6665d2721927a3eb`. R1 c069060 tiering; R2 38b527d framing; R3 95117a7 uploads; R4 a515357 sampler; R5 11902ce hand-off snapshot. R6 + R7 = measurements only, no code change kept.
 
-## Code R4
-- deviceProfile.ts live sampler judges 3D only: `noteGLFrame()` (exported) stamps each drawn journey frame; once the journey
-  has drawn, frames it did not draw are skipped by every check (boot, p90, stall), so Work/Services raster compiles and anything
-  past the journey never drop the 3D. Stall rule: 3D frames > 50 ms while scrolling, per 2.5 s of 3D scroll time; two windows in a
-  row with 3+ each drop a tier (was: any 3 in 5 s). Pages where the journey never draws (low phone stills) keep the old rules.
-- `?tier=N&live`: start tier for tests that the live sampler still judges (plain `?tier=N` stays forced, sampler off).
-- engine.ts (for the /ral-hr/ `mod` merge): 2 lines, `import { noteGLFrame } from "../lib/deviceProfile"` and the first line of `draw()`.
-- Stills hand-off: `.jr--was3d .jrs-img` is stage-sized (was a 116% box, the ~1.2x), and JourneyStills.tsx anchors each still 1:1 at the
-  frame it first shows after the drop, then a gentle push-in (scale always covers the drift). Desktop and boot-stills unchanged.
-- AR gets its own tall stills: `public/journey/*-tall-ar.webp` (8 files, 229 KB), `stillUrl(k, tall, ar)`; mobile-shots.mjs stills
-  renders EN then AR. mobile-shots.mjs webkit takes `WKL=ar/` for AR.
+## Carried over
+- engine.ts edits for the /ral-hr/ `mod` merge: still 2 lines only (`import { noteGLFrame }` + first line of `draw()`). R7 adds none.
+- `?tier=N&live` = start tier with the sampler on. Journey loop stops engine.frame/stills.frame off screen; GLB uploads drain only inside frame().
+- 3D does not slow the 2D sections (R6: --no3d at the same tier gives the same Work/Services/ralhr frames).
 
-## Checks R4 (preview :4820, free RAM 5.2 GB: run anyway, one browser at a time)
-| run | tier | drop% | d60% | worst ms | CLS | tier drop |
-|---|---|---|---|---|---|---|
-| mid EN | 2>2 | 13.4 | 3.3 | 146 | 0.000 | no |
-| mid AR | 2>2 | 15.9 | 2.8 | 118 | 0.000 | no |
-| low EN | 1>1 | 20.2 | 2.6 | 167 | 0.000 | no (stills from boot) |
-| low AR | 1>1 | 25.0 | 3.4 | 222 | 0.037 | no (stills from boot) |
-| desktop EN | 3>3 | 2.5 | 1.9 | 90 | 0.000 | no (R3 dropped at 64.7 s) |
-| mid EN ?tier=2&live | 2>2 | 13.7 | 4.4 | 243 | 0.000 | no; 243 ms is the 2D ralhr section (11.2%) |
-| low EN ?tier=2&live | 2>2 | 20.9 | 2.2 | 104 | 0.000 | no: 3D ran fine on this GPU (journey 3.1%) |
-- Heavy case (mid phone emu, `?tier=2&live`, 20x CPU, scripted scroll in the journey): start 3d, events [{"t":11269,"tier":1,"reason":"stall"}], end mode stills (scrollY 2789, jr jr--was3d jr--stills)
-- fade-test EN web / AR auto / EN hr: 0 scroll or layout jumps. Size now close (EN web ~1.09x), but AR auto still sits ~15% of the
-  height lower: the still is frozen at the scene key, live is at p (0.665). Residual is camera position, not language or box size.
-- WebKit iPhone 13 (393x852, `WKQ=&tier=2`): EN + AR mode 3d, T2 dpr 1.5, 12 calls, 0 console errors; AR sheet framed right.
+## R7 ralhr first raster (mid, T2)
+- Headless probe (wheel into #ralhr, ?tier=2, no3d) never reproduced the long GPU frame (rAF max 14-35 ms, CrGpuMain max 3-5 ms) in any variant:
+  base, will-change off, images hidden, shadows off, gradient title + ::before off, first screen only.
+- Only signal: the 4 stacked hidden .hr-screen layers (opacity 0 + will-change) carry ~220 ms of image decode (first-screen-only: 600 to 380 ms). src/lib/predecode already decodes Shot images ahead.
+- Tried: hidden screens `visibility: hidden` on weak coarse phones, warmed one per idle slot once the stage is on screen (scrub un-hides early).
+  feel mid EN x3 + AR: ralhr long frame still in 2 of 4 runs (278, 222 ms) vs R6 2 of 4 (243-257). No gain, reverted.
+- Next: one traced bad run (`feel.mjs --trace --trace-profiles mid`), read the ralhr long frame's GPU children. If it is Graphite/Dawn pipeline
+  compiles (FXC) it is an Edge-on-Windows harness artefact (Android Chrome has a GL program cache): weigh that before touching CSS.
+- Services 104-125 ms in every run: same class of first raster, not looked at in R7.
+
+## R7 feel (build with the tried warm-up, :4821, --patterns wheel; tier = start>end)
+| run | drop% | d60% | worst ms | CLS | tier |
+|---|---|---|---|---|---|
+| mid EN 1 | 13.7 | 5.2 | 278 (ralhr) | 0.000 | 2>2 |
+| mid EN 2 | 12.8 | 3.1 | 125 (services) | 0.000 | 2>2 |
+| mid EN 3 | 17.3 | 3.9 | 125 | 0.000 | 2>2 |
+| mid AR | 12.9 | 4.2 | 222 (ralhr) | 0.000 | 2>2 |
+| low EN | 22.0 | 2.5 | 167 | 0.000 | 1>1 |
+| desktop EN | 2.4 | 1.8 | 90 | 0.000 | 3>3 |
+
+## AR hand-off brightness (R7)
+- engine.still() does NOT skip the composite: it calls draw(), which runs the rt + vignette/grade/sRGB pass when useComp.
+- Probe at ar@0.665, no tier drop: FIRST still() lum 46.5, later still() calls 38.0-38.1, live screen 39 right after the first call and after.
+  In an earlier run the live screen read 46.5 before any still() call.
+- So the hand-off snapshot holds the pre-call look (46.5) while the live view sits at 39 just after it; the fade then rises 39 to 46-48
+  (the 39.4 to 48.1 jump). Either still()'s restore (applySize, shX, rt size, scale) changes the live state, or the scene darkens by itself
+  ~3 s after the scroll and the snapshot catches the earlier moment.
+- Next: log renderer size, pixel ratio, scale, rt size, shX/shY, camera.projectionMatrix, world.flash before/after still(); take two stills
+  back to back. If the restore is the cause, fix it inside still() (minimal engine.ts edit, list it here).
 
 ## Next
-1. Hand-off shift: anchor each still's hand-off transform to its key p (engine could expose the projected focus per p), or
-   snapshot the live canvas once at the drop and use it for the current scene.
-2. mid EN d60 3.3 / 4.4 across two runs: the worst frames are the 2D ralhr and services sections, not the 3D (journey 3.8-3.9%).
-3. Merge with the /ral-hr/ `mod` branch: engine.ts conflicts limited to the 2 lines above.
+1. AR still() restore diff above. 2. One traced bad ralhr run. 3. Merge with the /ral-hr/ `mod` branch (engine.ts conflicts: the 2 R4 lines).

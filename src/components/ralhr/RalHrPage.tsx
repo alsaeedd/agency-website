@@ -5,7 +5,8 @@ import { t } from './t'
 import { gsap } from 'gsap'
 import { calm, money, useIsoLayoutEffect } from './charts'
 import { FAQ, PRICING } from './data'
-import { HeroStage, ScreenTour, Pocket } from './RealScreens'
+import { ScreenTour, Pocket, AppStory } from './RealScreens'
+import HrJourney from './HrJourney'
 import { Month } from './Month'
 import './RalHrPage.css'
 import ModulePicker from './ModulePicker'
@@ -290,8 +291,8 @@ export default function RalHrPage() {
     if (!el || calm()) return
     const ctx = gsap.context(() => {
       gsap.timeline({ defaults: { ease: 'expo.out' } })
-        .from('.hp-hero .hp-w > span', { yPercent: 115, duration: 1.2, stagger: 0.05 })
-        .from('.hp-hero .hp-fade', { y: 20, opacity: 0, duration: 1, stagger: 0.1 }, 0.3)
+        .from('.hj-hero .hp-w > span', { yPercent: 115, duration: 1.2, stagger: 0.05 })
+        .from('.hj-hero .hp-fade', { y: 20, opacity: 0, duration: 1, stagger: 0.1 }, 0.3)
     }, el)
     return () => ctx.revert()
   }, [])
@@ -313,7 +314,8 @@ export default function RalHrPage() {
     const mine = () => { user = true }
     const evs = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const
     if (hash && document.getElementById(hash)) {
-      const align = () => { if (!user) document.getElementById(hash)?.scrollIntoView() }
+      // a stacked month chapter (#oct-N) is placed by Month.tsx along its scroll track, not by its box
+      const align = () => { const t = document.getElementById(hash); if (!user && t && !t.matches('.mo-on .hp-ch')) t.scrollIntoView() }
       align()
       evs.forEach((n) => window.addEventListener(n, mine, { passive: true }))
       ;[400, 1000, 2000].forEach((t) => timers.push(window.setTimeout(align, t)))
@@ -335,7 +337,7 @@ export default function RalHrPage() {
     <div className="rh hp" ref={root}>
       <SectionIndex ready={stage >= 1} />
       <main id="main">
-        <section id="payday" className="hp-hero">
+        <HrJourney label={t("Payday in Bahrain,") + " " + t("sorted before lunch.")} hero={<>
           <div className="hp-hero-copy">
             <p className="hp-eyebrow hp-fade"><span className="live-dot" aria-hidden="true" /> {t("RAL HR · HR and payroll, made in Bahrain")}</p>
             <h1 className="hp-h1"><span className="hp-line">{words(t('Payday in Bahrain,'))}</span><span className="hp-line serif">{words(t('sorted before lunch.'))}</span></h1>
@@ -345,14 +347,13 @@ export default function RalHrPage() {
               <a className="rh-ghost" href="#pricing">{t("See pricing")}</a>
             </div>
           </div>
-          <HeroStage />
           <ul className="hp-proof hp-fade">
             <li><b className="tnum">10/10</b>{t("WPS columns checked")}</li>
             <li><b className="tnum">8% · 1% · 3%</b>{t("SIO, worked out")}</li>
             <li><b lang="ar">عربي</b>{t("and English, every screen")}</li>
             <li><b>{t("iOS & Android")}</b>{t("app for your staff")}</li>
           </ul>
-        </section>
+        </>} />
         {stage >= 1 && (
           <>
             <Month />
@@ -364,7 +365,7 @@ export default function RalHrPage() {
               </div>
               <ScreenTour />
               <div className="hp-ctas rs-ctas hp-in"><a className="rh-cta" href="#talk">{t("Book a demo")}<span className="rh-cta-i" aria-hidden="true">↗</span></a><a className="rh-ghost" href="#pricing">{t("See pricing")}</a></div>
-              <div className="hp-app-cap hp-in" id="app">
+              <AppStory><div className="hp-app-cap hp-in" id="app">
                 <p><b>{t("In every pocket.")}</b> <span className="serif">{t("iOS & Android.")}</span> {t("Staff check in, ask for leave and open payslips in Arabic or English. Managers approve from the same app. No training day needed.")}</p>
               </div>
               <Pocket />
@@ -372,7 +373,7 @@ export default function RalHrPage() {
                 <li><b>{t("Check-in that counts")}</b>{t("Only inside your site radius, with the time on record.")}</li>
                 <li><b>{t("Arabic or English")}</b>{t("Each person picks their language. Payslips follow.")}</li>
                 <li><b>{t("Approvals in one tap")}</b>{t("Leave and letter requests land with the right manager.")}</li>
-              </ul>
+              </ul></AppStory>
             </section>
             <Pricing team={team} setTeam={setTeam} plan={plan} setPlan={setPlan} />
             <Faq />

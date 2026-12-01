@@ -2,6 +2,9 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { t } from './t'
 import { calm, money } from './charts'
 import { EMPLOYER_LADDER } from './data'
+import { useIsoLayoutEffect } from '../../isoLayoutEffect'
+import { addScene, absTop, clamp01, isStatic } from '../home/scrollStage'
+import { getLenis } from '../../three/bus'
 
 // "One month, three moments": a starter, payday with the WPS file, and a leaver, each with a small live UI.
 
@@ -56,7 +59,7 @@ function Onboard() {
 }
 
 const COLS = ['CPR', 'Name', 'Bank', 'IBAN', 'Month', 'Basic', 'Allowances', 'Deductions', 'Net pay', 'Days worked']
-function Wps() {
+function Wps({ active }: { active?: boolean }) {
   const [n, setN] = useState(COLS.length)
   const [running, setRunning] = useState(false)
   const timer = useRef(0)
@@ -68,7 +71,11 @@ function Wps() {
     const tick = () => { k++; setN(k); if (k < COLS.length) timer.current = window.setTimeout(tick, 150); else setRunning(false) }
     timer.current = window.setTimeout(tick, 250)
   }
-  const ref = useOnView(run)
+  // stacked flow: run once on view. Sticky story (desktop): run each time the chapter becomes the active one.
+  const story = useRef(active)
+  story.current = active
+  const ref = useOnView(() => { if (story.current === undefined) run() })
+  useEffect(() => { if (active) run() }, [active]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => clearTimeout(timer.current), [])
   const done = n === COLS.length
   return (
@@ -122,10 +129,102 @@ function Ch({ n, day, title, children, ui }: { n: string; day: string; title: st
   )
 }
 
+/**
+ * Desktop sticky story (>= 900px, not static): the three chapters share one sticky 100vh stage inside a
+ * 330vh track and crossfade on one damped progress (never two at once), the day number rolls a little
+ * further than the copy, a rail fills. Phones, reduced motion and static tiers keep the stacked flow.
+ */
+function useMonthStory(sec: React.RefObject<HTMLElement | null>, onActive: (i: number | null) => void) {
+  useIsoLayoutEffect(() => {
+    const root = sec.current
+    const story = root?.querySelector<HTMLElement>('.mo-story')
+    if (!root || !story || isStatic() || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const chs = Array.from(story.querySelectorAll<HTMLElement>('.hp-ch'))
+    const nums = chs.map((c) => c.querySelector<HTMLElement>('.hp-ch-n'))
+    const fill = story.querySelector<HTMLElement>('.mo-rail i')
+    const mq = matchMedia('(min-width: 900px)')
+    const memo = new WeakMap<HTMLElement, Record<string, string>>()
+    const set = (el: HTMLElement | null | undefined, k: string, v: string) => {
+      if (!el) return
+      const m = memo.get(el) ?? {}
+      if (m[k] === v) return
+      m[k] = v; memo.set(el, m); el.style.setProperty(k, v)
+    }
+    const clear = () => {
+      for (const el of [...chs, ...nums, fill]) if (el) { memo.delete(el); el.removeAttribute('style') }
+    }
+    let on = false, act = -2
+    const stop = addScene({
+      warm: story,
+      measure: () => {
+        const want = mq.matches
+        if (want !== on) {
+          on = want
+          root.classList.toggle('mo-on', on)
+          if (!on) { clear(); act = -2; onActive(null) }
+        }
+        const top = absTop(story)
+        return on ? [top, top + story.offsetHeight - window.innerHeight] : [top, top + 1]
+      },
+      update: (p) => {
+        if (!on) return
+        const n = chs.length
+        let best = 0, bd = 9
+        for (let i = 0; i < n; i++) {
+          let x = p * n - (i + 0.5)
+          if ((i === 0 && x < 0) || (i === n - 1 && x > 0)) x = 0
+          const ax = Math.abs(x)
+          if (ax < bd) { bd = ax; best = i }
+          // fully on within 0.42 of its centre, gone by 0.5: never two texts at once, and a short fade (round 9: the
+          // 0.15 band left a dim half-faded chapter on screen for a long stretch of scroll)
+          const o = clamp01(1 - (ax - 0.42) / 0.08)
+          set(chs[i], 'opacity', o.toFixed(3))
+          set(chs[i], 'transform', `translate3d(0,${(-x * 9).toFixed(2)}vh,0)`)
+          set(chs[i], 'visibility', o > 0 ? 'visible' : 'hidden')
+          set(nums[i], 'transform', `translate3d(0,${(-x * 16).toFixed(2)}vh,0)`)
+        }
+        set(fill, 'transform', `scaleX(${p.toFixed(4)})`)
+        if (best !== act) {
+          act = best
+          chs.forEach((c, i) => c.classList.toggle('mo-act', i === best))
+          onActive(best)
+        }
+      },
+    })
+    // #oct-N links (round 10): the chapters stack in one sticky stage, so a native anchor jump lands on the stage
+    // top (chapter 1); go to the point of the track where that chapter is fully on instead
+    let hr = 0, ht = 0
+    const goHash = () => {
+      const i = chs.findIndex((c) => '#' + c.id === location.hash)
+      if (i < 0 || !mq.matches) return
+      if (!on) { on = true; root.classList.add('mo-on') }
+      const y = absTop(story) + ((i + 0.5) / chs.length) * (story.offsetHeight - window.innerHeight)
+      const lenis = getLenis()
+      if (lenis) lenis.scrollTo(y, { immediate: true })
+      else window.scrollTo(0, y)
+    }
+    const onHash = () => { cancelAnimationFrame(hr); hr = requestAnimationFrame(goHash) }
+    const kick = () => { onHash(); window.clearTimeout(ht); ht = window.setTimeout(() => { onHash(); ht = window.setTimeout(onHash, 600) }, 400) }
+    if (location.hash.startsWith('#oct-')) {
+      if (document.readyState === 'complete') kick()
+      else window.addEventListener('load', kick, { once: true })
+    }
+    window.addEventListener('hashchange', onHash)
+    return () => {
+      stop(); cancelAnimationFrame(hr); window.clearTimeout(ht)
+      window.removeEventListener('load', kick); window.removeEventListener('hashchange', onHash)
+      root.classList.remove('mo-on'); clear()
+    }
+  }, [])
+}
+
 export function Month() {
   const now = EMPLOYER_LADDER.find((l) => l.y === '2026')
+  const secRef = useRef<HTMLElement>(null)
+  const [act, setAct] = useState<number | null>(null)
+  useMonthStory(secRef, setAct)
   return (
-    <section id="month" className="hp-sec hp-month">
+    <section ref={secRef} id="month" className="hp-sec hp-month">
       <div className="hp-head hp-rv">
         <p className="hp-eyebrow hp-in">{t("A month with RAL HR")}</p>
         <h2 className="hp-in">{t("One month, three moments.")} <span className="serif">{t("Every chore, handled.")}</span></h2>
@@ -137,16 +236,21 @@ export function Month() {
         <li className="hp-in"><b className="tnum">{now ? now.r : 18}%</b><span>{t("Your SIO share for Bahraini staff, 2026")}</span></li>
         <li className="hp-in"><b className="tnum">10/10</b><span>{t("WPS columns checked")}</span></li>
       </ul>
+      <div className="mo-story">
+      <div className="mo-stage">
       <div className="hp-chs">
         <Ch n="01" day={t("Thursday 1 October")} title={t("A new hire starts today.")} ui={<Onboard />}>
           {t("Add a new starter with her CPR and IBAN. RAL HR checks both as you type, sets up her leave, SIO and WPS details, and her app invite is on her phone before lunch.")}
         </Ch>
-        <Ch n="25" day={t("Sunday 25 October")} title={t("Payday, and a WPS file your bank accepts.")} ui={<Wps />}>
+        <Ch n="25" day={t("Sunday 25 October")} title={t("Payday, and a WPS file your bank accepts.")} ui={<Wps active={act === null ? undefined : act === 1} />}>
           {t("Payroll runs with SIO worked out for every Bahraini and expat. Then RAL HR builds the LMRA salary file and checks all 10 columns on every row. You upload it to your bank as usual. We never touch the money.")}
         </Ch>
         <Ch n="31" day={t("Saturday 31 October")} title={t("Someone leaves. Their gratuity is ready.")} ui={<Eos />}>
           {t("End of service is worked out for you, split between the old rules and the monthly SIO payments that started in March 2024. Slide the years and watch it update.")}
         </Ch>
+      </div>
+      <div className="mo-rail" aria-hidden="true"><i />{["01", "25", "31"].map((d, i) => <span key={d} className={act === i ? "on" : undefined}>{d}</span>)}</div>
+      </div>
       </div>
     </section>
   )
