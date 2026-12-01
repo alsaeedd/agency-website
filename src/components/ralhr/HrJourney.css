@@ -35,8 +35,9 @@
   .hj-hero { inset-inline: 16px; width: auto; justify-content: flex-start; align-items: center; padding-top: 96px; text-align: center; }
   .hj-hero :is(.hp-eyebrow, .hp-h1, .hp-sub) { text-align: center; }
   .hj-hero :is(.hp-ctas, .hp-proof) { justify-content: center; }
-  .hj-hero::before { content: ""; position: absolute; inset: 40px -16px -20px; z-index: -1; pointer-events: none;
-    background: radial-gradient(120% 70% at 50% 40%, rgba(12, 7, 21, 0.82), rgba(12, 7, 21, 0.4) 70%, transparent); }
+  /* round 7: the scrim stays dark through the last copy line (a grey 3D panel showed through the old radial lower half); it fades out with the hero copy */
+  .hj-hero::before { content: ""; position: absolute; inset: 40px -16px 0; z-index: -1; pointer-events: none;
+    background: linear-gradient(180deg, rgba(12, 7, 21, 0.5), rgba(12, 7, 21, 0.9) 14%, rgba(12, 7, 21, 0.9) 78%, transparent); }
   .hj-hero .jr-scroll { inset-inline-start: 50%; translate: -50% 0; }
   .hj-shot { --w: 92vw; top: 84px; margin-top: 0; inset-inline: 4vw; }
   .hj-shot--m { --w: 46vw; inset-inline: 27vw; top: 76px; }

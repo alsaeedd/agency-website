@@ -241,7 +241,10 @@ export async function createEngine(o: EngineOpts): Promise<Engine> {
   const warmQ: THREE.Object3D[] = [];
   // GPU texture uploads wait for a still frame, one per frame, so they never land inside a scroll
   const upQ: [THREE.Texture, () => void][] = [];
-  const upload = (t: THREE.Texture) => new Promise<void>((r) => upQ.push([t, r]));
+  // never stalls: canvas not being driven (off screen, lastNow stale) at once, else after 1 s with no still frame, idle slots take the queue
+  let upT = 0;
+  const upIdle = async () => { while (upQ.length && !dead) { await idle(); const j = upQ.shift(); if (j) { renderer.initTexture(j[0]); j[1](); } } upT = 0; };
+  const upload = (t: THREE.Texture) => new Promise<void>((r) => { upQ.push([t, r]); if (!upT) upT = window.setTimeout(upIdle, performance.now() - lastNow > 300 ? 0 : 1000); });
   // T1 switch-over: islands warmed for the canvas target (still frames only), then the composite is dropped
   const liteQ: THREE.Object3D[] = [];
   const warmOne = (root: THREE.Object3D, toCanvas = !useComp) => {

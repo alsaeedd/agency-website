@@ -179,18 +179,25 @@ export function ScreenTour() {
     const el = ref.current
     return el ? el.getBoundingClientRect().top + window.scrollY + ((i + 0.5 + LEAD) / (n + LEAD)) * (el.offsetHeight - window.innerHeight) : 0
   }
+  // centre a tab inside its strip only (scrollIntoView also scrolled the window down to #demo on desktop load)
+  const strip = (b?: HTMLElement) => {
+    const s = tabs.current
+    if (!b || !s || s.scrollWidth <= s.clientWidth + 1) return
+    const r = b.getBoundingClientRect(), q = s.getBoundingClientRect()
+    s.scrollBy({ left: r.left + r.width / 2 - (q.left + q.width / 2), behavior: 'smooth' })
+  }
   const pick = (i: number) => {
     if (story.current) { window.scrollTo({ top: centre(i), behavior: 'smooth' }); return }
     setOn(i)
     const b = tabs.current?.children[i] as HTMLElement | undefined
-    b?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' })
+    strip(b)
   }
   useEffect(() => {
     if (!story.current) return
     // layers and copy that just mounted get their styles now, not on the next scroll frame
     if (putRef.current) paint(lastX.current, putRef.current)
     const b = tabs.current?.children[on] as HTMLElement | undefined
-    b?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' })
+    strip(b)
     // warm ahead: the screen after next (the next one is already a layer) and both neighbours' loupe crops
     for (const j of [on + 1, on - 1, on + 2, on - 2]) {
       const w = TOUR[j]
