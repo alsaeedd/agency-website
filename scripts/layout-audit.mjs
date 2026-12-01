@@ -4,7 +4,10 @@
  * broken images / failed requests, console errors. Optional contact-sheet montages.
  *
  * Run:  npm run build && npx vite preview --port 4317 --strictPort
- *       node scripts/layout-audit.mjs <outDir> [--shots] [--only ralhr,hub] [--base http://localhost:4317]
+ *       node scripts/layout-audit.mjs <outDir> [--shots] [--only ralhr,hub] [--base http://localhost:4317] [--pool 1]
+ *       node scripts/layout-audit.mjs --sheet docs/redesign/v2/qa --base http://localhost:4317 [--headed]
+ * qa1: serial by default (--pool 1; r6's 4-wide pool ran out of RAM and timed out: its 12 "crashes" were the harness, not pages),
+ * and every job retries up to 3 times. --sheet writes contact sheets (home + RAL HR, 390 + 1440, EN + AR) and exits.
  * Writes <outDir>/report.json and <outDir>/summary.txt (and <outDir>/montage-<type>.jpg with --shots).
  */
 import { createRequire } from "node:module";
@@ -30,6 +33,37 @@ const PAGES = [
 ].filter(([t]) => !ONLY.length || ONLY.includes(t));
 const VPS = [[320, 640], [360, 740], [375, 812], [390, 844], [414, 896], [768, 1024], [1024, 768], [1024, 1366], [1280, 800], [1440, 900], [1920, 1080], [2560, 1440]];
 const FULL = new Set([390, 1440]);
+
+const SHEET = flag("--sheet");
+if (SHEET) {
+  fs.mkdirSync(SHEET, { recursive: true });
+  const b = await pw.chromium.launch({ channel: process.env.PW_CHANNEL || "msedge", headless: !args.includes("--headed") });
+  for (const [name, p] of [["home", "/"], ["ralhr", "/ral-hr/"]]) for (const [w, h] of [[390, 844], [1440, 900]]) for (const lang of ["en", "ar"]) {
+    const mobile = w < 768;
+    const ctx = await b.newContext({ viewport: { width: w, height: h }, isMobile: mobile, hasTouch: mobile, deviceScaleFactor: 1 });
+    const page = await ctx.newPage();
+    await page.goto(BASE + (lang === "ar" ? "/ar" : "") + p, { waitUntil: "load", timeout: 45000 });
+    await page.waitForTimeout(1500);
+    const H = await page.evaluate(() => document.documentElement.scrollHeight);
+    const n = Math.min(16, Math.max(2, Math.ceil(H / (h * 0.9))));
+    const imgs = [];
+    for (let i = 0; i < n; i++) {
+      await page.evaluate((y) => window.scrollTo(0, y), Math.round(((H - h) * i) / (n - 1)));
+      await page.waitForTimeout(800);
+      imgs.push((await page.screenshot({ type: "jpeg", quality: 50 })).toString("base64"));
+    }
+    await ctx.close();
+    const cw = mobile ? 195 : 360, per = mobile ? 8 : 4, W = cw * per + (per + 1) * 4;
+    const sp = await b.newPage({ viewport: { width: W, height: 400 } });
+    await sp.setContent(`<body style="margin:0;background:#111;width:${W}px;display:flex;flex-wrap:wrap;gap:4px;padding:4px;box-sizing:border-box">${imgs.map((d) => `<img style="width:${cw}px;display:block" src="data:image/jpeg;base64,${d}">`).join("")}</body>`);
+    await sp.waitForTimeout(300);
+    await sp.screenshot({ path: path.join(SHEET, `${name}-${lang}-${w}.jpg`), type: "jpeg", quality: 55, fullPage: true });
+    await sp.close();
+    console.log(`sheet ${name}-${lang}-${w}.jpg (${n} frames)`);
+  }
+  await b.close();
+  process.exit(0);
+}
 
 fs.mkdirSync(path.join(OUT, "shots"), { recursive: true });
 
@@ -171,7 +205,7 @@ const results = [];
 const jobs = [];
 for (const [w, h] of VPS) for (const [type, p] of PAGES) for (const lang of ["en", "ar"]) jobs.push({ w, h, type, lang, url: (lang === "ar" ? "/ar" : "") + p });
 
-async function run(job) {
+async function run(job, attempt = 1) {
   const mobile = job.w <= 768;
   const ctx = await browser.newContext({ viewport: { width: job.w, height: job.h }, isMobile: mobile, hasTouch: job.w <= 1024, deviceScaleFactor: 1 });
   const page = await ctx.newPage();
@@ -181,7 +215,7 @@ async function run(job) {
   page.on("response", (r) => { if (r.status() >= 400 && !r.url().endsWith("/404.html")) errs.push({ kind: "request", sel: String(r.status()), detail: r.url().replace(BASE, "").slice(0, 140) }); });
   page.on("requestfailed", (r) => { const f = r.failure()?.errorText || ""; if (!/ERR_ABORTED/.test(f)) errs.push({ kind: "request", sel: "failed", detail: r.url().replace(BASE, "").slice(0, 120) + " " + f }); });
   try {
-    await page.goto(BASE + job.url, { waitUntil: "load", timeout: 30000 });
+    await page.goto(BASE + job.url, { waitUntil: "load", timeout: 45000 });
     await page.waitForTimeout(500);
     await scrollThrough(page);
     const issues = await page.evaluate(inspect);
@@ -194,12 +228,15 @@ async function run(job) {
     }
     results.push({ ...job, issues: [...issues, ...errs] });
   } catch (e) {
+    await ctx.close().catch(() => {});
+    if (attempt < 3) return run(job, attempt + 1);
     results.push({ ...job, issues: [...errs, { kind: "crash", sel: "-", detail: String(e).slice(0, 160) }] });
+    return;
   }
   await ctx.close();
 }
 
-const POOL = 4;
+const POOL = Math.max(1, +(flag("--pool") || 1));
 let next = 0;
 await Promise.all(Array.from({ length: POOL }, async () => { while (next < jobs.length) await run(jobs[next++]); }));
 

@@ -1,5 +1,6 @@
 // Layout audit for the home sections below the hero (section.hm).
 // usage: node scripts/perf/layout-audit.mjs <base url> <out dir> [--only 390x664,1440x900] [--langs en,ar]
+// qa1: languages run one after the other (r6 ran EN + AR at once and threw on a networkidle wait); each viewport retries up to 3 times.
 // Per viewport x language: horizontal overflow, overlapping text, clipped text,
 // tap targets < 40px, broken images, console errors. Screenshots each section at
 // scroll progress 0.5 (JPEG) for a contact sheet. Prints a grouped JSON summary.
@@ -104,15 +105,18 @@ function audit() {
 
 async function runLang(browser, lang) {
   const summary = {};
-  for (const [w, h] of VPS) {
+  for (const [w, h] of VPS) for (let tryN = 1; tryN <= 3; tryN++) {
+    let ctx;
+    try {
     const mobile = w < 768;
-    const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: mobile, hasTouch: mobile, deviceScaleFactor: 1 });
+    ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: mobile, hasTouch: mobile, deviceScaleFactor: 1 });
     const page = await ctx.newPage();
     const errs = [];
     page.on("console", (m) => m.type() === "error" && errs.push("console: " + m.text().slice(0, 160)));
     page.on("pageerror", (e) => errs.push("pageerror: " + String(e).slice(0, 160)));
     page.on("response", (r) => r.status() >= 400 && errs.push(`http ${r.status()}: ${r.url().replace(base, "")}`));
-    await page.goto(base + PATHS[lang], { waitUntil: "networkidle" });
+    await page.goto(base + PATHS[lang], { waitUntil: "load", timeout: 45000 });
+    await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {});
     // one slow pass so lazy images and reveals fire
     const H = await page.evaluate(() => document.documentElement.scrollHeight);
     for (let y = 0; y < H; y += Math.round(h * 0.6)) { await page.evaluate((y) => scrollTo(0, y), y); await page.waitForTimeout(90); }
@@ -136,13 +140,18 @@ async function runLang(browser, lang) {
     }
     summary[key] = { motion, docOverflow, issues: [...found], errors: [...new Set(errs)] };
     await ctx.close();
+    break;
+    } catch (e) {
+      await ctx?.close().catch(() => {});
+      if (tryN === 3) summary[`${w}x${h}`] = { motion: "", docOverflow: 0, issues: [], errors: ["crash: " + String(e).slice(0, 160)] };
+    }
   }
   return summary;
 }
 
 const browser = await chromium.launch({ channel: "msedge", headless: true });
 const res = {};
-await Promise.all(LANGS.map(async (l) => { res[l] = await runLang(browser, l); }));
+for (const l of LANGS) res[l] = await runLang(browser, l);
 await browser.close();
 fs.writeFileSync(path.join(out, "audit.json"), JSON.stringify(res, null, 1));
 // grouped: issue -> viewports

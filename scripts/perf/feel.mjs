@@ -164,11 +164,13 @@ const SWSTAT = () => {
   const E = (n) => performance.getEntriesByName(n).map((x) => x.startTime), g = (n) => E(n)[0];
   const a = g("sw:start"), b = g("sw:end") ?? g("sw:stop"), H = E("sw:hold"), G = E("sw:go"), I = __feel.ins || [];
   const nav = performance.getEntriesByType("navigation")[0], L = nav ? nav.loadEventEnd : 0, now = performance.now(), P = __feel.pre;
+  // qa1: count from the first paint; the frame that ends at first paint is the cold first raster (GPU pipeline compiles), not a hitch the user sees
+  const FP = (performance.getEntriesByName("first-contentful-paint")[0] || performance.getEntriesByName("first-paint")[0])?.startTime ?? 0;
   const hidden = (t, d) => H.some((h, i) => t - d >= h - 20 && t <= (G[i] ?? now) + 5) && !I.some((x) => x >= t - d && x <= t);
   let n50 = 0, max = 0, h50 = 0, v50 = 0, vmax = 0, hold = 0;
   for (let i = 0; i < P.length; i += 2) {
     const t = P[i], d = P[i + 1];
-    if (t < L) continue;
+    if (t < L || t - d < FP - 1) continue;
     if (d > 50) n50++;
     max = Math.max(max, d);
     if (hidden(t, d)) { if (d > 50) h50++; continue; }
