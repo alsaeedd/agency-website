@@ -40,3 +40,4 @@ Started 2026-11-30 ~20:50. The owner rejected v1 (on UAT): laggy, not smooth, no
 - Open: unused main CSS preload warning, native Arabic review, stage 8 directory pack. Prod merge only after owner sign-off (main needs --no-ff).
 - Phone preview of v2-integrate: https://v2-integrate.raltech-staging.pages.dev (noindex).
 - Mobile 3D merged (2026-12-01): real 3D on phones (re-tier + 3D-only stall detector, phone DPR 1.5, touch tier, deferred loading, portrait framing; low phones get portrait stills). Round 4 d60: mid EN 3.3% and mid AR 2.8% with no drop to stills, low phones on stills 2.6/3.4%, desktop 1.9% no drop.
+- 2026-12-01, RAL HR revamp merged (8-chapter 3D journey, real BFH/BFD screens, per-chapter phone and tablet framing, low tiers show the real screenshots); re-test: home desktop d60 1.9 / mid 2.8, /ral-hr/ desktop 2.2 / mid 3.1 (CLS 0.017, no tier drop), layout 0 issues, console 0.
