@@ -2,7 +2,8 @@ import { OVERLAYS, smooth } from "../../three/bus";
 import "./JourneyStills.css";
 
 /**
- * Stills mode for the v2 journey (T0/T1, no WebGL2, engine failed to load).
+ * Stills mode for the v2 journey (T0/T1, no WebGL2, engine failed to load, a phone's live drop).
+ * Portrait stages load the tall phone renders (`<key>-tall.webp`).
  *
  * Same sticky stage, same overlay copy (Journey.tsx), same damped progress.
  * Instead of the three.js canvas: one engine still per scene (public/journey)
@@ -15,7 +16,8 @@ import "./JourneyStills.css";
  */
 
 export const STILL_KEYS = ["idea", "scope", "web", "apps", "auto", "hr", "launch", "end"] as const;
-export const stillUrl = (k: string) => `/journey/${k}.webp`;
+/** tall = phone-portrait render (1080x2560, sharp at DPR 3 after the cover crop) */
+export const stillUrl = (k: string, tall = false) => `/journey/${k}${tall ? "-tall" : ""}.webp`;
 
 /** Scene i fades in around B[i]: the midpoint between the previous copy's exit and its own entry. */
 const B = STILL_KEYS.map((k) => {
@@ -38,7 +40,8 @@ export function JourneyStills() {
   );
 }
 
-export interface Stills { frame(p: number): void; resize(): void; dispose(): void }
+/** settled: the current scene's still has decoded (the live 3D to stills hand-off waits for it) */
+export interface Stills { frame(p: number): void; resize(): void; settled(): boolean; dispose(): void }
 
 export function createStills(stage: HTMLElement): Stills {
   const back = stage.querySelector<HTMLElement>(".jrs-back");
@@ -57,7 +60,7 @@ export function createStills(stage: HTMLElement): Stills {
     if (!img) { ready[i] = 1; return; }
     busy = true;
     if (i === 0) img.setAttribute("fetchpriority", "high");
-    img.src = stillUrl(STILL_KEYS[i]);
+    img.src = stillUrl(STILL_KEYS[i], h > w * 1.15);
     const done = () => {
       if (disposed) return;
       ready[i] = 1; busy = false; dirty = true;
@@ -109,6 +112,7 @@ export function createStills(stage: HTMLElement): Stills {
   return {
     frame,
     resize,
+    settled: () => !!ready[cur],
     dispose() { disposed = true; },
   };
 }

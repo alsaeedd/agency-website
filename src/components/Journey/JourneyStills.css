@@ -2,7 +2,10 @@
    static (painted once); per frame only transform and opacity change. */
 .jrs { position: absolute; inset: 0; z-index: 0; display: none; overflow: hidden; pointer-events: none; }
 .jr--stills .jrs { display: block; }
-.jr--stills .jr-canvas, .jr--stills .jr-slot { display: none; }
+.jr--stills .jr-canvas, .jr--stills:not(.jr--was3d) .jr-slot { display: none; }
+/* a phone's live drop from 3D (Journey.tsx): the stills fade in over the running canvas, then it goes */
+.jr--handoff .jrs { display: block; opacity: 0; transition: opacity 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94); }
+.jr--handoff-in .jrs { opacity: 1; }
 .jr--stills .jr-vignette { opacity: 1; }
 
 .jrs-back, .jrs-front {

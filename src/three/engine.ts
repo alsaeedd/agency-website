@@ -23,8 +23,9 @@ export interface EngineOpts { host: HTMLElement; lang: Lang; tier: number; coars
 interface ShotVar { format: string; w: number; h: number; path: string }
 interface Shot { id: string; kind: string; w: number; h: number; variants: ShotVar[] }
 
-// phones get a lower cap per tier (fill rate + CPU), desktops keep theirs
-const DPR_CAP = (t: number, coarse: boolean) => (t >= 3 ? 1.5 : t === 2 ? (coarse ? 1 : 1.25) : coarse ? 0.85 : 1);
+// phones: T2 is the phone profile (mobile GLBs, no MSAA) at DPR 1.5, ~0.75 Mpx on a 390 px phone; a phone's
+// live drop hands off to the stills (Journey.tsx), so coarse T1 only renders if forced. Desktops keep theirs.
+const DPR_CAP = (t: number, coarse: boolean) => (t >= 3 ? 1.5 : t === 2 ? (coarse ? 1.5 : 1.25) : coarse ? 0.85 : 1);
 const raf = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
 const idle = () => new Promise<void>((r) => {
   if ("requestIdleCallback" in window) window.requestIdleCallback(() => r(), { timeout: 600 });
@@ -269,6 +270,7 @@ export async function createEngine(o: EngineOpts): Promise<Engine> {
   const onTier = (e: Event) => {
     const t = (e as CustomEvent<{ tier: number }>).detail?.tier;
     if (typeof t !== "number" || t >= tier) return;
+    if (coarse && t <= 1) return; // touch: Journey.tsx hands the stage to the stills, no lite recompile
     tier = t;
     world.setTier(tier);
     const nd = Math.min(window.devicePixelRatio || 1, DPR_CAP(tier, coarse)) * scale;

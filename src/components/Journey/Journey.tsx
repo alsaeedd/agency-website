@@ -263,13 +263,14 @@ export default function Journey({ onContactClick, onWork }: Props) {
     }
 
     // ---- lazy 3D after first paint ----
-    let disposed = false;
+    let disposed = false, gone3D = false, handoff = 0;
     const ric = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
     const boot = () => {
+      if (gone3D) return;
       import("../../three/engine")
-        .then((m) => m.createEngine({ host, lang, tier: getDeviceProfile().ptier, coarse: profile.coarse }))
+        .then((m) => m.createEngine({ host, lang, tier: getDeviceProfile().ptier, coarse: profile.coarse || profile.phone }))
         .then((e) => {
-          if (disposed) { e.dispose(); return; }
+          if (disposed || gone3D) { e.dispose(); return; }
           engine = e;
           engine.resize();
           host.classList.add("is-on");
@@ -278,8 +279,40 @@ export default function Journey({ onContactClick, onWork }: Props) {
     };
     const bootId = !use3D ? 0 : ric ? ric(boot, { timeout: 1200 }) : window.setTimeout(boot, 300);
 
+    // ---- live drop on a touch device (T2 -> T1): hand the stage to the stills, no blank frame ----
+    // The stills fade in over the still-running canvas once the current scene has decoded (5 s cap),
+    // then the engine goes. Scroll length and copy layout are the same in both modes (.jr--was3d
+    // keeps the hero's slab row), so nothing moves under the reader.
+    const onTier = (ev: Event) => {
+      const t = (ev as CustomEvent<{ tier: number }>).detail?.tier;
+      if (!(profile.coarse || profile.phone) || !use3D || gone3D || typeof t !== "number" || t >= 2) return;
+      gone3D = true;
+      root.classList.add("jr--was3d");
+      if (!engine) { goStills(); stills?.resize(); return; }
+      root.classList.add("jr--handoff");
+      const s = createStills(stage);
+      stills = s;
+      const t0 = performance.now();
+      const wait = () => {
+        if (disposed) return;
+        if (!s.settled() && performance.now() - t0 < 5000) { handoff = window.setTimeout(wait, 100); return; }
+        root.classList.add("jr--handoff-in");
+        handoff = window.setTimeout(() => {
+          root.classList.add("jr--stills");
+          root.classList.remove("jr--handoff", "jr--handoff-in");
+          const old = engine;
+          engine = null;
+          old?.dispose();
+        }, 650);
+      };
+      wait();
+    };
+    window.addEventListener("ral:tier", onTier);
+
     return () => {
       disposed = true;
+      window.removeEventListener("ral:tier", onTier);
+      window.clearTimeout(handoff);
       const cic = (window as Window & { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback;
       if (cic && "requestIdleCallback" in window) cic(bootId); else window.clearTimeout(bootId);
       gsap.ticker.remove(tick);
@@ -296,7 +329,7 @@ export default function Journey({ onContactClick, onWork }: Props) {
       engine = null;
       stills?.dispose();
       stills = null;
-      root.classList.remove("jr--stills");
+      root.classList.remove("jr--stills", "jr--was3d", "jr--handoff", "jr--handoff-in");
     };
   }, [lang, L]);
 
