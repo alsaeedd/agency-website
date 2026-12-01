@@ -1,0 +1,49 @@
+/* RAL HR journey: layout on top of Journey.css (shared stage, copy, HUD). */
+.hj { --jr-len: 760vh; }
+@media (pointer: coarse) { .hj { --jr-len: 640vh; } }
+
+/* hero: copy owns the left 44% (right in AR); the 3D dashboard sits on the free side */
+.hj-hero {
+  inset-block: 0; inset-inline-start: max(16px, 6vw); width: min(620px, 46vw);
+  display: flex; flex-direction: column; justify-content: center; align-items: flex-start;
+  padding-top: 64px; text-align: start; pointer-events: auto;
+}
+.hj-hero :is(.hp-eyebrow, .hp-h1, .hp-sub) { text-align: start; margin-inline: 0; }
+.hj-hero .hp-ctas { justify-content: flex-start; }
+.hj-hero .hp-proof { justify-content: flex-start; margin-inline: 0; max-width: none; }
+.hj-hero .jr-scroll { display: none; }
+
+.hj-stat { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 12px; margin: 18px 0 0; font-size: 14px; color: #d1c4e9; }
+.hj-stat b { font-size: clamp(30px, 3.2vw, 46px); font-weight: 600; line-height: 1; letter-spacing: -0.03em; color: #f8f8f8; }
+
+/* stills mode (T0/T1, no WebGL2): each chapter's real screenshot in a glass frame */
+.hj-stills { position: absolute; inset: 0; z-index: 1; pointer-events: none; display: none; }
+.hj--stills .hj-stills { display: block; }
+.hj-shot {
+  --w: min(56vw, 900px);
+  position: absolute; top: 50%; inset-inline-end: 4vw; width: var(--w); aspect-ratio: 1.6; margin-top: calc(var(--w) * -0.3125);
+  opacity: 0; visibility: hidden; overflow: hidden; border-radius: 14px; background: #160e27;
+  border: 1px solid rgba(209, 196, 233, 0.22);
+  box-shadow: 0 40px 90px -30px rgba(124, 58, 237, 0.55), 0 0 0 1px rgba(167, 139, 250, 0.08) inset;
+  will-change: transform, opacity; transform-origin: 50% 40%;
+}
+.hj-shot img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top left; }
+.hj-shot--m { --w: min(21vw, 300px); aspect-ratio: 390 / 844; margin-top: calc(var(--w) * -1.082); inset-inline-end: 16vw; border-radius: 30px; }
+.hj-shot--end { --w: min(52vw, 820px); top: 8vh; margin-top: 0; inset-inline: 0; margin-inline: auto; }
+
+@media (max-width: 760px) {
+  .hj-hero { inset-inline: 16px; width: auto; justify-content: flex-start; align-items: center; padding-top: 96px; text-align: center; }
+  .hj-hero :is(.hp-eyebrow, .hp-h1, .hp-sub) { text-align: center; }
+  .hj-hero :is(.hp-ctas, .hp-proof) { justify-content: center; }
+  .hj-hero::before { content: ""; position: absolute; inset: 40px -16px -20px; z-index: -1; pointer-events: none;
+    background: radial-gradient(120% 70% at 50% 40%, rgba(12, 7, 21, 0.82), rgba(12, 7, 21, 0.4) 70%, transparent); }
+  .hj-hero .jr-scroll { inset-inline-start: 50%; translate: -50% 0; }
+  .hj-shot { --w: 92vw; top: 84px; margin-top: 0; inset-inline: 4vw; }
+  .hj-shot--m { --w: 46vw; inset-inline: 27vw; top: 76px; }
+  .hj-shot--end { top: 84px; }
+  .hj-shot--hero { top: 50%; margin-top: -28vw; }
+  .hj-shot--hero::after { content: ""; position: absolute; inset: 0; background: rgba(12, 7, 21, 0.62); }
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  .hj-hero .hp-proof, .hj-hero .jr-scroll { display: none; }
+}

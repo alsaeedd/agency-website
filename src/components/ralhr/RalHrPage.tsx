@@ -5,7 +5,8 @@ import { t } from './t'
 import { gsap } from 'gsap'
 import { calm, money, useIsoLayoutEffect } from './charts'
 import { FAQ, PRICING } from './data'
-import { HeroStage, ScreenTour, Pocket } from './RealScreens'
+import { ScreenTour, Pocket } from './RealScreens'
+import HrJourney from './HrJourney'
 import { Month } from './Month'
 import './RalHrPage.css'
 import ModulePicker from './ModulePicker'
@@ -290,8 +291,8 @@ export default function RalHrPage() {
     if (!el || calm()) return
     const ctx = gsap.context(() => {
       gsap.timeline({ defaults: { ease: 'expo.out' } })
-        .from('.hp-hero .hp-w > span', { yPercent: 115, duration: 1.2, stagger: 0.05 })
-        .from('.hp-hero .hp-fade', { y: 20, opacity: 0, duration: 1, stagger: 0.1 }, 0.3)
+        .from('.hj-hero .hp-w > span', { yPercent: 115, duration: 1.2, stagger: 0.05 })
+        .from('.hj-hero .hp-fade', { y: 20, opacity: 0, duration: 1, stagger: 0.1 }, 0.3)
     }, el)
     return () => ctx.revert()
   }, [])
@@ -335,7 +336,7 @@ export default function RalHrPage() {
     <div className="rh hp" ref={root}>
       <SectionIndex ready={stage >= 1} />
       <main id="main">
-        <section id="payday" className="hp-hero">
+        <HrJourney label={t("Payday in Bahrain,") + " " + t("sorted before lunch.")} hero={<>
           <div className="hp-hero-copy">
             <p className="hp-eyebrow hp-fade"><span className="live-dot" aria-hidden="true" /> {t("RAL HR · HR and payroll, made in Bahrain")}</p>
             <h1 className="hp-h1"><span className="hp-line">{words(t('Payday in Bahrain,'))}</span><span className="hp-line serif">{words(t('sorted before lunch.'))}</span></h1>
@@ -345,14 +346,13 @@ export default function RalHrPage() {
               <a className="rh-ghost" href="#pricing">{t("See pricing")}</a>
             </div>
           </div>
-          <HeroStage />
           <ul className="hp-proof hp-fade">
             <li><b className="tnum">10/10</b>{t("WPS columns checked")}</li>
             <li><b className="tnum">8% · 1% · 3%</b>{t("SIO, worked out")}</li>
             <li><b lang="ar">عربي</b>{t("and English, every screen")}</li>
             <li><b>{t("iOS & Android")}</b>{t("app for your staff")}</li>
           </ul>
-        </section>
+        </>} />
         {stage >= 1 && (
           <>
             <Month />

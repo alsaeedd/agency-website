@@ -5,8 +5,8 @@
  */
 import * as THREE from "three";
 import type { Lang } from "../i18n";
-import { buildWorld, KEYS } from "./world";
-import { OVERLAYS, SCENE_STARTS, smooth as sm } from "./bus";
+import { buildWorld as homeWorld, KEYS as HOME_KEYS, type World, type WorldCtx } from "./world";
+import { OVERLAYS as HOME_OVERLAYS, SCENE_STARTS as HOME_STARTS, smooth as sm, type OverlayWin } from "./bus";
 import { clamp01 } from "./bus";
 import { frameHold } from "../lib/frameHold";
 
@@ -18,7 +18,17 @@ export interface Engine {
   still(w: number, h: number): string | null;
   stats(): EngineStats;
 }
-export interface EngineOpts { host: HTMLElement; lang: Lang; tier: number; coarse: boolean }
+export interface EngineOpts { host: HTMLElement; lang: Lang; tier: number; coarse: boolean; mod?: JourneyMod }
+/** Optional world module (RAL HR page, src/three/worldHr.ts): replaces the home world, camera keys,
+ *  overlay windows, scene starts (8), mood rows (8) and Blender kits. Home passes nothing. */
+export interface JourneyMod {
+  buildWorld: (ctx: WorldCtx) => World;
+  keys: typeof HOME_KEYS;
+  overlays: OverlayWin[];
+  sceneStarts: number[];
+  mood?: number[][];
+  kits?: string[];
+}
 
 interface ShotVar { format: string; w: number; h: number; path: string }
 interface Shot { id: string; kind: string; w: number; h: number; variants: ShotVar[] }
@@ -33,6 +43,8 @@ const idle = () => new Promise<void>((r) => {
 
 export async function createEngine(o: EngineOpts): Promise<Engine> {
   const { host, lang, coarse } = o;
+  const M = o.mod, buildWorld = M?.buildWorld ?? homeWorld, KEYS = M?.keys ?? HOME_KEYS;
+  const OVERLAYS = M?.overlays ?? HOME_OVERLAYS, SCENE_STARTS = M?.sceneStarts ?? HOME_STARTS;
   let tier = o.tier;
   let dead = false, lost = false, dirty = true;
 
@@ -100,7 +112,7 @@ export async function createEngine(o: EngineOpts): Promise<Engine> {
     slotY = s && h > 1 ? 1 - (2 * (s.offsetTop + s.offsetHeight / 2)) / h : NaN;
   };
   // mood per scene [keyX, keyY, keyStrength, tintR, tintG, tintB]: light side + warmth change scene to scene
-  const MOOD = [
+  const MOOD = M?.mood ?? [
     [0, 1, 0.35, 1.0, 0.97, 1.06], [0, 0, 0, 0.94, 0.9, 1.06], [-0.7, 0.7, 0.55, 0.96, 0.99, 1.08], [0.8, 0.5, 0.5, 1.12, 0.98, 0.9],
     [0.6, 0.8, 0.45, 1.08, 0.92, 1.04], [-0.6, -0.4, 0.45, 0.9, 1.05, 1.02], [-0.8, 0.5, 0.5, 1.1, 1.02, 0.92], [0, 1, 0.3, 0.86, 0.86, 0.96],
   ];
@@ -321,7 +333,7 @@ export async function createEngine(o: EngineOpts): Promise<Engine> {
   };
 
   // ---- Blender kits (T2+) replace the procedural stand-ins, in path order ----
-  const KITS = ["a/slab", "a/tunnel", "a/blueprint", "a/laptop", "a/monitor", "a/desk", "a/phone", "b/phones", "b/graph", "b/ralhr", "a/logo"];
+  const KITS = M?.kits ?? ["a/slab", "a/tunnel", "a/blueprint", "a/laptop", "a/monitor", "a/desk", "a/phone", "b/phones", "b/graph", "b/ralhr", "a/logo"];
   const loadGLBs = async () => {
     if (tier < 2 || dead) return;
     const man = await fetch("/3d/manifest.json").then((r) => (r.ok ? r.json() : null)).catch(() => null) as Record<string, Record<string, { file: string }>> | null;
