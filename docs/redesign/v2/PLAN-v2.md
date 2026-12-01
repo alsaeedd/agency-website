@@ -39,3 +39,4 @@ Started 2026-11-30 ~20:50. The owner rejected v1 (on UAT): laggy, not smooth, no
 - Local gotcha: `npm run build` needs `npm install` after pulling (missing @types/three locally fails tsc); Cloudflare uses bun, keep bun.lock in sync.
 - Open: unused main CSS preload warning, native Arabic review, stage 8 directory pack. Prod merge only after owner sign-off (main needs --no-ff).
 - Phone preview of v2-integrate: https://v2-integrate.raltech-staging.pages.dev (noindex).
+- Mobile 3D merged (2026-12-01): real 3D on phones (re-tier + 3D-only stall detector, phone DPR 1.5, touch tier, deferred loading, portrait framing; low phones get portrait stills). Round 4 d60: mid EN 3.3% and mid AR 2.8% with no drop to stills, low phones on stills 2.6/3.4%, desktop 1.9% no drop.

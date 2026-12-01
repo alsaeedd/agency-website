@@ -2,7 +2,10 @@
    static (painted once); per frame only transform and opacity change. */
 .jrs { position: absolute; inset: 0; z-index: 0; display: none; overflow: hidden; pointer-events: none; }
 .jr--stills .jrs { display: block; }
-.jr--stills .jr-canvas, .jr--stills .jr-slot { display: none; }
+.jr--stills .jr-canvas, .jr--stills:not(.jr--was3d) .jr-slot { display: none; }
+/* a phone's live drop from 3D (Journey.tsx): the stills fade in over the running canvas, then it goes */
+.jr--handoff .jrs { display: block; opacity: 0; transition: opacity 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94); }
+.jr--handoff-in .jrs { opacity: 1; }
 .jr--stills .jr-vignette { opacity: 1; }
 
 .jrs-back, .jrs-front {
@@ -19,6 +22,9 @@
   object-fit: cover; object-position: 50% 50%;
   opacity: 0; visibility: hidden; will-change: transform, opacity;
 }
+/* after a phone's live drop the stills sit 1:1 with the stage (r4: the 116% box read ~1.2x larger than the
+   3D it replaces); JourneyStills.tsx anchors the drift at the hand-off frame */
+.jr--was3d .jrs-img { top: 0; height: 100%; }
 .jrs-front {
   background:
     radial-gradient(22% 14% at 62% 36%, rgba(209, 196, 233, 0.09), transparent 70%),

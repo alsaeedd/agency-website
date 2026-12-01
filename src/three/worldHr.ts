@@ -9,6 +9,7 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import type { Lang } from "../i18n";
 import type { World, WorldCtx, ScreenRef } from "./world";
+import { smooth as pfSm } from "./bus";
 import type { JourneyMod } from "./engine";
 import { HR_OVERLAYS, HR_STARTS } from "./busHr";
 import { clamp01, smooth } from "./bus";
@@ -48,13 +49,29 @@ const MOOD = [
   [0.6, 0.7, 0.45, 1.06, 0.95, 1.04], [-0.6, 0.4, 0.45, 0.94, 1.03, 1.04], [0.7, 0.5, 0.5, 1.08, 1.0, 0.94], [0, 1, 0.3, 0.92, 0.9, 1.0],
 ];
 
+/** Phone + tablet framing (round 9). Home's fixed step back (x1.825, fov x1.375 at 390) left the one monitor
+ *  small in the upper third; past the hero the camera now stands where the monitor (3.2 + bezel) fills 88%
+ *  of the stage width. The hero keeps the home pull. Desktop (aspect >= 1.25) is untouched. */
+export function hrPortrait(p: number, P: THREE.Vector3, L: THREE.Vector3, fov: number, aspect: number): number {
+  const portrait = Math.min(1.5, Math.max(0, 1.25 / aspect - 1));
+  if (portrait <= 0) return fov;
+  const dist = P.distanceTo(L);
+  const near = dist >= 14 ? 0 : dist <= 9 ? 1 : (14 - dist) / 5;
+  const b = pfSm(0.03, 0.1, p);
+  const f = fov * (1 + (0.25 - 0.13 * b) * portrait);
+  const fit = 1.9 / (Math.tan((f * Math.PI) / 360) * aspect);
+  const k = (1 + 0.55 * portrait) * (1 - b) + Math.max(1, fit / dist) * b;
+  P.sub(L).multiplyScalar(1 + (k - 1) * near).add(L);
+  return f;
+}
+
 export function hrMod(lang: Lang): JourneyMod {
   const sx = lang === "ar" ? -1 : 1;
   // round 4: the Arabic chapter copy sets wider, so on the WPS and end of service rests the camera stands
   // 1.2 further back in AR (the monitor corner touched the copy at 1440); EN framing is unchanged
   const back = (p: number) => (sx < 0 && (p === 0.41 || p === 0.645) ? 1.2 : 0);
   const keys = KEYS_EN.map(([p, a, b, f]) => [p, [a[0] * sx, a[1], a[2] + back(p)], [b[0] * sx, b[1], b[2]], f] as Key);
-  return { buildWorld: buildWorldHr, keys, overlays: HR_OVERLAYS, sceneStarts: HR_STARTS, mood: MOOD, kits: ["a/monitor", "a/phone"] };
+  return { buildWorld: buildWorldHr, keys, overlays: HR_OVERLAYS, sceneStarts: HR_STARTS, mood: MOOD, kits: ["a/monitor", "a/phone"], portrait: hrPortrait };
 }
 
 const COL = {

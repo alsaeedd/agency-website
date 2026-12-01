@@ -6,12 +6,12 @@ import type { Lang } from "../../i18n";
 
 type L2 = Record<Lang, string>;
 
-/** Real client sites, all live. Shots come from public/shots/manifest.json. */
+/** Real client sites. Shots come from public/shots/manifest.json. No url = shown, never linked. */
 export interface Site {
   key: string;
   name: L2;
-  url: string;
-  host: string;
+  url?: string;
+  host?: string;
   desk: string;
   mob: string;
   tag: L2;
@@ -127,9 +127,7 @@ export const SITES: Site[] = [
   },
   {
     key: "aljawhara",
-    name: { en: "Al Jawhara", ar: "الجوهرة" },
-    url: "https://jawhara.raltech.dev",
-    host: "jawhara.raltech.dev",
+    name: { en: "Al Johara", ar: "الجوهرة" },
     desk: "aljawhara-desktop-hero",
     mob: "aljawhara-mobile-hero",
     tag: { en: "Operations · Web app", ar: "عمليات · تطبيق ويب" },

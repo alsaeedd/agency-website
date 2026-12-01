@@ -174,8 +174,9 @@ function useMonthStory(sec: React.RefObject<HTMLElement | null>, onActive: (i: n
           if ((i === 0 && x < 0) || (i === n - 1 && x > 0)) x = 0
           const ax = Math.abs(x)
           if (ax < bd) { bd = ax; best = i }
-          // fully on within 0.34 of its centre, gone by 0.49: a short empty beat between chapters, never two texts at once
-          const o = clamp01(1 - (ax - 0.34) / 0.15)
+          // fully on within 0.42 of its centre, gone by 0.5: never two texts at once, and a short fade (round 9: the
+          // 0.15 band left a dim half-faded chapter on screen for a long stretch of scroll)
+          const o = clamp01(1 - (ax - 0.42) / 0.08)
           set(chs[i], 'opacity', o.toFixed(3))
           set(chs[i], 'transform', `translate3d(0,${(-x * 9).toFixed(2)}vh,0)`)
           set(chs[i], 'visibility', o > 0 ? 'visible' : 'hidden')
