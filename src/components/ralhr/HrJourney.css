@@ -47,3 +47,11 @@
 @media (max-height: 560px) and (orientation: landscape) {
   .hj-hero .hp-proof, .hj-hero .jr-scroll { display: none; }
 }
+
+/* round 2, stills on phones: the shot sat pinned under the nav with a dead band above the copy.
+   Centre it in the space between the nav and the copy, a little taller (1.25) so the UI reads. */
+@media (max-width: 760px) {
+  .hj-shot { aspect-ratio: 1.25; top: clamp(84px, 20vh, 200px); }
+  .hj-shot--m { aspect-ratio: 390 / 844; top: clamp(76px, 11vh, 120px); }
+  .hj-shot--end { top: clamp(84px, 18vh, 180px); }
+}
