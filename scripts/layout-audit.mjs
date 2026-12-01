@@ -53,9 +53,9 @@ if (SHEET) {
       imgs.push((await page.screenshot({ type: "jpeg", quality: 50 })).toString("base64"));
     }
     await ctx.close();
-    const cw = mobile ? 195 : 360, per = mobile ? 8 : 4, W = cw * per + (per + 1) * 4;
+    const cw = mobile ? 195 : 360, per = mobile ? 8 : 4, W = cw * per + (per + 1) * 16;
     const sp = await b.newPage({ viewport: { width: W, height: 400 } });
-    await sp.setContent(`<body style="margin:0;background:#111;width:${W}px;display:flex;flex-wrap:wrap;gap:4px;padding:4px;box-sizing:border-box">${imgs.map((d) => `<img style="width:${cw}px;display:block" src="data:image/jpeg;base64,${d}">`).join("")}</body>`);
+    await sp.setContent(`<body style="margin:0;background:#111;width:${W}px;display:flex;flex-wrap:wrap;gap:16px;padding:16px;box-sizing:border-box">${imgs.map((d) => `<img style="width:${cw}px;display:block;outline:2px solid #8b7fb8;outline-offset:3px" src="data:image/jpeg;base64,${d}">`).join("")}</body>`);
     await sp.waitForTimeout(300);
     await sp.screenshot({ path: path.join(SHEET, `${name}-${lang}-${w}.jpg`), type: "jpeg", quality: 55, fullPage: true });
     await sp.close();

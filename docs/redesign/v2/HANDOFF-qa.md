@@ -1,38 +1,30 @@
-# HANDOFF qa1 (2026-12-01): v2 final QA before UAT
-Branch v2-qa1, pushed to v2-integrate. Stopped at the tool budget. Preview :4511 stopped.
+# HANDOFF qa2 (2026-12-01): v2 polish before UAT
+Branch v2-polish, pushed to v2-integrate. Stopped over the tool budget. Preview :4512 (wrangler pages dev on dist, real _headers) stopped.
 
-## 1. /ral-hr/ ~670 ms frame: cause named, no page change needed
-- Trace, fresh Edge profile, 1920x1080: one ~600 ms gap at +340 ms after nav that ends AT first paint (FCP ~960 ms). Renderer main
-  thread busy 16 ms; CrGpuMain 100% in RasterDecoderImpl::DoEndRasterCHROMIUM::Flush; Dawn workers ~820 ms (RunWorkerTask) =
-  Skia Graphite/Dawn compiling D3D11 pipelines for the first raster (the known first-visit Edge limit). Reload: FCP 109 ms, 0 gaps.
-- r9 counted it because feel.mjs started its hero window at `load`, which fires before first paint. Fix: SWSTAT now starts at FCP.
-  After first paint, /ral-hr/ desktop worst frame = 28 ms (goal < 100 met).
-- Side note: the first task has a ~90 ms sync WebGL probe (deviceProfile.ts gpuString) inside a 247 ms module eval. Pre-paint, left.
+## Results
+1. Work gallery overlap: no page bug. Headed Edge, 320/360/375/390/414/768 x EN/AR, 15 scroll positions each: 0 px overlap
+   between any two cards (full extent of every descendant and text line). Cause: sheet frames sat 4 px apart on #111, so a card cut
+   by one frame's right edge ("Palm & Plate") read as one line with the card cut by the next frame's left edge ("..C Bahrain").
+   Fix: scripts/layout-audit.mjs sheets now 16 px apart with an outline per frame. qa/*.jpg refreshed (home + ralhr, 390 + 1440).
+2. Journey copy overlap: fixed. Cause: fade windows crossed at 6 of 8 boundaries (launch faded out 0.912-0.934 while end faded in
+   0.906-0.928). Journey.tsx now re-centres any crossing pair on its midpoint: 0.016 fades with a 0.01 empty gap. OVERLAYS in
+   three/bus.ts is untouched (engine.ts 3D weights, JourneyStills), so camera and 3D are identical.
+   Measured every frame of a full pass, 12 width/lang runs: 2nd most visible copy max opacity 0.002 (target < 0.05).
+3. Article desktop: NOT fixed. feel.mjs --warm --trace, /insights/ai-assistant-for-hr/, desktop 145 Hz: cold 4.5% (97 ms),
+   warm 1.6% (90 ms). Long frames sit at the "related" section (y 4400), trace = GPU raster + D3D11 FXC shader compiles
+   (284 ms in scroll), renderer main 3.8% busy: not script on this article. LoAF cold 3/94 ms, warm 1/92 ms, script not
+   extracted (feel JSON in %TEMP%\feel-1796086329435). The 160 ms "fx" frame did not reproduce here. Not run: oldlap, home warm.
+4. Console (real Edge, real _headers): home EN 0 errors, AR 0 errors, so the 4 errors in qa1 were the harness stamping our CSP on
+   ad frames. Home EN has 2 warnings from our page: main-*.css preload unused, "credentials mode does not match" (preload and
+   stylesheet differ in crossorigin). Not fixed. Article run failed (Git Bash rewrote the /insights/ path argument).
 
-## 2. Perf (fresh profile, wheel/touch, C = cold, W = warm)
-| page | desktop drop% C/W (worst ms) | oldlap d60 C/W | mid d60 C/W | low d60 C/W | settle | CLS |
-|---|---|---|---|---|---|---|
-| home EN | 2.1 / 0 (77 / 7) | 2.6 / 0 | 3.9 / 0.1 | 3.2 / 0.1 | 319 | 0.000 |
-| home AR | 2.2 / 0 (76 / 14) | 2.3 / 0 | 3.4 / 0.2 | 1.9 / 1.6 | 319 | 0.037 |
-| /ral-hr/ | 2.6 / 0 (132 / 7) | 1.8 / 0 | 2.3 / 0 | 0.4 / 0 | 319 | 0.001 |
-| article | 5.8 / 3.4 (153 / 160) | 2.6 / 1.6 | 0.5 / 0 | 0.7 / 0 | no Lenis | 0.002 |
-All targets met except article desktop warm 3.4% (> 2%). Tiers: CPU check ran on desktop/oldlap only (phones cpu=null), oldlap 3>2
-as designed; no phone moved to a heavier tier. Mid home 2>1 and low 1>0 came from the stall guard mid-run (downgrades only).
-Wheel feel: headed Edge, real wheel, warm 0% drop, p99 7.1 ms, settle 319 ms (measured, not eyeballed by a person).
-
-## 3. Layout audits (r6 failures were the harness)
-- r6: 4-wide pool + EN/AR in parallel ran out of RAM and timed out; perf audit's bare networkidle wait threw. Now serial + 3 retries.
-- scripts/layout-audit.mjs, 6 pages x 12 viewports x EN/AR = 144 jobs: 0 crash, 0 overflow, 0 clipped. 61 overlap-deco are
-  aria-hidden decorative layers (footer RAL wordmark, 404 big code), by design. 2 console lines = Google ad frame report-only
-  frame-ancestors (third party, intermittent). 2 request errors not inspected.
-- scripts/perf/layout-audit.mjs (home sections), 12 viewports x EN/AR: 0 issues.
-- Contact sheets: docs/redesign/v2/qa/{home,ralhr}-{en,ar}-{390,1440}.jpg. Redo: `node scripts/layout-audit.mjs --sheet docs/redesign/v2/qa --base <url> --headed`.
-
-## 4. Gates
-tsc 0, build OK, check-seo OK, em dash in dist 0. Console with prod CSP: /ral-hr/ + 404 EN/AR 0. Home + article showed 4 each,
-all "frame-ancestors 'none'" on Google ad iframes: my check stamped our CSP on cross-origin frame documents too (harness bug).
+## Gates
+tsc 0, build OK, check-seo OK, em dash files in dist 0. scripts/perf/layout-audit.mjs NOT run: it takes positional
+`<base url> <out dir>` and I passed --base.
 
 ## Next
-1. Article desktop 153-160 ms long animation frame in footer `fx` (cold and warm, so script): `feel.mjs --trace` on the article.
-2. CSP check (scratchpad csp-check.mjs): inject the header only on same-origin documents, re-run home + article EN/AR.
-3. Look at the 2 request errors in the root audit report.json.
+1. `node scripts/perf/layout-audit.mjs http://127.0.0.1:4512 <outdir>` for home.
+2. Article console EN/AR on wrangler pages dev (set MSYS_NO_PATHCONV=1 in Git Bash before passing /insights/ paths).
+3. CSS preload warning: make the preload and the stylesheet link agree on crossorigin (index.html or prerender output).
+4. Article perf: run feel.mjs on the qa1 article (which slug gave 153/160 ms?), read LoAF scripts from its JSON; then
+   oldlap C/W and home desktop warm. If the frame is GPU raster at "related", look at that section's paint cost, not script.

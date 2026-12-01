@@ -161,12 +161,24 @@ export default function Journey({ onContactClick, onWork }: Props) {
       if (el.style.pointerEvents !== pe) el.style.pointerEvents = pe;
     };
 
+    // Copy fade windows [inStart, inEnd, outStart, outEnd]. The 3D keeps using OVERLAYS as is (engine.ts);
+    // only the copy changes: where a scene's fade-out would cross the next fade-in, both are re-centred on
+    // the midpoint with OV_GAP of empty stage between them, so two lines are never on screen together.
+    const OV_FADE = 0.016, OV_GAP = 0.01;
+    const ovWin = OVERLAYS.map((w, i) => { const f = i === 0 ? 0.035 : 0.022; return [w.in - f, w.in, w.out, w.out + f]; });
+    for (let i = 0; i + 1 < ovWin.length; i++) {
+      const a = ovWin[i], b = ovWin[i + 1];
+      if (b[0] - a[3] >= OV_GAP - 1e-6) continue;
+      const m = (OVERLAYS[i].out + OVERLAYS[i + 1].in) / 2;
+      a[3] = m - OV_GAP / 2; a[2] = a[3] - OV_FADE;
+      b[0] = m + OV_GAP / 2; b[1] = b[0] + OV_FADE;
+    }
+
     const overlay = (p: number) => {
       for (let i = 0; i < OVERLAYS.length; i++) {
-        const w = OVERLAYS[i], el = ovEls[i];
+        const w = OVERLAYS[i], el = ovEls[i], v = ovWin[i];
         if (!el) continue;
-        const f = i === 0 ? 0.035 : 0.022;
-        const o = (w.in < 0 ? 1 : smooth(w.in - f, w.in, p)) * (1 - smooth(w.out, w.out + f, p));
+        const o = (w.in < 0 ? 1 : smooth(v[0], v[1], p)) * (1 - smooth(v[2], v[3], p));
         if (Math.abs(o - lastO[i]) < 0.002) continue;
         lastO[i] = o;
         writeOv(el, o, p < w.rest ? 1 : -1);
