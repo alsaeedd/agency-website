@@ -67,6 +67,8 @@ for (const prof of ["mid", "desktop"]) {
   for (const [name, frac] of [["hero", 0], ["journey", 0.12]]) {
     await page.evaluate((f) => window.scrollTo(0, Math.round(document.documentElement.scrollHeight * f)), frac);
     await page.waitForTimeout(3500);
+    const st = await page.evaluate(() => window.__journey?.stats?.() ?? null);
+    console.log(JSON.stringify({ label, prof, rest: name, dpr: st?.dpr, scale: st?.scale, tier: st?.tier, devicePixelRatio: await page.evaluate(() => devicePixelRatio), canvas: await page.evaluate(() => { const c = document.querySelector("canvas"); return c ? `${c.width}x${c.height} css ${c.clientWidth}x${c.clientHeight}` : null; }) }));
     await page.screenshot({ path: path.join(CROPS, `${label}-${W}-${name}.png`), clip: { x: 0, y: 0, width: W, height: H } });
   }
   await ctx.close();

@@ -76,11 +76,15 @@ export async function createEngine(o: EngineOpts): Promise<Engine> {
   const aniso = Math.min(4, renderer.capabilities.getMaxAnisotropy());
   const world = buildWorld({ tier, lang, coarse, aniso });
   const { scene } = world;
+  // a screen sits on the kit's own display mesh: far from the camera (phones) the depth buffer cannot split the two and the
+  // dark lid wins every other pixel in diagonal stripes. A slope-scaled depth offset keeps the screenshot in front (GL state, no recompile).
+  const liftScreens = () => { for (const s of world.screens) { s.mat.polygonOffset = true; s.mat.polygonOffsetFactor = -1; s.mat.polygonOffsetUnits = -4; } };
+  liftScreens();
   const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 400);
 
   // ---- composite (T2+): vignette, dither/grain, velocity chroma, portal flash ----
   let useComp = tier >= 2;
-  const rt = new THREE.WebGLRenderTarget(2, 2, { samples: tier >= 3 ? 4 : tier === 2 ? 2 : 0, colorSpace: THREE.SRGBColorSpace, depthBuffer: true });
+  const rt = new THREE.WebGLRenderTarget(2, 2, { samples: coarse ? 0 : tier >= 3 ? 4 : tier === 2 ? 2 : 0, colorSpace: THREE.SRGBColorSpace, depthBuffer: true });
   const compU = { tDiffuse: { value: rt.texture }, uTime: { value: 0 }, uVel: { value: 0 }, uFlash: { value: 0 }, uKey: { value: new THREE.Vector3(0, 1, 0) }, uTint: { value: new THREE.Vector3(1, 1, 1) }, uScale: { value: new THREE.Vector2(1, 1) }, uMax: { value: new THREE.Vector2(1, 1) } };
   const compMat = new THREE.ShaderMaterial({
     uniforms: compU, depthTest: false, depthWrite: false, defines: { CHROMA: coarse ? 0 : 1 },
@@ -432,24 +436,27 @@ export async function createEngine(o: EngineOpts): Promise<Engine> {
     if (shotQ.length) shotT = window.setTimeout(() => void idle().then(shotIdle), 150);
   };
   const queueShot = (j: ShotJob) => { shotQ.push(j); if (!shotT) shotT = window.setTimeout(() => void idle().then(shotIdle), 0); };
-  let heroDone: () => void = () => {};
+  let heroDone: () => void = () => {}, thumbsIn: () => void = () => {};
+  const thumbsReady = new Promise<void>((r) => { thumbsIn = r; });
   const heroReady = new Promise<void>((r) => { heroDone = r; });
   const loadShots = async () => {
     const man = await fetch("/shots/manifest.json").then((r) => (r.ok ? r.json() : null)).catch(() => null) as { images: Shot[] } | null;
-    if (!man || dead) return;
+    if (!man || dead) { thumbsIn(); return; }
     const byId = new Map(man.images.map((i) => [i.id, i]));
     const slots = [...new Set(world.screens.map((s) => s.slot))].filter((s) => byId.has(s));
     shotsLeft = thumbsLeft = slots.length;
     for (const s of slots) shotStage.set(s, { stage: 0, tex: null });
     const fail = (slot: string, e: unknown) => { console.warn("[journey] shot", slot, e); if (!--shotsLeft) performance.mark("ral:shots-done"); };
-    // (1) every ~3 KB thumb at once, so no screen ever shows the dark skeleton for long
+    // (1) every ~3 KB thumb at once; boot waits for them, so the first visible frame never shows the dark skeleton
+    const tp: Promise<void>[] = [];
     for (const slot of slots) {
       const shot = byId.get(slot)!;
       if (!shot.thumb) continue;
       const [w, h] = logical(shot);
-      bitmapTex(shot.thumb.path).then((tex) => { if (dead) tex.dispose(); else queueShot({ tex, slot, w, h, stage: 1, heavy: false }); },
-        (e) => console.warn("[journey] thumb", slot, e));
+      tp.push(bitmapTex(shot.thumb.path).then((tex) => { if (dead) tex.dispose(); else queueShot({ tex, slot, w, h, stage: 1, heavy: false }); },
+        (e) => console.warn("[journey] thumb", slot, e)));
     }
+    void Promise.allSettled(tp).then(() => thumbsIn());
     // (2) the sharp ones start once the hero kit is in (capped wait), nearest the camera first, three in flight
     await Promise.race([heroReady, new Promise((r) => setTimeout(r, 4000))]);
     const matSlot = new Map<THREE.Material, string>(world.screens.map((r) => [r.mat, r.slot]));
@@ -516,6 +523,7 @@ export async function createEngine(o: EngineOpts): Promise<Engine> {
       if (dead) break;
       try {
         const touched = world.attachGLB(KITS[i].slice(2), g.scene);
+        liftScreens();
         await compileAll();
         for (const t of touched) if (!warmQ.includes(t)) warmQ.push(t);
         dirty = true;
@@ -531,6 +539,10 @@ export async function createEngine(o: EngineOpts): Promise<Engine> {
   document.fonts?.ready.then(() => { measureSlot(); shX = NaN; dirty = true; });
   await compileAll();
   for (const c of [...scene.children]) { await raf(); if (dead) break; warmOne(c); }
+  // the first frame anyone sees already wears every thumb: they fetched during the compile; wait for the stragglers (capped)
+  // and upload them all now, while the canvas is still hidden (each is a sub-millisecond upload)
+  await Promise.race([thumbsReady, new Promise((r) => setTimeout(r, 1200))]);
+  if (!dead) for (const j of shotQ.splice(0)) putShot(j);
   draw(0, 0, 0);
   void Promise.allSettled([shotsP, loadGLBs().finally(() => heroDone())]).then(() => ktxP?.then((k) => k.dispose()).catch(() => {}));
 
