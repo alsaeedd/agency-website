@@ -65,7 +65,6 @@ export function footerV2(ar, lp, { NAV, NAV_AR, GUIDE_LINKS, guides }) {
       <p class="fx-sub">${L.sub}</p>
       <div class="fx-ctas"><a class="fx-btn" href="https://wa.me/97338218181" target="_blank" rel="noopener noreferrer"><span>${L.waCta}</span><i>${ARROW}</i></a><a class="fx-mail" href="mailto:info@raltech.dev">info@raltech.dev</a></div>
     </div>
-    <p class="fx-word" aria-hidden="true">RAL</p>
   </div>
   <div class="fx-ground">
     <div class="fx-grid" aria-hidden="true"></div>

@@ -344,7 +344,7 @@ a.wk-shell:hover .wk-media img { transform: scale(1.03); }
 @keyframes cl-marquee-rtl { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(33.333%, 0, 0); } }
 /* card: identical box per mark; "on" state (hover on fine pointers, keyboard focus) drives every child through --cl-on */
 .cl-logo {
-  --cl-s: 1; --cl-y: 0%; --cl-f: brightness(1); --cl-lift: 0px; --cl-on: 0; --cl-o: .9; --cl-tone: saturate(1) brightness(1);
+  --cl-s: 1; --cl-y: 0%; --cl-f: brightness(1); --cl-lift: 0px; --cl-on: 0; --cl-o: 1; --cl-tone: saturate(1) brightness(1);
   position: relative; flex: none; display: grid; place-items: center; width: 168px; height: 112px;
   border-radius: 1.25rem; color: inherit; text-decoration: none; outline: none;
 }
@@ -381,9 +381,8 @@ a.wk-shell:hover .wk-media img { transform: scale(1.03); }
 }
 .cl-label svg { width: .8rem; height: .8rem; color: #a78bfa; flex: none; }
 .cl-logo.is-linked:focus-visible { --cl-on: 1; --cl-lift: -11px; --cl-o: 1; --cl-tone: saturate(1.05) brightness(1.08); }
-/* mouse only: marks rest slightly muted and wake on hover; touch keeps full colour and never sticks */
+/* mouse only: hover lifts and brightens the mark; logos rest in full colour (owner), touch never sticks */
 @media (hover: hover) and (pointer: fine) {
-  .cl-logo { --cl-o: .66; --cl-tone: saturate(.3) brightness(.95); }
   .cl-logo.is-linked:hover { --cl-on: 1; --cl-lift: -11px; --cl-o: 1; --cl-tone: saturate(1.05) brightness(1.08); }
 }
 

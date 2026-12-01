@@ -1,7 +1,7 @@
 import "./Footer.css";
 import { useLang, localePath } from "../i18n";
 
-// v2 footer: a horizon at the bottom of the page. Giant RAL wordmark in the
+// v2 footer: a horizon at the bottom of the page. The call to action sits in the
 // "sky", link columns sitting on the horizon glow. Static pages render the same
 // markup from scripts/prerender.mjs footer() and share this stylesheet.
 const B = "/bahrain-hr-compliance/";
@@ -47,7 +47,6 @@ export default function Footer({ onContactClick }: FooterProps) {
             <a className="fx-mail" href="mailto:info@raltech.dev">info@raltech.dev</a>
           </div>
         </div>
-        <p className="fx-word" aria-hidden="true">RAL</p>
       </div>
       <div className="fx-ground">
         <div className="fx-grid" aria-hidden="true" />
