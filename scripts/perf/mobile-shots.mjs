@@ -45,7 +45,7 @@ async function stills() {
   for (const [k, p] of Object.entries(KEYS)) {
     await pg.evaluate((v) => window.__journey.goto(v), p);
     await pg.waitForTimeout(2600);
-    const raw = await pg.evaluate(() => window.__journey.still(1080, 2560));
+    const raw = await pg.evaluate(() => window.__journey.still(1080, 2340));
     const url = await enc.evaluate(async (u) => {
       const im = new Image(); im.src = u; await im.decode();
       const c = document.createElement("canvas"); c.width = im.width; c.height = im.height;

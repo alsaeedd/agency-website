@@ -16,7 +16,7 @@ import "./JourneyStills.css";
  */
 
 export const STILL_KEYS = ["idea", "scope", "web", "apps", "auto", "hr", "launch", "end"] as const;
-/** tall = phone-portrait render (1080x2560, sharp at DPR 3 after the cover crop) */
+/** tall = phone-portrait render (1080x2340, sharp at DPR 3 after the cover crop) */
 export const stillUrl = (k: string, tall = false) => `/journey/${k}${tall ? "-tall" : ""}.webp`;
 
 /** Scene i fades in around B[i]: the midpoint between the previous copy's exit and its own entry. */

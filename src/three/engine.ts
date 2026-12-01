@@ -9,6 +9,7 @@ import { buildWorld, KEYS } from "./world";
 import { OVERLAYS, SCENE_STARTS, smooth as sm } from "./bus";
 import { clamp01 } from "./bus";
 import { frameHold } from "../lib/frameHold";
+import { portraitFrame } from "./portrait";
 
 export interface EngineStats { calls: number; tris: number; dpr: number; scale: number; hz: number; tier: number; drops: number }
 export interface Engine {
@@ -126,16 +127,7 @@ export async function createEngine(o: EngineOpts): Promise<Engine> {
     posC.getPoint(u, P);
     lookC.getPoint(u, L);
     let fov = KEYS[i][3] + (KEYS[i + 1][3] - KEYS[i][3]) * te;
-    // portrait screens: widen and step back, but only near devices (not in the tunnel)
-    const portrait = Math.min(1.5, Math.max(0, 1.25 / camera.aspect - 1));
-    if (portrait > 0) {
-      fov *= 1 + 0.25 * portrait;
-      const dist = P.distanceTo(L);
-      const near = dist >= 14 ? 0 : dist <= 9 ? 1 : (14 - dist) / 5;
-      // the middle web rest frames the whole monitor set: step back a little further
-      const web = sm(0.405, 0.425, p) * (1 - sm(0.439, 0.459, p));
-      P.sub(L).multiplyScalar((1 + 0.55 * portrait * near) * (1 + 0.2 * portrait * web)).add(L);
-    }
+    fov = portraitFrame(p, P, L, fov, camera.aspect);
     // scope rest: the camera slowly orbits the blueprint laptop
     const orb = sm(0.255, 0.285, p) * (1 - sm(0.296, 0.33, p));
     if (orb > 0) P.sub(L).applyAxisAngle(UP, Math.sin((performance.now() / 1000) * 0.22) * 0.2 * orb).add(L);
