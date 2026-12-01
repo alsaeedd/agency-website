@@ -1,35 +1,34 @@
-# HANDOFF: engine smoothness, black screens, sharpness (branch perf/engine-ktx2-shots, off 15f1bfe)
+# HANDOFF: engine smoothness, black screens, sharpness (branch perf/engine-ktx2-shots)
 
-## Done (committed, typechecks, NOT yet built or measured after the change)
-- `scripts/shots-ktx2.mjs`: every screenshot to UASTC KTX2 (zstd, mips baked, every level a multiple of 4) as `hi` (T3 desktop) and `lo` (phones, T1/T2) plus a ~3 KB `-thumb.jpg`; writes `ktx2` + `thumb` into `public/shots/manifest.json`. Sizes: desktop 1536/1024, mobile 768/384, full 1024/768. Totals in the encode log tail. Rerun after `scripts/shots.mjs` (it rewrites the manifest). TODO: add npm script `build:shots`.
-- `src/three/engine.ts`:
-  - one shared `getKtx2()` transcoder for shots and kits (disposed once both loaders settle);
-  - two-stage shots per slot: thumb first (never the dark skeleton), then the sharp KTX2 (webp RGBA fallback, marked heavy);
-  - `shotQ` drains in `frame()` on ANY frame (3 ms cap, heavy only alone on a calm frame), plus an idle drain while the canvas is not driven;
-  - marks `ral:shots-first` and `ral:shots-done`; screen anisotropy up to 16;
-  - `window.__ralProbe` (set by a perf script before load) counts drawn frames where an on-screen device shows the skeleton.
-- DPR 2 for coarse T2/T3 (engine `DPR_CAP` + `deviceProfile.dprFor`). UNMEASURED: keep only if phone d60 < 3.
+## Commits
+- 5e3b78f: KTX2 shots + thumbs, uploads on any frame, DPR 2 on capable phones.
+- c8303c7: sharp DPR target + viewport dynamic resolution, chroma split off on phones (1/4 on desktop), 2x MSAA on T2,
+  lighter KTX2 sets (hi 10.1 MB, lo 5.3 MB over all 44; was 20 / 10.3), thumbs fetched during shader compile,
+  sharp shots after the hero kit (4 s cap), nearest the camera first, 3 in flight. Probe: `scripts/perf/shots-probe.mjs`.
 
-## Black-screen root cause
-The skeleton in the world.ts screen shader (`uHas` 0) is near black (0.012 to 0.05). Shots uploaded only on on-time frames, each 2.6 to 10 MB RGBA plus a mip build, so during a phone fling the devices stayed skeleton. Thumbs + cheap KTX2 uploads fix that in engine.ts alone.
-
-## Baseline (local vite preview of 15f1bfe + marks, feel --patterns wheel, cold: d60 % / worst frame ms)
+## Measured (vite preview, feel --patterns wheel, cold d60 % / worst ms). Before = scratchpad dist-base (15f1bfe + probe hook)
 | page | desktop | mid | low |
 |---|---|---|---|
-| home | 2.1 / 104 | 3.7 / 146 | 2.8 / 174 (cls 0.042) |
-| /ral-hr/ | 2.5 / 153 | 3.3 / 174 (cls 0.016) | 2.8 / 160 |
-Long frames sit in journey, work, payday, month and demo. The baseline build is kept in the scratchpad `dist-base`.
+| home before | 2.1 / 104 | 3.7 / 146 | 2.8 / 174 |
+| home after | 2.0 / 104 | 3.0 / 111 | 2.5 / 132 (cls 0.042, same as base) |
+| /ral-hr/ before | 2.5 / 153 | 3.3 / 174 | 2.8 / 160 |
+| /ral-hr/ after | 2.3 / 132 | 6.3 / 97 (demo 18.9 % drop, 2 long tasks 85 ms) | 3.2 / 208 |
+No tier drops. Probe (phone 390 DPR 3 4x CPU ?tier=2&live / desktop headed), black frames home/hr:
+before phone 0/10, desktop 0/9; after phone 0/10, desktop 0/4. All on hr-dashboard at boot, before the first thumb.
+Shots done from nav (phone home/hr, desktop home/hr): before 3.2/2.3/2.2/1.3 s, after 3.7/2.5/1.8/1.05 s.
+Shot MB downloaded per page (same order): before 1.11/0.45/2.25/2.05 (webp), after 2.42/0.72/4.84/2.44.
+Crops (1:1, rest): scratchpad `crops/{base,after}-{390,1920}-{hero,journey}.png`, side by side in `crops/cmp-*.png`.
 
-## Scripts (in the session scratchpad: run.sh, probe.mjs)
-- `bash run.sh <label> [profiles]`: npm install if needed, build, restore the ktx2 worker, copy dist, take the perf lock, serve on port 4391, then probe + feel.
-- probe.mjs FAILED: it cannot resolve `playwright` from the worktree. Resolve it the way feel.mjs does (feel.mjs L41: repo node_modules, then the PW_MODULE env). Then rerun the probe on `dist-base` too, for the before count of black frames and the time until all shots are uploaded.
+## Not done / next
+1. The boot-order fix (loadShots starts before compileAll, engine.ts ~L530) went in AFTER the measured build:
+   rebuild and rerun the probe; target 0 black frames on /ral-hr/ hr-dashboard.
+2. /ral-hr/ mid d60 6.3 (demo section): rerun feel twice to split noise from a real regression. Suspects, in order:
+   2x MSAA on T2 (rt samples, engine.ts L81), nearest() scene traverse per shot pick, kit attach long tasks.
+3. 390 journey crop: the small laptop screen at a glancing angle shows diagonal moire before AND after
+   (screen shader or shot, world.ts is owned by another agent).
+4. MSAA and DPR 2 cost on a real phone GPU is unmeasured (feel mid/low only throttle CPU).
+5. Check world.ts `attachGLB` keeps the screen maps (other agent).
 
-## Next
-1. Fix probe.mjs, then `run.sh after`. Compare d60, long frames, black frames and the shots-done time with the table above.
-2. Coordinator's sharpness asks (core goal):
-   - composite velocity chroma split (`off = d * uVel * 0.012`): gone on phones, far subtler on desktop;
-   - render target at the sharp DPR, with dynamic resolution done through a smaller viewport of the same target and a uv scale in the composite (no reallocation);
-   - MSAA on capable phones.
-   Load the frontend-stack skill and check the three.js docs via context7 first. Prove it with 1:1 crops at 390x844 DPR 3 and 1920x1080 DPR 1, before and after.
-3. Check that world.ts `attachGLB` keeps the screen maps (another agent owns world.ts).
-4. If downloads feel slow, try `--uastc-rdo-l 4` or smaller `hi` sizes.
+## How to run
+- `bash <scratchpad>/run2.sh`: probe dist-base, build, restore ktx2 worker, probe + feel after, perf lock per run, port 4391.
+- `node scripts/shots-ktx2.mjs` re-encodes only missing/stale files; prune files the manifest no longer lists.
