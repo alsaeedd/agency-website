@@ -1,39 +1,44 @@
-# HANDOFF: RAL HR page 3D revamp (branch v2-ralhr-3d), round 9
+# HANDOFF: RAL HR page 3D revamp (branch v2-ralhr-3d), round 10
 
 ## State
-Worktree .claude/worktrees/agent-ae22e1fa033947d8b. Storyboard RALHR-3D.md. Build 0, tsc 0. Progress about 85%.
+Worktree .claude/worktrees/agent-ae22e1fa033947d8b. Storyboard RALHR-3D.md. Build 0, tsc 0. Progress about 95%.
 Always git checkout -- public/3d/basis/ktx2-worker.js after a build (line endings only, never commit).
-Scratchpad scripts (C:/Users/Suhaib/AppData/Local/Temp/claude/c8d034b527f266b3/611b3ed3-b4e6-466d-b419-67c552b4efbd/scratchpad):
-feel9.sh = lock wait + feel.mjs /ral-hr/ desktop,mid EN + mid AR (port 4835) + _r9 visual checks; output r9/ (shots r9/v/).
-r6.mjs = all shots + sheets (about 5 min). Copy a script to the worktree root as _x.mjs, run, delete after.
+Scratchpad r10c/ = round 10 shots + feel output; patch script p10.py; check script was _r10.mjs (framing, orbit, drop, tiers, #oct, console).
 
-## Round 9 done
-- Merged redesign-2027 (cea39ad): one conflict, engine.ts upload queue. Kept both: their null "settled frame" GLB attach
-  token (upload(null)) and the round 7 idle safety net, now tightened: the idle path only drains while the canvas is not
-  being driven (lastNow stale), backstop after ~10 s of nonstop motion, so an upload never lands inside a scroll.
-  Their DPR cap, touch tier, deferred loading, noteGLFrame (drawn-frame flag) all in; the HR world draws through the same
-  engine draw(), so the new 3D-only stall detector sees HR frames too.
-- Home after merge: desktop + 390 phone mode=3d, 0 console errors.
-- engine.ts: JourneyMod.portrait (optional); engine calls (M?.portrait ?? portraitFrame). Home unchanged.
-- worldHr.ts hrPortrait: past the hero, phones/tablets fit the monitor to 88% of stage width (was x1.825 back, fov x1.375).
-- RealScreens.css: at >= 1200 px all 10 #demo tabs fit one row (1440: scrollWidth = clientWidth = 1208, no clip EN + AR).
-- RalHrPage.css: 700-1023 px plans in 3 columns (768: 3 cols EN + AR).
-- Month.tsx: chapter fade band 0.15 -> 0.08 (on within 0.42, gone by 0.5): dim only 3 of 41 scroll steps at 1440.
+## Round 10 done
+- Merged worktree-agent-a6665d2721927a3eb (98243b4: home 3D-to-stills snapshot in Journey.tsx, mobile handoff): no conflicts.
+- Eye check r9 at 390/768 EN+AR: 768 fine (monitor fills the width, even gaps). 390: monitor sat high over a floor band.
+  worldHr.ts hrPortrait: past the hero, phones shift camera + target up 0.4 (pure shift, same angle): monitor about 40 px lower,
+  centred between top bar and copy; the tallest copy (EN WPS) keeps about 75 px clear. Tablets unchanged (shift gone by portrait 0.7).
+- Low tiers: ?tier=1 and ?tier=0 at 390 EN+AR = stills mode (real screenshots in a glass frame), no three.js, 0 errors.
+  Live drop (ral:tier below 2 on touch): HrJourney.tsx onTier, same pattern as home: the visible shot decodes (5 s cap), stills
+  fade in while the canvas fades out (HrJourney.css hj--handoff), then the engine is disposed. EN+AR: mode stills, canvas gone.
+- Orbit: engine.ts JourneyMod.orbit (default on, home unchanged); hrMod sets orbit false. 3 frames at 390 + 1440: it only swayed
+  the slips fan sideways (no story value) and kept the canvas redrawing on a rest. End settle (p over 0.94) kept.
+- #oct anchors: Month.tsx scrolls to the chapter point of the sticky track on load and on hashchange; RalHrPage.tsx align skips
+  stacked month chapters (its scrollIntoView retries at 0.4/1/2 s pulled the page back to the stage top).
+- Console + overflow at 390 EN+AR on /ral-hr/ and home: see check lines.
 
-## feel.mjs /ral-hr/ round 9 (wheel, fresh profile)
-No tier drop: desktop 3 > 3, mid EN 2 > 2, mid AR 2 > 2. CLS desk 0.0001, mid EN 0.0172, mid AR 0.
-feel-en S localhost:4835/ral-hr/ desk@0 3>3 cold 3.1/2.2/125 warm - settle 319 cls 0.000 ev 
-feel-en S localhost:4835/ral-hr/ mid 2>2 cold 8.8/2.9/153 warm - settle - cls 0.017 ev 
-feel-en 
-feel-ar S localhost:4835/ar/ral- mid 2>2 cold 12.4/3.1/167 warm - settle - cls 0.000 ev 
-feel-ar 
-feel-ar JSON + traces: C:/Users/Suhaib/AppData/Local/Temp/claude/c8d034b527f266b3/611b3ed3-b4e6-466d-b419-67c552b4efbd/scratchpad/r9/feel-ar
+## Check lines (r10c.log)
+en drop {"mode":"stills","cls":"jr hj jr--stills hj--stills","canvas":false,"ready":false}
+ar drop {"mode":"stills","cls":"jr hj jr--stills hj--stills","canvas":false,"ready":false}
+oct en #oct-25 load {"y":9543,"act":"oct-25","ids":"oct-01,oct-25,oct-31"} hashchange oct-25
+oct en #oct-31 load {"y":10233,"act":"oct-31","ids":"oct-01,oct-25,oct-31"} hashchange oct-31
+oct ar #oct-25 load {"y":9522,"act":"oct-25","ids":"oct-01,oct-25,oct-31"} hashchange oct-25
+oct ar #oct-31 load {"y":10212,"act":"oct-31","ids":"oct-01,oct-25,oct-31"} hashchange oct-31
+tier 1 en {"mode":"stills","three":false} errs 0
+tier 1 ar {"mode":"stills","three":false} errs 0
+tier 0 en {"mode":"stills","three":false} errs 0
+tier 0 ar {"mode":"stills","three":false} errs 0
+cons en /ral-hr/ errs 0 overflowX 0 
+cons en / errs 0 overflowX 0 
+cons ar /ral-hr/ errs 0 overflowX 0 
+cons ar / errs 0 overflowX 0 
 
-## Next, in order
-1. Eye-check r9/v/hr-{en,ar}-{390,768}-{0.15,0.29,0.41}.jpg (new phone framing, NOT yet looked at): monitor size,
-   slips cards not cut at the edges, vertical place vs the copy (add a dy lift in hrPortrait if a floor band remains).
-2. Touch T1 drop on /ral-hr/: engine skips the lite recompile on coarse T1 (Journey.tsx hands home to stills);
-   HrJourney has no ral:tier listener yet. Add a stills hand-off like Journey.tsx onTier.
-3. Engine home-only bits still run on HR: scope orbit sm(0.255..0.33) lands on the HR slips rest; end settle p>0.94. Decide.
-4. Blender HR kit art/3d/scenes/c/ (glass frame, payslip card, desk calendar): optional polish, kits already load.
-5. AR copy native read; #oct-25 / #oct-31 anchors land on the stage top.
+## feel.mjs /ral-hr/ round 10 (wheel; cold drop/d60/worst ms)
+  localhost:4836/ral-hr/ mid route /ral-hr/ "RAL HR: HR and payroll built for" cpu null
+  S localhost:4836/ral-hr/ mid 2>2 cold 10.2/2.7/139 warm - settle - cls 0.000 ev 
+
+## Next
+1. Merge v2-ralhr-3d into redesign-2027, re-test there (build, home desktop + 390 mode 3d, /ral-hr/ shots), then UAT.
+2. Optional: Blender HR kit polish (art/3d/scenes/c/), AR copy native read, 1440 payslips fan clips the right edge (as in round 9).
