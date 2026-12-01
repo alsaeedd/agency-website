@@ -295,7 +295,7 @@ function template(p, lang = 'en') {
 <link rel="icon" type="image/x-icon" href="/favicon.ico" />
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-<link rel="manifest" href="/site.webmanifest" />
+<link rel="manifest" href="/site.webmanifest" crossorigin="use-credentials" />
 <meta property="og:type" content="${p.type === 'article' ? 'article' : 'website'}" />
 <meta property="og:site_name" content="RAL Technologies" />
 <meta property="og:title" content="${esc(p.title)}" />
