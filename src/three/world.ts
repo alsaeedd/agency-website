@@ -22,9 +22,9 @@ export const KEYS: [number, [number, number, number], [number, number, number], 
   [0.325, [0, 0.22, -51.2], [0, 0.15, -55.4], 38],
   [0.352, [0, 0.15, -55.15], [0, 0.15, -60], 48],
   [0.372, [0, 0.55, -58.4], [0, 0.25, -67.5], 44],
-  [WEB_RESTS[0], [1.07, 1.0, -60.3], [-2.575, 0.3, -66.95], 38],
+  [WEB_RESTS[0], [0.839, 1.0, -60.264], [-2.806, 0.3, -66.914], 38],
   [WEB_RESTS[1], [0.2, 1.25, -52.5], [-0.45, -0.1, -66.6], 38],
-  [WEB_RESTS[2], [-1.07, 1.0, -60.3], [2.575, 0.3, -66.95], 38],
+  [WEB_RESTS[2], [-0.839, 1.0, -60.264], [2.806, 0.3, -66.914], 38],
   [0.5, [6.2, 0.7, -66.8], [8, -0.1, -78], 42],
   [0.555, [8.6, 0.55, -69.4], [8.3, -0.05, -78], 38],
   [0.59, [11.3, 0.95, -75.6], [8, -0.1, -79], 40],
@@ -101,13 +101,27 @@ function shader(o: {
   });
 }
 
-function canvasTex(w: number, h: number, draw: (g: CanvasRenderingContext2D) => void, srgb = true) {
+// canvas textures: k draws at k x the logical size (letters, labels and icons stay crisp at DPR 2 to 3); trilinear
+// mips + anisotropic filtering (three clamps it to the GPU max) keep them clean when minified or seen at an angle
+let TEX_ANISO = 8, TXK = 2;
+function canvasTex(w: number, h: number, draw: (g: CanvasRenderingContext2D) => void, srgb = true, k = 1) {
   const c = document.createElement("canvas");
-  c.width = w; c.height = h;
-  draw(c.getContext("2d")!);
+  c.width = Math.round(w * k); c.height = Math.round(h * k);
+  const g = c.getContext("2d")!;
+  if (k !== 1) g.scale(k, k);
+  draw(g);
   const t = new THREE.CanvasTexture(c);
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  t.generateMipmaps = true;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.anisotropy = TEX_ANISO;
   return t;
+}
+/** fillText with the alphabetic baseline on a whole device pixel; y is where a "middle" baseline used to sit */
+function crispText(g: CanvasRenderingContext2D, s: string, x: number, y: number, k = 1) {
+  g.textBaseline = "middle"; const a = g.measureText(s).actualBoundingBoxAscent;
+  g.textBaseline = "alphabetic"; const b = g.measureText(s).actualBoundingBoxAscent;
+  g.fillText(s, Math.round(x * k) / k, Math.round((y + b - a) * k) / k);
 }
 
 const glowTex = () => canvasTex(128, 128, (g) => {
@@ -166,16 +180,13 @@ const SCREEN_FS = /* glsl */ `
     vec2 st = 0.5 + (vUv - 0.5) / (1.0 - 2.0 * uIn / vec2(uAsp, 1.0));
     st.x = 0.5 + (st.x - 0.5) * uSx;
 
-    if (uHas > 0.5) {
-      c = texture2D(map, vec2(st.x, uOff + (1.0 - clamp(st.y, 0.0, 1.0)) * uScale)).rgb * uTint;
-    } else {
-      // never blank: a soft skeleton UI until the real screenshot lands
-      c = mix(vec3(0.012, 0.008, 0.03), vec3(0.05, 0.025, 0.1), vUv.y);
-      float row = floor((1.0 - vUv.y) * 11.0);
-      float w = 0.25 + 0.5 * fract(sin(row * 12.9898) * 43758.5453);
-      float bar = step(0.45, fract((1.0 - vUv.y) * 11.0)) * step(0.08, vUv.x) * step(vUv.x, 0.08 + w);
-      c += bar * vec3(0.05, 0.035, 0.09) + step(0.93, vUv.y) * vec3(0.04, 0.02, 0.07);
-    }
+    // never black: lit violet glass with a soft skeleton UI until the real screenshot lands, then the shot fades in (uHas 0..1)
+    c = mix(vec3(0.03, 0.017, 0.064), vec3(0.068, 0.036, 0.13), vUv.y);
+    float row = floor((1.0 - vUv.y) * 11.0);
+    float w = 0.25 + 0.5 * fract(sin(row * 12.9898) * 43758.5453);
+    float bar = step(0.45, fract((1.0 - vUv.y) * 11.0)) * step(0.08, vUv.x) * step(vUv.x, 0.08 + w);
+    c += bar * vec3(0.05, 0.035, 0.09) + step(0.93, vUv.y) * vec3(0.04, 0.02, 0.07);
+    if (uHas > 0.0) c = mix(c, texture2D(map, vec2(st.x, uOff + (1.0 - clamp(st.y, 0.0, 1.0)) * uScale)).rgb * uTint, uHas);
     if (uIn > 0.0) {
       float ri = max(uRad - uIn, 0.0);
       c = mix(c, vec3(0.004, 0.003, 0.01), smoothstep(-0.002, 0.002, length(max(abs(q) - hs + uIn + ri, 0.0)) - ri));
@@ -223,6 +234,10 @@ export function buildWorld(ctx: WorldCtx): World {
   seed = 1337;
   const { tier, lang } = ctx;
   const rtl = lang === "ar";
+  TEX_ANISO = tier <= 1 ? Math.max(2, ctx.aniso) : 8; TXK = tier >= 3 ? 3 : 2;
+  // FogExp2 has no start: begin it 4 units out so nearby outlines and letters stay crisp; the far haze is unchanged
+  THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace("exp( - fogDensity * fogDensity * vFogDepth * vFogDepth )",
+    "exp( - fogDensity * fogDensity * max( vFogDepth - 4.0, 0.0 ) * max( vFogDepth - 4.0, 0.0 ) )");
   const scale = tier >= 3 ? 1 : tier === 2 ? 0.6 : 0.4;
   const scene = new THREE.Scene();
   scene.background = skyTex();
@@ -232,6 +247,7 @@ export function buildWorld(ctx: WorldCtx): World {
   const matcap = matcapTex();
   const disposables: { dispose(): void }[] = [glow, matcap, scene.background as THREE.Texture];
   const screens: ScreenRef[] = [];
+  if (typeof location !== "undefined" && /[?&]jdebug/.test(location.search)) (window as unknown as { __scr: unknown }).__scr = screens;
   const groups: THREE.Group[] = [];
   const ambient: ((t: number) => void)[] = [];
   const timeU = { value: 0 };
@@ -257,6 +273,9 @@ export function buildWorld(ctx: WorldCtx): World {
       },
     });
     if (clip) mat.clippingPlanes = [clip];
+    // screens sit 2 mm off their bezel or body: pull them toward the camera in depth so 16/24-bit phone depth buffers
+    // never let the body poke through (z-fighting reads as flicker while the camera moves)
+    mat.polygonOffset = true; mat.polygonOffsetFactor = -1; mat.polygonOffsetUnits = -4;
     const r = { slot, aspect, mat, scroll: 0 };
     screens.push(r);
     return r;
@@ -411,8 +430,11 @@ export function buildWorld(ctx: WorldCtx): World {
   const BP_TO = new THREE.Vector3(0, 0.15, -55.42);
   // kit A desk layout (1 unit = 10 cm) scaled into the studio: monitors land at x -3.6 / 0 / 3.6
   const S3 = 0.45;
-  // monitor arc [x, z, rotY]: the side screens turn in so wall + laptop + phone read as one set
-  const MON3: [number, number, number][] = [[-2.575, -66.95, 0.5], [0, -67.6, 0], [2.575, -66.95, -0.5]];
+  // monitor arc [x, z, rotY]: a real triple-monitor setup. Each side screen turns in 0.5 rad about its inner front
+  // corner, which sits level with the centre screen's front face and 0.12 out from its edge, so the stands, feet and
+  // bezels never cut into each other (monitor box 2.7 x 0.855 deep, local z -0.54..0.315). The side camera rests keep
+  // their old offset from these centres. s3Check() below proves the gaps.
+  const MON3: [number, number, number][] = [[-2.806, -66.914, 0.5], [0, -67.6, 0], [2.806, -66.914, -0.5]];
   const K3 = (x: number, y: number, z: number) => new THREE.Vector3(x * S3 + 7 * S3, y * S3 - 1.2, z * S3 - 67.6 + 1.6 * S3);
   const monG: THREE.Group[] = [];
   let desk3!: THREE.Mesh, L3!: Device, P3!: Device;
@@ -446,9 +468,8 @@ export function buildWorld(ctx: WorldCtx): World {
       g.font = `500 88px Inter, "Segoe UI", system-ui, sans-serif`;
       g.direction = rtl ? "rtl" : "ltr";
       g.textAlign = rtl ? "right" : "left";
-      g.textBaseline = "middle";
       g.fillStyle = "#f2ecff";
-      g.fillText(msg, rtl ? CW - 16 : 16, CH / 2 + 4);
+      crispText(g, msg, rtl ? CW - 16 : 16, CH / 2 + 4);
       textW = Math.min(CW - 32, g.measureText(msg).width);
     });
     disposables.push(tex);
@@ -460,7 +481,7 @@ export function buildWorld(ctx: WorldCtx): World {
 }`,
       fs: /* glsl */ `uniform sampler2D map; uniform float uReveal, uFade, uRtl, uSpan; varying vec2 vUv;
         void main() {
-          vec4 t = texture2D(map, vUv);
+          vec4 t = texture2D(map, vUv, -0.5); // small negative LOD bias: the letters stay crisp when minified
           float x = uRtl > 0.5 ? (1.0 - vUv.x) : vUv.x;
           float m = step(x, uReveal * uSpan + 0.008);
           gl_FragColor = vec4(t.rgb, t.a * m * uFade);
@@ -484,7 +505,7 @@ export function buildWorld(ctx: WorldCtx): World {
       map: canvasTex(64, 64, (g) => {
         g.strokeStyle = "#0c0715"; g.lineWidth = 7; g.lineCap = "round"; g.lineJoin = "round";
         g.beginPath(); g.moveTo(32, 52); g.lineTo(32, 14); g.moveTo(16, 28); g.lineTo(32, 12); g.lineTo(48, 28); g.stroke();
-      }), transparent: true,
+      }, true, TXK), transparent: true,
     }));
     arrow.position.copy(send.position).setZ(0.088);
     g0.add(arrow);
@@ -744,6 +765,51 @@ export function buildWorld(ctx: WorldCtx): World {
     sprite(g3, COL.vivid, 0, 1.0, -71, 22, 9, 0.5);
     sprite(g3, COL.lav, 0, -1.4, -67.6, 14, 2.2, 0.35);
   }
+  // S3 guard: no two desk devices may cut into each other. One oriented box per device (its visible meshes in its
+  // own frame), gap = clear space between each pair in world units. Dev warns on every kit attach; ?jdebug exposes
+  // __s3() for the probe. OBB loads as its own chunk, only on those two paths.
+  const s3Debug = import.meta.env.DEV || (typeof location !== "undefined" && /[?&]jdebug/.test(location.search));
+  const s3Check = async () => {
+    const { OBB } = await import("three/examples/jsm/math/OBB.js");
+    g3.updateMatrixWorld(true);
+    const inv = new THREE.Matrix4(), m = new THREE.Matrix4();
+    const devs: [string, THREE.Object3D][] = [["monL", monG[0]], ["monC", monG[1]], ["monR", monG[2]], ["laptop", L3.group], ["phone", P3.group]];
+    const obbs = devs.map(([name, g]) => {
+      inv.copy(g.matrixWorld).invert();
+      const box = new THREE.Box3(), b = new THREE.Box3();
+      g.traverseVisible((o) => {
+        const me = o as THREE.Mesh;
+        if (!me.isMesh) return;
+        if (!me.geometry.boundingBox) me.geometry.computeBoundingBox();
+        box.union(b.copy(me.geometry.boundingBox!).applyMatrix4(m.multiplyMatrices(inv, me.matrixWorld)));
+      });
+      // OBB.applyMatrix4 only translates the centre: place it from the transformed box centre
+      const obb = new OBB().fromBox3(box).applyMatrix4(g.matrixWorld);
+      obb.center.copy(box.getCenter(new THREE.Vector3()).applyMatrix4(g.matrixWorld));
+      return { name, box, obb };
+    });
+    const out: { a: string; b: string; gap: number }[] = [];
+    for (let i = 0; i < obbs.length; i++) for (let j = i + 1; j < obbs.length; j++) {
+      const A = obbs[i].obb, B = obbs[j].obb;
+      let gap = 0;
+      if (!A.intersectsOBB(B)) {
+        // grow both boxes until they touch: the growth is the clear gap
+        let lo = 0, hi = 4;
+        const a = A.clone(), c = B.clone();
+        for (let k = 0; k < 14; k++) {
+          const e = (lo + hi) / 2;
+          a.halfSize.copy(A.halfSize).addScalar(e / 2); c.halfSize.copy(B.halfSize).addScalar(e / 2);
+          if (a.intersectsOBB(c)) hi = e; else lo = e;
+        }
+        gap = +lo.toFixed(3);
+      }
+      out.push({ a: obbs[i].name, b: obbs[j].name, gap });
+      if (import.meta.env.DEV && gap === 0) console.warn(`[S3] ${obbs[i].name} intersects ${obbs[j].name}`);
+    }
+    const r = (v: THREE.Vector3) => v.toArray().map((x) => +x.toFixed(3));
+    return { pairs: out, boxes: obbs.map((o) => ({ name: o.name, min: r(o.box.min), max: r(o.box.max), c: r(o.obb.center), h: r(o.obb.halfSize) })) };
+  };
+  if (s3Debug && typeof window !== "undefined") (window as unknown as { __s3: unknown }).__s3 = s3Check;
 
   // =========================== S4 APPS ===========================
   const g4 = group("apps");
@@ -1068,9 +1134,9 @@ export function buildWorld(ctx: WorldCtx): World {
     const word = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.6), new THREE.MeshBasicMaterial({
       transparent: true, depthWrite: false,
       map: canvasTex(512, 180, (g) => {
-        g.font = `700 150px Inter, "Segoe UI", system-ui, sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
-        g.fillStyle = "#f4efff"; g.fillText("RAL", 256, 98);
-      }),
+        g.font = `700 150px Inter, "Segoe UI", system-ui, sans-serif`; g.textAlign = "center";
+        g.fillStyle = "#f4efff"; crispText(g, "RAL", 256, 98, TXK);
+      }, true, TXK),
     }));
     logoMats.push(word.material as THREE.MeshBasicMaterial);
     logoProc.add(word);
@@ -1087,14 +1153,19 @@ export function buildWorld(ctx: WorldCtx): World {
 
   const WIN: [number, number][] = [[-1, 0.17], [0.05, 0.275], [0.17, 0.353], [0.3, 0.535], [0.46, 0.665], [0.565, 0.79], [0.675, 0.93], [0.79, 2]];
 
+  let lastT = -1;
   const update = (p: number, time: number, vel: number, cam: THREE.PerspectiveCamera) => {
+    const dt = lastT < 0 ? 0 : Math.min(0.05, Math.max(0, time - lastT));
+    lastT = time;
+    for (const s of screens) { const u = s.mat.uniforms.uHas; if (u.value > 0 && u.value < 1) u.value = Math.min(1, u.value + dt / 0.4); }
     timeU.value = time;
     velU.value = Math.min(vel, 0.5);
     (scene.userData.dustCam as { value: THREE.Vector3 }).value.copy(cam.position);
     for (let i = 0; i < groups.length; i++) groups[i].visible = showAllOn || (p >= WIN[i][0] && p <= WIN[i][1]);
     L2.group.visible = p <= 0.352 || showAllOn;
 
-    fog.density = lerp(0.034, 0.0065, smooth(0.83, 0.93, p));
+    // phones step the camera back (portrait.ts), so the same objects sat deeper in the fog: thin it to match
+    fog.density = lerp(0.034, 0.0065, smooth(0.83, 0.93, p)) / (1 + 0.25 * Math.min(1.5, Math.max(0, 1.25 / cam.aspect - 1)));
     floorU.uCity.value = smooth(0.84, 0.95, p) * 0.55;
     pools[7].w = smooth(0.9, 0.98, p) * 1.2;
 
@@ -1373,6 +1444,7 @@ export function buildWorld(ctx: WorldCtx): World {
           d.proc.visible = false;
           d.group.add(c);
         }
+        if (import.meta.env.DEV) void s3Check();
         return [g2, g3];
       }
       case "monitor": {
@@ -1385,6 +1457,7 @@ export function buildWorld(ctx: WorldCtx): World {
           g.rotation.set(0, MON3[i][2], 0);
           g.scale.setScalar(S3);
         });
+        if (import.meta.env.DEV) void s3Check();
         return [g3];
       }
       case "desk": {
@@ -1400,6 +1473,7 @@ export function buildWorld(ctx: WorldCtx): World {
         screensOf(c, P3.screen.mat);
         P3.proc.visible = false;
         P3.group.add(c);
+        if (import.meta.env.DEV) void s3Check();
         return [g3];
       }
       case "phones": {
@@ -1492,7 +1566,8 @@ export function buildWorld(ctx: WorldCtx): World {
     setShot(slot, tex, w, h) {
       for (const s of screens) if (s.slot === slot) {
         s.mat.uniforms.map.value = tex;
-        s.mat.uniforms.uHas.value = 1;
+        // fade the shot in over the glass (update() ramps it) instead of a hard swap; a re-set never re-fades
+        if (s.mat.uniforms.uHas.value <= 0) s.mat.uniforms.uHas.value = 0.001;
         s.mat.uniforms.uScale.value = Math.min(1, w / s.aspect / h);
         if (s.mat.uniforms.uRad.value > 0) roundScreen(s);
         s.mat.uniforms.uSx.value = Math.min(1, (s.aspect * h) / w); // cover-fit: crop a wide shot, never stretch it
@@ -1549,7 +1624,7 @@ function iconAtlas(disp: { dispose(): void }[]) {
     cell(7, () => { rr(-32, -26, 64, 58, 8); g.beginPath(); g.moveTo(-32, -8); g.lineTo(32, -8); g.moveTo(-16, -36); g.lineTo(-16, -18); g.moveTo(16, -36); g.lineTo(16, -18); g.stroke(); }); // calendar
     cell(8, () => { g.beginPath(); g.moveTo(-36, -26); g.lineTo(-24, -26); g.lineTo(-14, 16); g.lineTo(26, 16); g.lineTo(34, -12); g.lineTo(-20, -12); g.stroke(); g.beginPath(); g.arc(-8, 30, 5, 0, 6.283); g.arc(20, 30, 5, 0, 6.283); g.fill(); }); // cart
     cell(9, () => { g.beginPath(); g.moveTo(-24, 16); g.quadraticCurveTo(-24, -30, 0, -30); g.quadraticCurveTo(24, -30, 24, 16); g.lineTo(30, 22); g.lineTo(-30, 22); g.closePath(); g.stroke(); g.beginPath(); g.arc(0, 30, 6, 0, Math.PI); g.stroke(); }); // bell
-  });
+  }, true, TXK);
   disp.push(t);
   return t;
 }

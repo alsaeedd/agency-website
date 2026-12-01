@@ -9,7 +9,11 @@ type Frame = { back?: number; fov?: number; dy?: number; tilt?: number; dx?: num
 // tuned at 390x844 + 360x780 EN/AR (HANDOFF-mobile.md): web fits all three monitors, auto fits every node,
 // hr stays nearer so the mail ribbon never cuts the frame, launch moves in and zooms so the lit band and the towers behind it fill the sky
 export const PF: Record<string, Frame> = {
-  idea: {}, scope: {}, web: { back: 0.4 }, apps: {}, auto: { back: 0.35 },
+// round 2 (ch3): the desk set filled about 2/3 of a 390 px width (tiny, soft screens); web now fills about 85 to 90%,
+// scope and apps step in too. All three keep their subject above the copy
+// round 3: the side monitors moved out 0.23 so no two devices touch; web steps back 0.08 -> 0.15 and slides 0.4 right
+// so the wider set sits centred with a margin each side (about 85% of a 390 px width, EN = AR)
+  idea: {}, scope: { back: -0.2 }, web: { back: 0.15, dx: 0.4 }, apps: { back: -0.2 }, auto: { back: 0.35 },
   hr: { back: -0.25, fov: 0.2 }, launch: { back: -0.6, fov: -0.45, tilt: 3 }, end: {},
 };
 if (typeof location !== "undefined" && /[?&]jdebug/.test(location.search)) (window as unknown as { __pf: unknown }).__pf = PF;
