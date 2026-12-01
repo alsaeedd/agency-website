@@ -224,7 +224,7 @@ export function Month() {
           {t("End of service is worked out for you, split between the old rules and the monthly SIO payments that started in March 2024. Slide the years and watch it update.")}
         </Ch>
       </div>
-      <div className="mo-rail" aria-hidden="true"><i /></div>
+      <div className="mo-rail" aria-hidden="true"><i />{["01", "25", "31"].map((d, i) => <span key={d} className={act === i ? "on" : undefined}>{d}</span>)}</div>
       </div>
       </div>
     </section>

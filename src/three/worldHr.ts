@@ -50,7 +50,10 @@ const MOOD = [
 
 export function hrMod(lang: Lang): JourneyMod {
   const sx = lang === "ar" ? -1 : 1;
-  const keys = KEYS_EN.map(([p, a, b, f]) => [p, [a[0] * sx, a[1], a[2]], [b[0] * sx, b[1], b[2]], f] as Key);
+  // round 4: the Arabic chapter copy sets wider, so on the WPS and end of service rests the camera stands
+  // 1.2 further back in AR (the monitor corner touched the copy at 1440); EN framing is unchanged
+  const back = (p: number) => (sx < 0 && (p === 0.41 || p === 0.645) ? 1.2 : 0);
+  const keys = KEYS_EN.map(([p, a, b, f]) => [p, [a[0] * sx, a[1], a[2] + back(p)], [b[0] * sx, b[1], b[2]], f] as Key);
   return { buildWorld: buildWorldHr, keys, overlays: HR_OVERLAYS, sceneStarts: HR_STARTS, mood: MOOD, kits: ["a/monitor", "a/phone"] };
 }
 

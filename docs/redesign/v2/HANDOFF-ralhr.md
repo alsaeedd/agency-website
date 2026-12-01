@@ -1,31 +1,34 @@
-# HANDOFF: RAL HR page 3D revamp (branch `v2-ralhr-3d`, from redesign-2027 a886e74), round 3
+# HANDOFF: RAL HR page 3D revamp (branch `v2-ralhr-3d`, from redesign-2027 a886e74), round 4
 
 ## State
-Worktree `.claude/worktrees/agent-ae22e1fa033947d8b`. Storyboard: `RALHR-3D.md`. tsc 0, build 0. Progress about 50%.
-Shots from the BUILT site (`npm run build`, `npx vite preview --port 4831 --strictPort`): scratchpad `r3/` (sheet-j1440.jpg, sheet-j390.jpg, sheet-m.jpg). Scripts `r3shots.mjs` (journey EN+AR 1440/390, reduced motion, #month) and `r3op.mjs` (copy opacity probe): copy into the worktree root to run (they need playwright-core), delete after.
-Round 3 done:
-- Portal flash: flash tail ends 0.112 (worldHr); run copy `in` 0.135 (busHr). Copy fades over [in - 0.022, in], so `in` is FULL, not start. Measured run copy opacity: 0 at 0.095-0.112, 0.24 at 0.12, 1 at 0.135 (1440 EN, 390 AR).
-- End chapter: keys 0.89-1.0 look lower, rest pulled back 1.4, plus a floor scrim (`.hj .jr-line--end::before`). 1440 EN/AR: arc rides above the copy. 390: fine.
-- Reduced motion: first 3 stills eager, rest fetchpriority low; 7/7 load when scrolled (1440, 390). The r2 "empty" was lazy images in a no-scroll capture.
-- #month sticky story (`Month.tsx` useMonthStory, `RalHrPage.css` `.mo-on`): desktop >= 900px and not static/reduced. 330vh track, sticky 100vh stage, 3 chapters in one grid cell crossfade on one addScene progress (full within 0.34, gone by 0.49: never two at once), day number rolls 16vh vs copy 9vh, rail fill (RTL origin right), only the active chapter takes pointer events, Wps runs each time it becomes active (`active` prop; stacked mode keeps useOnView). Checked 1440 EN/AR, 1280x720 (fits), 390 stays stacked.
-- Engine stats unchanged: 18 calls, 7.9k tris, 0 drops (1440 T3, 390 T2).
+Worktree `.claude/worktrees/agent-ae22e1fa033947d8b`. Storyboard: `RALHR-3D.md`. build 0 (tsc in build). Progress about 62%.
+Always `git checkout -- public/3d/basis/ktx2-worker.js` after a build (line endings only, never commit).
+Shots from the BUILT site: scratchpad `r4/` (sheet-1440, sheet-ph, sheet-768, sheet-1280, sheet-j). Scripts `r4shots.mjs`
+(1440/1280/390/360/768, EN+AR, #month #demo #app frames, spawns and kills its own preview on 4832) and `r4j.mjs`
+(journey rests via `__journey.goto`, which FORCES engine progress and copy; it does not scroll). Copy into the worktree root to run, delete after.
+Round 4 done:
+- AR WPS/EOS: `hrMod` stands the camera 1.2 further back on the 0.41 and 0.645 rests in AR only. 1440 AR: clear gap between monitor and copy on both. 390 AR fine. EN unchanged.
+- #month at desktop: bigger day numbers (to 330px), h3 to 54px, body 18px, `.hp-ch-ui` zoom 1.16 at >= 1200px, rail 440px with day labels 01 / 25 / 31 (active one white, RTL mirrored).
+- Shared hook `src/components/ralhr/story.ts` `useStickyStory(ref, cls, update(p, put), onOff, minPx)`: addScene progress, memoised style writes, all removed when off. Month keeps its own copy.
+- #demo (ScreenTour) desktop >= 960px `.ts-on`: track 100vh + 10 x 30vh, sticky stage (tabs, copy, real shot, loupe, rail). Scroll walks the 10 screens; each shot zooms 1 to 1.09 toward its loupe crop centre, loupe drifts, neighbours pre-warmed (avif srcset). Tabs and arrow keys scroll to the screen's slot on the track. Phones keep the tab UI.
+- #app desktop >= 900px `AppStory` (wraps cap + Pocket + notes in RalHrPage, `#app` id kept): 240vh track, copy and notes left, phones right in one cell; pay screen crosses in front of home (transform/opacity, z swap class `.ap-b`), notes light in turn. Phones stacked as before.
+- Checked: 1440 EN/AR all frames, 390 EN/AR, 360 EN, 768 EN (stacked, < 900). No page errors.
+
+## Honest gaps vs the home journey
+- #demo and #app are DOM stories, not 3D; the tour swaps screens by remount fade (no true overlap crossfade).
+- 1280x720 and 768 sheets were shot but not reviewed by eye. Tour fit at 720 tall is the tightest case.
+- Tab click across many screens smooth-scrolls through every chapter in between.
 
 ## Still open
-1. AR 1440 at 0.41 (WPS): monitor's lower corner touches the copy start; 0.645 close too. Check place() lens shift sx for dir=rtl, or nudge AR keys in hrMod (it gets lang).
-2. Month story looks roomy at 1440 (content about 55% of stage height): try `.mo-on .hp-ch-ui` scale 1.1 and day labels on the rail (01 / 25 / 31).
-3. In story mode the #oct-25 / #oct-31 anchors land on the stage top (no links to them in src today).
-4. Dev-only 403s on @fontsource fonts (node_modules junction outside fs.allow). Not prod.
+1. In story mode the #oct-25 / #oct-31 anchors land on the stage top (no links to them in src today).
+2. Dev-only 403s on @fontsource fonts (junction outside fs.allow). Not prod.
 
 ## Next, in order
-1. Fix open 1-2, re-shoot with r3shots.mjs.
-2. Same sticky story for `#demo` (ScreenTour) and `#app` (Pocket) in RealScreens.tsx, reusing the useMonthStory pattern (consider lifting it into a shared hook in ralhr/).
-3. Blender HR kit `art/3d/scenes/c/` (glass frame without stand, payslip card, desk calendar), add to `build-all`, swap kits in `hrMod`.
-4. Perf: feel.mjs on /ral-hr/ (desktop, oldlap, mid, low) with `.perf-lock`; needs free RAM > 6 GB. Targets PERF-FINAL: d60 < 4%, CLS < 0.05.
-5. Bundle: engine statically imports the home world into the HR chunk; consider a lazy split.
-6. AR copy: chapter lines need a native read (run, wps note, sio, eos, tags).
+1. Eye-check sheet-1280 and sheet-768; consider a two-layer crossfade for the tour shot and a 3D touch (journey monitor) bridging into #demo.
+2. Blender HR kit `art/3d/scenes/c/` (glass frame without stand, payslip card, desk calendar), add to `build-all`, swap kits in `hrMod`.
+3. Perf: feel.mjs on /ral-hr/ (desktop, oldlap, mid, low) with `.perf-lock`, incl. the new tracks; needs free RAM > 6 GB. Targets PERF-FINAL: d60 < 4%, CLS < 0.05.
+4. Bundle: engine statically imports the home world into the HR chunk; consider a lazy split.
+5. AR copy: chapter lines need a native read (run, wps note, sio, eos, tags).
 
 ## engine.ts changes (additive only, unchanged; merge with the mobile-tiering agent)
-1. Imports aliased: `buildWorld as homeWorld, KEYS as HOME_KEYS, type World, type WorldCtx`; `OVERLAYS as HOME_OVERLAYS, SCENE_STARTS as HOME_STARTS, type OverlayWin`.
-2. `EngineOpts.mod?: JourneyMod` + exported `interface JourneyMod { buildWorld, keys, overlays, sceneStarts, mood?, kits? }`.
-3. Top of `createEngine`: `const M = o.mod, buildWorld = M?.buildWorld ?? homeWorld, KEYS = ..., OVERLAYS = ..., SCENE_STARTS = ...` (shadowing, no body line changed).
-4. `const MOOD = M?.mood ?? [` and `const KITS = M?.kits ?? [`.
+`EngineOpts.mod?: JourneyMod` (buildWorld, keys, overlays, sceneStarts, mood?, kits?), aliased home imports, shadowing consts at the top of `createEngine`.

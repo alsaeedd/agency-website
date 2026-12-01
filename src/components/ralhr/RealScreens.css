@@ -88,3 +88,33 @@ html[dir="rtl"] .rs-view-loupe { margin: -12% auto 0 0; }
 
 .hp-hero .rs-stage { grid-column: 1 / -1; }
 .rs-ctas { justify-content: center; margin-top: clamp(2.5rem, 6vw, 3.5rem); }
+
+/* round 4: desktop sticky stories for #demo (.ts-on, >= 960px) and #app (.ap-on, >= 900px); JS adds the class */
+.rs-rail { display: none; }
+@media (min-width: 960px) {
+  .ts-on { height: calc(100vh + var(--n) * 30vh); height: calc(100svh + var(--n) * 30svh); }
+  .ts-on .rs-sticky { position: sticky; top: 0; height: 100vh; height: 100svh; display: flex; flex-direction: column; justify-content: center; padding: 72px 0 28px; }
+  .ts-on .rs-tabs { margin-bottom: clamp(14px, 2.6vh, 28px); }
+  .ts-on .rs-view { width: min(100%, calc((100svh - 290px) * 1.5)); justify-self: end; }
+  .ts-on .rs-screen { overflow: hidden; }
+  .ts-on .rs-screen img { will-change: transform; }
+  .ts-on .rs-copy h3 { font-size: clamp(1.7rem, 1rem + 1.7vw, 2.6rem); }
+  .ts-on .rs-copy p { font-size: 1.05rem; }
+  .ts-on .rs-rail { display: block; height: 2px; width: min(320px, 28vw); margin: clamp(14px, 2.4vh, 28px) auto 0; border-radius: 2px; background: rgba(209, 196, 233, .16); overflow: hidden; }
+  .ts-on .rs-rail i { display: block; height: 100%; background: #a78bfa; transform: scaleX(0); transform-origin: left center; }
+  html[dir="rtl"] .ts-on .rs-rail i { transform-origin: right center; }
+}
+@media (min-width: 900px) {
+  .ap-on { height: 240vh; height: 240svh; }
+  .ap-on .ap-stage { position: sticky; top: 0; height: 100vh; height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: 1fr auto auto 1fr; column-gap: clamp(40px, 7vw, 120px); padding-top: 64px; max-width: 1120px; margin-inline: auto; }
+  .ap-on .hp-app-cap { grid-column: 1; grid-row: 2; margin: 0; max-width: 520px; text-align: start; font-size: clamp(17px, 1.3vw, 19px); }
+  .ap-on .hp-app-cap b, .ap-on .hp-app-cap .serif { display: block; font-size: clamp(32px, 3.4vw, 48px); line-height: 1.08; letter-spacing: -.03em; color: var(--color-text); }
+  .ap-on .hp-app-cap .serif { margin-bottom: 18px; color: #d1c4e9; }
+  .ap-on .hp-app-notes { grid-column: 1; grid-row: 3; margin: 26px 0 0; max-width: 520px; grid-template-columns: minmax(0, 1fr); border-top: 0; }
+  .ap-on .hp-app-notes li, .ap-on .hp-app-notes li + li { padding: 12px 0; padding-inline-start: 20px; border-inline-start: 2px solid rgba(209, 196, 233, .14); }
+  .ap-on .hp-app-notes li.on { border-inline-start-color: #a78bfa; }
+  .ap-on .rs-pocket { grid-column: 2; grid-row: 1 / 5; align-self: center; display: grid; place-items: center; margin: 0; max-width: none; }
+  .ap-on .rs-pocket .rs-phone, .ap-on .rs-pocket .rs-phone:nth-child(2) { grid-area: 1 / 1; width: calc(min(70svh, 660px) * .45); margin: 0; transition: none; will-change: transform, opacity; }
+  .ap-on .rs-pocket .rs-phone:first-child { z-index: 1; }
+  .ap-on.ap-b .rs-pocket .rs-phone:first-child { z-index: 0; }
+}

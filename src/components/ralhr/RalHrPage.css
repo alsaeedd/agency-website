@@ -580,3 +580,19 @@ html[lang="ar"] .hp-rulechips b { letter-spacing: 0; direction: ltr; unicode-bid
   .mo-on .mo-rail i { display: block; height: 100%; background: #a78bfa; transform: scaleX(0); transform-origin: left center; }
   html[dir="rtl"] .mo-on .mo-rail i { transform-origin: right center; }
 }
+
+/* round 4: the month story fills the stage at desktop sizes: bigger type, roomier UI, day labels on the rail */
+@media (min-width: 900px) {
+  .mo-on .hp-ch-n { font-size: clamp(200px, 21vw, 330px); }
+  .mo-on .hp-ch h3 { font-size: clamp(32px, 3.7vw, 54px); }
+  .mo-on .hp-ch-copy > p:last-child { font-size: 18px; max-width: 520px; }
+  .mo-on .mo-rail { overflow: visible; width: min(440px, 36vw); bottom: clamp(30px, 6vh, 60px); }
+  .mo-on .mo-rail span { position: absolute; top: 12px; left: var(--x); transform: translateX(-50%); font-size: 12px; font-weight: 600; letter-spacing: .14em; font-variant-numeric: tabular-nums; color: rgba(209, 196, 233, .42); transition: color .3s; }
+  .mo-on .mo-rail span:nth-of-type(1) { --x: 16.667%; }
+  .mo-on .mo-rail span:nth-of-type(2) { --x: 50%; }
+  .mo-on .mo-rail span:nth-of-type(3) { --x: 83.333%; }
+  html[dir="rtl"] .mo-on .mo-rail span:nth-of-type(1) { --x: 83.333%; }
+  html[dir="rtl"] .mo-on .mo-rail span:nth-of-type(3) { --x: 16.667%; }
+  .mo-on .mo-rail span.on { color: #f8f8f8; }
+}
+@media (min-width: 1200px) { .mo-on .hp-ch-ui { zoom: 1.16; } }

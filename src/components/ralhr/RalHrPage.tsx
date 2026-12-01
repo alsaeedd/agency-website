@@ -5,7 +5,7 @@ import { t } from './t'
 import { gsap } from 'gsap'
 import { calm, money, useIsoLayoutEffect } from './charts'
 import { FAQ, PRICING } from './data'
-import { ScreenTour, Pocket } from './RealScreens'
+import { ScreenTour, Pocket, AppStory } from './RealScreens'
 import HrJourney from './HrJourney'
 import { Month } from './Month'
 import './RalHrPage.css'
@@ -364,7 +364,7 @@ export default function RalHrPage() {
               </div>
               <ScreenTour />
               <div className="hp-ctas rs-ctas hp-in"><a className="rh-cta" href="#talk">{t("Book a demo")}<span className="rh-cta-i" aria-hidden="true">↗</span></a><a className="rh-ghost" href="#pricing">{t("See pricing")}</a></div>
-              <div className="hp-app-cap hp-in" id="app">
+              <AppStory><div className="hp-app-cap hp-in" id="app">
                 <p><b>{t("In every pocket.")}</b> <span className="serif">{t("iOS & Android.")}</span> {t("Staff check in, ask for leave and open payslips in Arabic or English. Managers approve from the same app. No training day needed.")}</p>
               </div>
               <Pocket />
@@ -372,7 +372,7 @@ export default function RalHrPage() {
                 <li><b>{t("Check-in that counts")}</b>{t("Only inside your site radius, with the time on record.")}</li>
                 <li><b>{t("Arabic or English")}</b>{t("Each person picks their language. Payslips follow.")}</li>
                 <li><b>{t("Approvals in one tap")}</b>{t("Leave and letter requests land with the right manager.")}</li>
-              </ul>
+              </ul></AppStory>
             </section>
             <Pricing team={team} setTeam={setTeam} plan={plan} setPlan={setPlan} />
             <Faq />
