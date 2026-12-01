@@ -26,7 +26,9 @@ const KEYS_EN: Key[] = [
   // (it ran under the copy on run, wps, sio, eos) and no longer touches the edges at 390
   [0.15, [0.98, 0.89, -7.6], [0.1, 0.45, -14], 38],
   [0.2, [3.3, 1.8, -12.4], [0, 0.2, -21], 44],
-  [0.29, [2.9, 1.8, -19.4], [0, 0.3, -26], 40],
+  // merge fix: the payslips rest opens to fov 48 (was 40) so the open fan clears the right edge and the rail at 1440
+  // (phones keep their framing: hrPortrait fits the stage width from the fov)
+  [0.29, [2.9, 1.8, -19.4], [0, 0.3, -26], 48],
   [0.335, [0, 2.8, -28.6], [0, 0.3, -37], 46],
   [0.41, [-1.0, 0.89, -33.6], [0, 0.45, -40], 38],
   [0.46, [2.1, 1.1, -41.6], [0, 0.3, -50], 46],
