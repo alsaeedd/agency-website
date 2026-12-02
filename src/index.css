@@ -354,9 +354,9 @@ html[data-tier="low"] .navbar-mobile-menu {
   .navbar-hamburger .burger-line { will-change: transform !important; }
   /* v2 scroll-written cards, meters and logo rows: without a layer they
      repaint the whole page every scroll frame on phones. */
-  .cl-track, .wk-track, .wk-meter i { will-change: transform !important; }
+  .cl-track { will-change: transform !important; }
   html:not([data-motion="static"]) :is(.cl-drift, .wk-card, .wk-meter i, .sv-shell,
-    .sv-dim, .hr-win, .hr-screen, .hr-cap-i, .hr-meter i, .wk-idx b) {
+    .sv-dim, .hr-win, .hr-screen, .hr-cap-i, .hr-meter i) {
     will-change: transform, opacity !important;
   }
 }
