@@ -12,7 +12,8 @@ import { useLang, localePath } from "../../i18n";
 import { SITES, SERVICES, FLOW, PROCESS, HR_FACTS, HR_SCREENS, CLIENTS, T } from "./copy";
 import type { ArtKind } from "./copy";
 import { predecode } from "../../lib/predecode";
-import { addScene, absTop, clamp01, isStatic, isWeak, warmImages, writer } from "./scrollStage";
+import { addScene, absTop, clamp01, isStatic, isWeak, writer } from "./scrollStage";
+import { getLenis } from "../../three/bus";
 import "./home.css";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -118,181 +119,205 @@ export function Work() {
   const ref = useRef<HTMLElement>(null);
   useReveal(ref);
 
-  // A native sideways rail (owner request: the old pin turned a scroll DOWN into a slide
-  // SIDEWAYS). Touch, trackpad, shift+wheel, mouse drag and the arrows move it; a plain
-  // vertical wheel or swipe just carries on down the page. One rAF per rail scroll writes
-  // transform and opacity only; layout is measured on mount and on resize.
+  // Scroll-driven gallery (owner: "as u scroll down it goes through"). The section is
+  // 100svh + travel tall and .wk-pin sticks, so scrolling DOWN slides the track sideways
+  // through every site, then releases. Page scroll is the single source of truth: the
+  // arrows, sideways wheels and trackpads, and touch or mouse drags on the strip all become
+  // page scroll. One damped progress (scrollStage) writes transform and opacity only.
+  // Travel depends on widths alone (cards are sized in svh/vw), so a phone's address bar
+  // never changes the section height. Every tier travels; the static tier (T0 or reduced
+  // motion) drops depth, skew, phone parallax and the counter tick.
   useIsoLayoutEffect(() => {
     const sec = ref.current;
     if (!sec) return;
+    const pin = sec.querySelector<HTMLElement>(".wk-pin")!;
     const rail = sec.querySelector<HTMLElement>(".wk-rail")!;
     const track = sec.querySelector<HTMLElement>(".wk-track")!;
     const cards = Array.from(sec.querySelectorAll<HTMLElement>(".wk-card"));
     const phones = cards.map((c) => c.querySelector<HTMLElement>(".wk-phone"));
-    const idx = sec.querySelector<HTMLElement>(".wk-idx")!;
+    const idx = sec.querySelector<HTMLElement>(".wk-idx b")!;
     const meter = sec.querySelector<HTMLElement>(".wk-meter i")!;
     const [prevB, nextB] = Array.from(sec.querySelectorAll<HTMLButtonElement>(".wk-arr"));
     const w = writer();
     const still = isStatic();
-    const smooth = (): ScrollBehavior =>
-      still || window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
     let rtl = false;
     let weak = false;
     let railW = 1;
-    let max = 0;
+    let travel = 0;
+    let s = 0;
+    let e = 1;
     let centers: number[] = [];
-    let snaps: number[] = [];
-    let lastIdx = -1;
+    let stops: number[] = [];
+    let shown = -1;
     let edges = "";
-    let raf = 0;
-    // logical position from the start edge; RTL scrollLeft runs from 0 down to -max
-    const pos = () => Math.abs(rail.scrollLeft);
-    const setX = (x: number, behavior: ScrollBehavior) => rail.scrollTo({ left: rtl ? -x : x, behavior });
+    let lastX = 0;
+    let lastT = 0;
+    let sk = 0;
 
-    const update = () => {
-      raf = 0;
-      const x = pos();
-      w(meter, "transform", `scaleX(${(max > 0 ? Math.min(x / max, 1) : 0).toFixed(4)})`);
-      let best = 0;
-      let bestD = Infinity;
-      for (let i = 0; i < cards.length; i++) {
-        const rel = (centers[i] - x - railW / 2) / railW;
-        const d = Math.abs(rel);
-        if (d < bestD) {
-          bestD = d;
-          best = i;
-        }
-        if (still) continue;
-        const a = Math.min(d, 1);
-        w(cards[i], "transform", `scale(${(1 - a * 0.07).toFixed(4)})`);
-        w(cards[i], "opacity", (1 - a * 0.5).toFixed(3));
-        // weak tiers: no phone parallax, so a dimmed card stays one layer (no render surface per card)
-        if (!weak) w(phones[i], "transform", `translate3d(${((rtl ? 1 : -1) * rel * 36).toFixed(1)}px,0,0)`);
-      }
-      if (best !== lastIdx) {
-        lastIdx = best;
-        idx.textContent = pad2(Math.min(best + 1, SITES.length));
-      }
-      const e = `${x <= 2 ? 1 : 0}${x >= max - 2 ? 1 : 0}`;
-      if (e !== edges) {
-        edges = e;
-        prevB.setAttribute("aria-disabled", String(e[0] === "1"));
-        nextB.setAttribute("aria-disabled", String(e[1] === "1"));
-      }
+    const curY = () => getLenis()?.targetScroll ?? window.scrollY;
+    const xNow = () => clamp01((curY() - s) / (e - s)) * travel;
+    const yOf = (x: number) => s + (travel > 0 ? x / travel : 0) * (e - s);
+    const toY = (y: number, glide: boolean) => {
+      const l = getLenis();
+      if (l) l.scrollTo(y, { immediate: !glide, force: true });
+      else window.scrollTo({ top: y, behavior: (glide ? "smooth" : "instant") as ScrollBehavior });
     };
-    const queue = () => {
-      if (!raf) raf = requestAnimationFrame(update);
+    // page scroll for a forward sideways distance d from y0. It never jumps past where the
+    // page already is, so a swipe before or after the pin just scrolls the page normally.
+    const nudge = (y0: number, d: number, glide: boolean) => {
+      const y = y0 + d * ((e - s) / (travel || 1));
+      toY(d > 0 ? Math.min(y, Math.max(y0, e)) : Math.max(y, Math.min(y0, s)), glide);
     };
-    const measure = () => {
-      weak = isWeak();
-      rtl = getComputedStyle(sec).direction === "rtl";
-      railW = rail.clientWidth || 1;
-      max = Math.max(0, rail.scrollWidth - railW);
-      const tw = track.offsetWidth;
-      centers = cards.map((c) => {
-        const mid = c.offsetLeft + c.offsetWidth / 2;
-        return rtl ? tw - mid : mid;
-      });
-      snaps = centers.map((c) => Math.min(Math.max(c - railW / 2, 0), max));
-      queue();
-    };
-    // next / previous snap stop from x (the first and last cards clamp to the rail ends)
-    const stop = (x: number, dir: number) =>
-      dir > 0 ? snaps.find((s) => s > x + 4) : [...snaps].reverse().find((s) => s < x - 4);
     const go = (dir: number) => {
-      const t = stop(pos(), dir);
-      if (t !== undefined) setX(t, smooth());
+      const x = xNow();
+      const t = dir > 0 ? stops.find((v) => v > x + 4) : [...stops].reverse().find((v) => v < x - 4);
+      if (t !== undefined) toY(yOf(t), !still);
+    };
+    // a finger or mouse dx in forward gallery px: leftward reads on in LTR, rightward in RTL
+    const fwd = (dx: number) => (rtl ? dx : -dx);
+
+    const off = addScene({
+      warm: sec,
+      measure: () => {
+        // weak tiers: no phone parallax, so a dimmed card stays one layer
+        weak = isWeak();
+        rtl = getComputedStyle(sec).direction === "rtl";
+        railW = rail.clientWidth || 1;
+        const tw = track.scrollWidth;
+        travel = Math.max(0, tw - railW);
+        w(sec, "--wk-travel", `${Math.round(travel)}px`);
+        centers = cards.map((c) => {
+          const mid = c.offsetLeft + c.offsetWidth / 2;
+          return rtl ? tw - mid : mid;
+        });
+        stops = centers.map((c) => Math.min(Math.max(c - railW / 2, 0), travel));
+        s = absTop(sec);
+        e = s + Math.max(1, sec.offsetHeight - pin.offsetHeight);
+        return [s, e];
+      },
+      update: (p) => {
+        const x = p * travel;
+        let skew = "";
+        if (!still) {
+          // a slight lean while the strip moves, settling back to 0 as the damped progress stops
+          const now = performance.now();
+          const dt = now - lastT;
+          const v = dt > 0 && dt < 120 ? (x - lastX) / dt : 0;
+          lastT = now;
+          lastX = x;
+          sk += (Math.max(-4, Math.min(4, v * 1.4)) - sk) * 0.35;
+          if (Math.abs(sk) < 0.04) sk = 0;
+          if (sk) skew = ` skewX(${(rtl ? -sk : sk).toFixed(2)}deg)`;
+        }
+        w(track, "transform", `translate3d(${(rtl ? x : -x).toFixed(1)}px,0,0)${skew}`);
+        w(meter, "transform", `scaleX(${p.toFixed(4)})`);
+        let best = 0;
+        let bestD = Infinity;
+        for (let i = 0; i < cards.length; i++) {
+          const rel = (centers[i] - x - railW / 2) / railW;
+          const d = Math.abs(rel);
+          // unclamped, so the nearest card still wins when every card is a rail away
+          if (d < bestD) {
+            bestD = d;
+            best = i;
+          }
+          if (still) continue;
+          const a = Math.min(d, 1);
+          const r = Math.max(-1, Math.min(1, rel)) * (rtl ? -1 : 1); // + = right of centre
+          w(cards[i], "transform", `perspective(1400px) translate3d(0,0,${(-a * 110).toFixed(1)}px) rotateY(${(-r * 9).toFixed(2)}deg)`);
+          w(cards[i], "opacity", (1 - a * 0.45).toFixed(3));
+          if (!weak) w(phones[i], "transform", `translate3d(${(-r * 42).toFixed(1)}px,${(a * 12).toFixed(1)}px,0)`);
+        }
+        const n = Math.min(best + 1, SITES.length);
+        if (n !== shown) {
+          const up = n > shown;
+          const first = shown < 0;
+          shown = n;
+          idx.textContent = pad2(n);
+          if (!still && !first) {
+            gsap.fromTo(idx, { yPercent: up ? 80 : -80, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.55, ease: "expo.out", overwrite: true });
+          }
+        }
+        const ed = `${x <= 2 ? 1 : 0}${x >= travel - 2 ? 1 : 0}`;
+        if (ed !== edges) {
+          edges = ed;
+          prevB.setAttribute("aria-disabled", String(ed[0] === "1"));
+          nextB.setAttribute("aria-disabled", String(ed[1] === "1"));
+        }
+      },
+    });
+
+    // Sideways wheels (trackpad swipes, shift+wheel) become page scroll; vertical wheels
+    // bubble to Lenis or the browser as usual and drive the strip through the scroll.
+    const onWheel = (ev: WheelEvent) => {
+      if (ev.ctrlKey || travel <= 0) return;
+      const ax = Math.abs(ev.deltaX);
+      const ay = Math.abs(ev.deltaY);
+      if (!(ax > ay || ev.shiftKey)) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      const unit = ev.deltaMode === 1 ? 40 : ev.deltaMode === 2 ? window.innerHeight : 1;
+      const d = (ev.shiftKey && ay > ax ? ev.deltaY : rtl ? -ev.deltaX : ev.deltaX) * unit;
+      nudge(curY(), d, !!getLenis());
+    };
+
+    // Drag (touch, pen or mouse): a sideways drag moves the page so the strip follows the
+    // finger; a flick goes on one card. touch-action: pan-y keeps vertical swipes native.
+    type Drag = { id: number; x0: number; y0: number; sy: number; on: boolean; lx: number; lt: number; v: number };
+    let drag: Drag | null = null;
+    let eatUntil = 0;
+    const onDown = (ev: PointerEvent) => {
+      if ((ev.pointerType === "mouse" && ev.button !== 0) || travel <= 0) return;
+      drag = { id: ev.pointerId, x0: ev.clientX, y0: ev.clientY, sy: 0, on: false, lx: ev.clientX, lt: ev.timeStamp, v: 0 };
+    };
+    const onMove = (ev: PointerEvent) => {
+      const d = drag;
+      if (!d || ev.pointerId !== d.id) return;
+      if (!d.on) {
+        const ax = Math.abs(ev.clientX - d.x0);
+        const ay = Math.abs(ev.clientY - d.y0);
+        if (ay > 10 && ay >= ax) drag = null;
+        if (ax < 8 || ax < ay) return;
+        d.on = true;
+        d.x0 = ev.clientX;
+        d.sy = curY();
+        rail.classList.add("is-drag");
+        if (ev.pointerType === "mouse") rail.setPointerCapture(ev.pointerId);
+      }
+      const dt = ev.timeStamp - d.lt;
+      if (dt > 0) d.v = (ev.clientX - d.lx) / dt;
+      d.lx = ev.clientX;
+      d.lt = ev.timeStamp;
+      nudge(d.sy, fwd(ev.clientX - d.x0), false);
+    };
+    const onUp = (ev: PointerEvent) => {
+      const d = drag;
+      if (!d || ev.pointerId !== d.id) return;
+      drag = null;
+      if (!d.on) return;
+      rail.classList.remove("is-drag");
+      eatUntil = performance.now() + 150;
+      if (ev.type === "pointercancel") return;
+      const v = ev.timeStamp - d.lt > 90 ? 0 : d.v;
+      if (Math.abs(v) > 0.3) go(Math.sign(fwd(v)));
+    };
+    const onClick = (ev: MouseEvent) => {
+      if (performance.now() < eatUntil) {
+        ev.preventDefault();
+        ev.stopPropagation();
+      }
+    };
+    const noDrag = (ev: DragEvent) => ev.preventDefault();
+    // keyboard focus on an off-screen card scrolls the page to that card
+    const onFocus = (ev: FocusEvent) => {
+      const el = ev.target as HTMLElement;
+      if (!el.matches?.(":focus-visible")) return;
+      const i = cards.findIndex((c) => c.contains(el));
+      if (i >= 0) toY(yOf(stops[i]), !still);
     };
     const onPrev = () => go(-1);
     const onNext = () => go(1);
 
-    // Wheel: Lenis (gestureOrientation vertical) eats any wheel with a deltaY and its
-    // allowNestedScroll only looks for vertical scrollers, so a sideways trackpad swipe
-    // with a little vertical noise never reached the rail. Sideways-led wheels (and
-    // shift+wheel) stop here and scroll the rail natively; vertical ones bubble to Lenis.
-    // In RTL a shift+wheel down would scroll physically right, back toward the start, so
-    // there each wheel burst steps one card in reading order instead.
-    let sideUntil = 0;
-    let stepUntil = 0;
-    const onWheel = (e: WheelEvent) => {
-      if (e.ctrlKey || max <= 0) return;
-      const ax = Math.abs(e.deltaX);
-      const ay = Math.abs(e.deltaY);
-      if (rtl && e.shiftKey) {
-        e.preventDefault();
-        e.stopPropagation();
-        if (e.timeStamp >= stepUntil) go(Math.sign(e.deltaX || e.deltaY));
-        stepUntil = e.timeStamp + 350;
-        return;
-      }
-      if (ax > ay || e.shiftKey || (ax > 0 && e.timeStamp < sideUntil)) {
-        if (ax > ay) sideUntil = e.timeStamp + 160;
-        e.stopPropagation();
-      }
-    };
-
-    // Mouse drag (mouse only: touch and pen pan natively). Snap is off while dragging and
-    // comes back once the glide to the chosen card ends, so it never jumps.
-    type Drag = { id: number; x0: number; s0: number; on: boolean; lx: number; lt: number; v: number };
-    let drag: Drag | null = null;
-    let eatUntil = 0;
-    let unsnap = 0;
-    const resnap = () => {
-      window.clearTimeout(unsnap);
-      rail.classList.remove("is-drag");
-    };
-    const onDown = (e: PointerEvent) => {
-      if (e.pointerType !== "mouse" || e.button !== 0 || max <= 0) return;
-      drag = { id: e.pointerId, x0: e.clientX, s0: rail.scrollLeft, on: false, lx: e.clientX, lt: e.timeStamp, v: 0 };
-    };
-    const onMove = (e: PointerEvent) => {
-      const d = drag;
-      if (!d || e.pointerId !== d.id) return;
-      const dx = e.clientX - d.x0;
-      if (!d.on) {
-        if (Math.abs(dx) < 6) return;
-        d.on = true;
-        resnap();
-        rail.classList.add("is-drag");
-        rail.setPointerCapture(e.pointerId);
-      }
-      const dt = e.timeStamp - d.lt;
-      if (dt > 0) d.v = (e.clientX - d.lx) / dt;
-      d.lx = e.clientX;
-      d.lt = e.timeStamp;
-      rail.scrollLeft = d.s0 - dx;
-    };
-    const onUp = (e: PointerEvent) => {
-      const d = drag;
-      if (!d || e.pointerId !== d.id) return;
-      drag = null;
-      if (!d.on) return;
-      eatUntil = performance.now() + 120;
-      const x = pos();
-      const v = e.timeStamp - d.lt > 90 ? 0 : d.v;
-      // a flick moves one card on; a slow release settles on the nearest card
-      const fwd = rtl ? v : -v;
-      let t = Math.abs(v) > 0.25 ? stop(x, fwd) : undefined;
-      if (t === undefined) t = snaps.reduce((b, s) => (Math.abs(s - x) < Math.abs(b - x) ? s : b), 0);
-      setX(t, smooth());
-      if (Math.abs(t - x) < 1) return resnap();
-      rail.addEventListener("scrollend", resnap, { once: true });
-      unsnap = window.setTimeout(resnap, 900);
-    };
-    const onClick = (e: MouseEvent) => {
-      if (performance.now() < eatUntil) {
-        e.preventDefault();
-        e.stopPropagation();
-      }
-    };
-    const noDrag = (e: DragEvent) => e.preventDefault();
-
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(rail);
-    ro.observe(track);
-    const cold = still ? null : warmImages(sec);
-    rail.addEventListener("scroll", queue, { passive: true });
     rail.addEventListener("wheel", onWheel, { passive: false });
     rail.addEventListener("pointerdown", onDown);
     rail.addEventListener("pointermove", onMove);
@@ -300,14 +325,12 @@ export function Work() {
     rail.addEventListener("pointercancel", onUp);
     rail.addEventListener("click", onClick, true);
     rail.addEventListener("dragstart", noDrag);
+    rail.addEventListener("focusin", onFocus);
     prevB.addEventListener("click", onPrev);
     nextB.addEventListener("click", onNext);
     return () => {
-      cancelAnimationFrame(raf);
-      resnap();
-      ro.disconnect();
-      cold?.();
-      rail.removeEventListener("scroll", queue);
+      off();
+      gsap.killTweensOf(idx);
       rail.removeEventListener("wheel", onWheel);
       rail.removeEventListener("pointerdown", onDown);
       rail.removeEventListener("pointermove", onMove);
@@ -315,7 +338,7 @@ export function Work() {
       rail.removeEventListener("pointercancel", onUp);
       rail.removeEventListener("click", onClick, true);
       rail.removeEventListener("dragstart", noDrag);
-      rail.removeEventListener("scrollend", resnap);
+      rail.removeEventListener("focusin", onFocus);
       prevB.removeEventListener("click", onPrev);
       nextB.removeEventListener("click", onNext);
     };
@@ -323,6 +346,7 @@ export function Work() {
 
   return (
     <section className="hm wk" id="work" ref={ref} aria-labelledby="wk-h">
+      <div className="wk-pin">
       <div className="hm-wrap wk-head">
         <Head eyebrow={L.workEyebrow} id="wk-h" intro={L.workIntro}>{L.workH}</Head>
         <div className="wk-side">
@@ -335,7 +359,7 @@ export function Work() {
             </button>
           </div>
           <div className="wk-count" aria-hidden="true">
-            <p dir="ltr"><span className="wk-idx">01</span><span className="wk-of"> / {pad2(SITES.length)}</span></p>
+            <p><span className="wk-idx"><b>01</b></span><span className="wk-sl">/</span><span className="wk-tot">{pad2(SITES.length)}</span></p>
             <span className="wk-meter"><i /></span>
             <span className="wk-of">{L.workOf}</span>
           </div>
@@ -385,6 +409,7 @@ export function Work() {
             <Btn kind="ghost" href={localePath(lang, "/work/")}>{L.allWork}</Btn>
           </li>
         </ol>
+      </div>
       </div>
     </section>
   );
