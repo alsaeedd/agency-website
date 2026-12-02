@@ -677,6 +677,7 @@ export function RalHrBlock() {
     const caps = Array.from(sec.querySelectorAll<HTMLElement>(".hr-cap-i"));
     const factEls = Array.from(sec.querySelectorAll<HTMLElement>(".hr-fact"));
     const bars = factEls.map((f) => f.querySelector<HTMLElement>(".hr-meter i"));
+    const pin = sec.querySelector<HTMLElement>(".hr-pin")!;
     const win = sec.querySelector<HTMLElement>(".hr-win");
     const back = sec.querySelector<HTMLElement>(".hr-back");
     const slip = sec.querySelector<HTMLElement>(".hr-slip");
@@ -686,9 +687,12 @@ export function RalHrBlock() {
     let active = -1;
     return addScene({
       warm: sec,
+      // Range = the sticky travel (tour minus the 100svh pin), not innerHeight: phone toolbars
+      // change innerHeight (and fire resize) on every direction change, which re-measured the
+      // range mid-scroll and lurched the tour about a tenth of a screen while the finger held still.
       measure: () => {
         const top = absTop(tour);
-        return [top, top + tour.offsetHeight - window.innerHeight];
+        return [top, top + tour.offsetHeight - pin.offsetHeight];
       },
       update: (p) => {
         const s = p * steps;
