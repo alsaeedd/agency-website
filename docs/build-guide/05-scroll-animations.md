@@ -16,7 +16,7 @@ Rules (CLAUDE.md, PLAYBOOK 4): CSS `position: sticky`, never GSAP pin; one dampe
 | Section | Mechanic |
 |---|---|
 | Journey (hero) | see 04 |
-| Work gallery | TODO: being rebuilt now (work swipe, 5a94aaa); document after merge |
+| Work gallery | Scroll-driven on every tier (2026-12-02, e2ef4dc). The section is one screen plus the sideways travel tall and `.wk-pin` is CSS sticky, so scrolling down slides the strip sideways, then the page carries on. Arrows, sideways trackpad swipes and mouse drag are converted into page scroll (page scroll is the single source of truth). Travel is computed from widths only, so the phone address bar never changes the section height (no jumps below). RTL travels mirrored, counter in reading order. Static tier keeps the travel and drops the extras. History: the pin was replaced by a native swipe strip (5a94aaa) after a misread request, then restored here because the owner wants scroll-down driven. |
 | Services | stacked cards: `.sv-card` sticky at `nav-h + 1.25rem + i x 0.9rem`; as later cards cover one, its `.sv-shell` scales `1 - depth x 0.05` and `.sv-dim` opacity rises to 0.62 |
 | Process ("How we work") | an SVG path through the step nodes is sampled into N points (`getPointAtLength`); the line tip sits at 62 % of the viewport; `.pr-reveal` translates up while `.pr-svg--draw` translates down by the same cut (a compositor reveal, no stroke-dash repaint); `.pr-head` follows the tip |
 | RAL HR block | TODO: being rebuilt now; document after merge |
