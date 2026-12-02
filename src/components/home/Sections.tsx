@@ -12,7 +12,7 @@ import { useLang, localePath } from "../../i18n";
 import { SITES, SERVICES, FLOW, PROCESS, HR_FACTS, HR_SCREENS, CLIENTS, T } from "./copy";
 import type { ArtKind } from "./copy";
 import { predecode } from "../../lib/predecode";
-import { addScene, absTop, clamp01, isStatic, isWeak, writer } from "./scrollStage";
+import { addScene, absTop, clamp01, isStatic, isWeak, warmImages, writer } from "./scrollStage";
 import "./home.css";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -118,121 +118,273 @@ export function Work() {
   const ref = useRef<HTMLElement>(null);
   useReveal(ref);
 
+  // A native sideways rail (owner request: the old pin turned a scroll DOWN into a slide
+  // SIDEWAYS). Touch, trackpad, shift+wheel, mouse drag and the arrows move it; a plain
+  // vertical wheel or swipe just carries on down the page. One rAF per rail scroll writes
+  // transform and opacity only; layout is measured on mount and on resize.
   useIsoLayoutEffect(() => {
     const sec = ref.current;
-    if (!sec || isStatic()) return;
-    const track = sec.querySelector<HTMLElement>(".wk-track")!;
+    if (!sec) return;
     const rail = sec.querySelector<HTMLElement>(".wk-rail")!;
+    const track = sec.querySelector<HTMLElement>(".wk-track")!;
     const cards = Array.from(sec.querySelectorAll<HTMLElement>(".wk-card"));
     const phones = cards.map((c) => c.querySelector<HTMLElement>(".wk-phone"));
     const idx = sec.querySelector<HTMLElement>(".wk-idx")!;
     const meter = sec.querySelector<HTMLElement>(".wk-meter i")!;
+    const [prevB, nextB] = Array.from(sec.querySelectorAll<HTMLButtonElement>(".wk-arr"));
     const w = writer();
+    const still = isStatic();
+    const smooth = (): ScrollBehavior =>
+      still || window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
     let rtl = false;
-    let travel = 0;
-    let railW = 1;
-    let centers: number[] = [];
-    let lastIdx = -1;
     let weak = false;
-    return addScene({
-      warm: sec,
-      measure: () => {
+    let railW = 1;
+    let max = 0;
+    let centers: number[] = [];
+    let snaps: number[] = [];
+    let lastIdx = -1;
+    let edges = "";
+    let raf = 0;
+    // logical position from the start edge; RTL scrollLeft runs from 0 down to -max
+    const pos = () => Math.abs(rail.scrollLeft);
+    const setX = (x: number, behavior: ScrollBehavior) => rail.scrollTo({ left: rtl ? -x : x, behavior });
+
+    const update = () => {
+      raf = 0;
+      const x = pos();
+      w(meter, "transform", `scaleX(${(max > 0 ? Math.min(x / max, 1) : 0).toFixed(4)})`);
+      let best = 0;
+      let bestD = Infinity;
+      for (let i = 0; i < cards.length; i++) {
+        const rel = (centers[i] - x - railW / 2) / railW;
+        const d = Math.abs(rel);
+        if (d < bestD) {
+          bestD = d;
+          best = i;
+        }
+        if (still) continue;
+        const a = Math.min(d, 1);
+        w(cards[i], "transform", `scale(${(1 - a * 0.07).toFixed(4)})`);
+        w(cards[i], "opacity", (1 - a * 0.5).toFixed(3));
         // weak tiers: no phone parallax, so a dimmed card stays one layer (no render surface per card)
-        weak = isWeak();
-        rtl = getComputedStyle(sec).direction === "rtl";
-        railW = rail.clientWidth || 1;
-        const tw = track.scrollWidth;
-        travel = Math.max(0, tw - railW);
-        w(sec, "--wk-travel", `${Math.round(travel)}px`);
-        centers = cards.map((c) => {
-          const mid = c.offsetLeft + c.offsetWidth / 2;
-          return rtl ? tw - mid : mid;
-        });
-        const top = absTop(sec);
-        return [top, top + sec.offsetHeight - window.innerHeight];
-      },
-      update: (p) => {
-        const x = p * travel;
-        w(track, "transform", `translate3d(${(rtl ? x : -x).toFixed(1)}px,0,0)`);
-        w(meter, "transform", `scaleX(${p.toFixed(4)})`);
-        let best = 0;
-        let bestD = Infinity;
-        for (let i = 0; i < cards.length; i++) {
-          const rel = (centers[i] - x - railW / 2) / railW;
-          const a = Math.min(Math.abs(rel), 1);
-          // unclamped, so the nearest card still wins when every card is a full rail away
-          if (Math.abs(rel) < bestD) {
-            bestD = Math.abs(rel);
-            best = i;
-          }
-          w(cards[i], "transform", `scale(${(1 - a * 0.07).toFixed(4)})`);
-          w(cards[i], "opacity", (1 - a * 0.5).toFixed(3));
-          if (!weak) w(phones[i], "transform", `translate3d(${((rtl ? 1 : -1) * rel * 36).toFixed(1)}px,0,0)`);
-        }
-        if (best !== lastIdx) {
-          lastIdx = best;
-          idx.textContent = pad2(Math.min(best + 1, SITES.length));
-        }
-      },
-    });
+        if (!weak) w(phones[i], "transform", `translate3d(${((rtl ? 1 : -1) * rel * 36).toFixed(1)}px,0,0)`);
+      }
+      if (best !== lastIdx) {
+        lastIdx = best;
+        idx.textContent = pad2(Math.min(best + 1, SITES.length));
+      }
+      const e = `${x <= 2 ? 1 : 0}${x >= max - 2 ? 1 : 0}`;
+      if (e !== edges) {
+        edges = e;
+        prevB.setAttribute("aria-disabled", String(e[0] === "1"));
+        nextB.setAttribute("aria-disabled", String(e[1] === "1"));
+      }
+    };
+    const queue = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+    const measure = () => {
+      weak = isWeak();
+      rtl = getComputedStyle(sec).direction === "rtl";
+      railW = rail.clientWidth || 1;
+      max = Math.max(0, rail.scrollWidth - railW);
+      const tw = track.offsetWidth;
+      centers = cards.map((c) => {
+        const mid = c.offsetLeft + c.offsetWidth / 2;
+        return rtl ? tw - mid : mid;
+      });
+      snaps = centers.map((c) => Math.min(Math.max(c - railW / 2, 0), max));
+      queue();
+    };
+    // next / previous snap stop from x (the first and last cards clamp to the rail ends)
+    const stop = (x: number, dir: number) =>
+      dir > 0 ? snaps.find((s) => s > x + 4) : [...snaps].reverse().find((s) => s < x - 4);
+    const go = (dir: number) => {
+      const t = stop(pos(), dir);
+      if (t !== undefined) setX(t, smooth());
+    };
+    const onPrev = () => go(-1);
+    const onNext = () => go(1);
+
+    // Wheel: Lenis (gestureOrientation vertical) eats any wheel with a deltaY and its
+    // allowNestedScroll only looks for vertical scrollers, so a sideways trackpad swipe
+    // with a little vertical noise never reached the rail. Sideways-led wheels (and
+    // shift+wheel) stop here and scroll the rail natively; vertical ones bubble to Lenis.
+    // In RTL a shift+wheel down would scroll physically right, back toward the start, so
+    // there each wheel burst steps one card in reading order instead.
+    let sideUntil = 0;
+    let stepUntil = 0;
+    const onWheel = (e: WheelEvent) => {
+      if (e.ctrlKey || max <= 0) return;
+      const ax = Math.abs(e.deltaX);
+      const ay = Math.abs(e.deltaY);
+      if (rtl && e.shiftKey) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.timeStamp >= stepUntil) go(Math.sign(e.deltaX || e.deltaY));
+        stepUntil = e.timeStamp + 350;
+        return;
+      }
+      if (ax > ay || e.shiftKey || (ax > 0 && e.timeStamp < sideUntil)) {
+        if (ax > ay) sideUntil = e.timeStamp + 160;
+        e.stopPropagation();
+      }
+    };
+
+    // Mouse drag (mouse only: touch and pen pan natively). Snap is off while dragging and
+    // comes back once the glide to the chosen card ends, so it never jumps.
+    type Drag = { id: number; x0: number; s0: number; on: boolean; lx: number; lt: number; v: number };
+    let drag: Drag | null = null;
+    let eatUntil = 0;
+    let unsnap = 0;
+    const resnap = () => {
+      window.clearTimeout(unsnap);
+      rail.classList.remove("is-drag");
+    };
+    const onDown = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse" || e.button !== 0 || max <= 0) return;
+      drag = { id: e.pointerId, x0: e.clientX, s0: rail.scrollLeft, on: false, lx: e.clientX, lt: e.timeStamp, v: 0 };
+    };
+    const onMove = (e: PointerEvent) => {
+      const d = drag;
+      if (!d || e.pointerId !== d.id) return;
+      const dx = e.clientX - d.x0;
+      if (!d.on) {
+        if (Math.abs(dx) < 6) return;
+        d.on = true;
+        resnap();
+        rail.classList.add("is-drag");
+        rail.setPointerCapture(e.pointerId);
+      }
+      const dt = e.timeStamp - d.lt;
+      if (dt > 0) d.v = (e.clientX - d.lx) / dt;
+      d.lx = e.clientX;
+      d.lt = e.timeStamp;
+      rail.scrollLeft = d.s0 - dx;
+    };
+    const onUp = (e: PointerEvent) => {
+      const d = drag;
+      if (!d || e.pointerId !== d.id) return;
+      drag = null;
+      if (!d.on) return;
+      eatUntil = performance.now() + 120;
+      const x = pos();
+      const v = e.timeStamp - d.lt > 90 ? 0 : d.v;
+      // a flick moves one card on; a slow release settles on the nearest card
+      const fwd = rtl ? v : -v;
+      let t = Math.abs(v) > 0.25 ? stop(x, fwd) : undefined;
+      if (t === undefined) t = snaps.reduce((b, s) => (Math.abs(s - x) < Math.abs(b - x) ? s : b), 0);
+      setX(t, smooth());
+      if (Math.abs(t - x) < 1) return resnap();
+      rail.addEventListener("scrollend", resnap, { once: true });
+      unsnap = window.setTimeout(resnap, 900);
+    };
+    const onClick = (e: MouseEvent) => {
+      if (performance.now() < eatUntil) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+    const noDrag = (e: DragEvent) => e.preventDefault();
+
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(rail);
+    ro.observe(track);
+    const cold = still ? null : warmImages(sec);
+    rail.addEventListener("scroll", queue, { passive: true });
+    rail.addEventListener("wheel", onWheel, { passive: false });
+    rail.addEventListener("pointerdown", onDown);
+    rail.addEventListener("pointermove", onMove);
+    rail.addEventListener("pointerup", onUp);
+    rail.addEventListener("pointercancel", onUp);
+    rail.addEventListener("click", onClick, true);
+    rail.addEventListener("dragstart", noDrag);
+    prevB.addEventListener("click", onPrev);
+    nextB.addEventListener("click", onNext);
+    return () => {
+      cancelAnimationFrame(raf);
+      resnap();
+      ro.disconnect();
+      cold?.();
+      rail.removeEventListener("scroll", queue);
+      rail.removeEventListener("wheel", onWheel);
+      rail.removeEventListener("pointerdown", onDown);
+      rail.removeEventListener("pointermove", onMove);
+      rail.removeEventListener("pointerup", onUp);
+      rail.removeEventListener("pointercancel", onUp);
+      rail.removeEventListener("click", onClick, true);
+      rail.removeEventListener("dragstart", noDrag);
+      rail.removeEventListener("scrollend", resnap);
+      prevB.removeEventListener("click", onPrev);
+      nextB.removeEventListener("click", onNext);
+    };
   }, []);
 
   return (
     <section className="hm wk" id="work" ref={ref} aria-labelledby="wk-h">
-      <div className="wk-pin">
-        <div className="hm-wrap wk-head">
-          <Head eyebrow={L.workEyebrow} id="wk-h" intro={L.workIntro}>{L.workH}</Head>
+      <div className="hm-wrap wk-head">
+        <Head eyebrow={L.workEyebrow} id="wk-h" intro={L.workIntro}>{L.workH}</Head>
+        <div className="wk-side">
+          <div className="wk-nav">
+            <button type="button" className="wk-arr" aria-label={L.workPrev} aria-controls="wk-rail" aria-disabled="true">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
+            </button>
+            <button type="button" className="wk-arr" aria-label={L.workNext} aria-controls="wk-rail" aria-disabled="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+            </button>
+          </div>
           <div className="wk-count" aria-hidden="true">
             <p dir="ltr"><span className="wk-idx">01</span><span className="wk-of"> / {pad2(SITES.length)}</span></p>
             <span className="wk-meter"><i /></span>
             <span className="wk-of">{L.workOf}</span>
           </div>
         </div>
-        <div className="wk-rail">
-          <ol className="wk-track">
-            {SITES.map((s) => {
-              // a site without a url is shown but never linked (owner request)
-              const inner = (
-                <>
-                  <span className="wk-core">
-                    <span className="wk-bar" aria-hidden="true">
-                      <i /><i /><i />
-                      {s.host && <span className="wk-url">{s.host}</span>}
-                    </span>
-                    <Shot className="wk-media" id={s.desk} sizes="(max-width: 767px) 80vw, 600px" alt={`${s.host ?? s.name.en} home page`} />
+      </div>
+      <div className="wk-rail" id="wk-rail">
+        <ol className="wk-track">
+          {SITES.map((s) => {
+            // a site without a url is shown but never linked (owner request)
+            const inner = (
+              <>
+                <span className="wk-core">
+                  <span className="wk-bar" aria-hidden="true">
+                    <i /><i /><i />
+                    {s.host && <span className="wk-url">{s.host}</span>}
                   </span>
-                  <span className="wk-phone" aria-hidden="true">
-                    <Shot id={s.mob} mobile sizes="(max-width: 767px) 22vw, 150px" />
-                  </span>
-                </>
-              );
-              return (
-                <li className="wk-card" key={s.key}>
-                  {s.url ? (
-                    <a className="wk-shell" href={s.url} target="_blank" rel="noopener" aria-label={`${L.visit}: ${s.host}`}>{inner}</a>
-                  ) : (
-                    <div className="wk-shell">{inner}</div>
+                  <Shot className="wk-media" id={s.desk} sizes="(max-width: 767px) 80vw, 600px" alt={`${s.host ?? s.name.en} home page`} />
+                </span>
+                <span className="wk-phone" aria-hidden="true">
+                  <Shot id={s.mob} mobile sizes="(max-width: 767px) 22vw, 150px" />
+                </span>
+              </>
+            );
+            return (
+              <li className="wk-card" key={s.key}>
+                {s.url ? (
+                  <a className="wk-shell" href={s.url} target="_blank" rel="noopener" aria-label={`${L.visit}: ${s.host}`}>{inner}</a>
+                ) : (
+                  <div className="wk-shell">{inner}</div>
+                )}
+                <div className="wk-meta">
+                  <p className="wk-tag">{s.tag[lang]}</p>
+                  <h3 className="wk-name">{s.name[lang]}</h3>
+                  <p className="wk-line">{s.line[lang]}</p>
+                  {(s.url || s.caseStudy) && (
+                    <p className="wk-links">
+                      {s.url && <a href={s.url} target="_blank" rel="noopener">{L.visit} <IcoOut /></a>}
+                      {s.caseStudy && <a href={localePath(lang, s.caseStudy)}>{L.caseStudy}</a>}
+                    </p>
                   )}
-                  <div className="wk-meta">
-                    <p className="wk-tag">{s.tag[lang]}</p>
-                    <h3 className="wk-name">{s.name[lang]}</h3>
-                    <p className="wk-line">{s.line[lang]}</p>
-                    {(s.url || s.caseStudy) && (
-                      <p className="wk-links">
-                        {s.url && <a href={s.url} target="_blank" rel="noopener">{L.visit} <IcoOut /></a>}
-                        {s.caseStudy && <a href={localePath(lang, s.caseStudy)}>{L.caseStudy}</a>}
-                      </p>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-            <li className="wk-card wk-end">
-              <p className="wk-end-h">{L.allWorkH}</p>
-              <Btn kind="ghost" href={localePath(lang, "/work/")}>{L.allWork}</Btn>
-            </li>
-          </ol>
-        </div>
+                </div>
+              </li>
+            );
+          })}
+          <li className="wk-card wk-end">
+            <p className="wk-end-h">{L.allWorkH}</p>
+            <Btn kind="ghost" href={localePath(lang, "/work/")}>{L.allWork}</Btn>
+          </li>
+        </ol>
       </div>
     </section>
   );
