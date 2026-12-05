@@ -88,11 +88,12 @@ async function build() {
   const group = (names) => { const g = new THREE.Group(); for (const n of names) { const o = byName(n); if (o) g.add(o.clone()); } return g; };
 
   if (NAME === 'phones') {
-    const spec = meta.screens.S4_Phone_Screen;
+    const spec = meta.screens.S4_P0_Screen;
     meta.transforms.forEach((tr, k) => {
-      const g = group(['S4_Phone', 'S4_Phone_Screen', 'S4_Phone_Island', 'S4_Phone_Dot']);
-      g.getObjectByName('S4_Phone_Screen').material = screenMat(spec, k);
-      const dot = g.getObjectByName('S4_Phone_Dot');
+      const m = `S4_P${k % 4}`; // four models in turn
+      const g = group([m, `${m}_Screen`, `${m}_Cam`, `${m}_Dot`]);
+      g.getObjectByName(`${m}_Screen`).material = screenMat(spec, k);
+      const dot = g.getObjectByName(`${m}_Dot`);
       dot.material = dot.material.clone();
       anim.push((t) => dot.material.color.setScalar(0.6 + 0.4 * Math.sin(t * 3 + k)).multiply(new THREE.Color(0x4af5c0)));
       scene.add(place(g, tr));

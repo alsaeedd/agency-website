@@ -41,7 +41,17 @@ export const KEYS: [number, [number, number, number], [number, number, number], 
 ];
 
 export interface WorldCtx { tier: number; lang: Lang; coarse: boolean; aniso: number }
-export interface ScreenRef { slot: string; aspect: number; mat: THREE.ShaderMaterial; scroll: number }
+export interface ScreenRef { slot: string; aspect: number; mat: THREE.ShaderMaterial; scroll: number; rad?: number }
+
+/** The four S4 phone models baked in art/3d/scenes/b/phones.py (S4_P0..S4_P3): body + screen size and screen
+ *  corner (rad = shader corner radius / screen width). Shape only, never a brand mark. Keep in sync with MODELS there. */
+const R390 = 844 / 390;
+export const PHONE_MODELS = [
+  { name: "iPhone Pro look (Dynamic Island)", pw: 0.74, ph: 1.6, sw: 0.69, sh: 0.69 * R390, rad: 0.15 },
+  { name: "Galaxy S Ultra look (punch-hole, square corners)", pw: 0.76, ph: 1.62, sw: 0.725, sh: 0.725 * R390, rad: 0.074 },
+  { name: "Pixel look (punch-hole, camera bar)", pw: 0.74, ph: 1.6, sw: 0.685, sh: 0.685 * R390, rad: 0.173 },
+  { name: "Galaxy Z Flip look (open, 22:9)", pw: 0.69, ph: 1.65, sw: 0.645, sh: 0.645 * 2.42, rad: 0.137 },
+] as const;
 export interface World {
   scene: THREE.Scene;
   screens: ScreenRef[];
@@ -284,7 +294,7 @@ export function buildWorld(ctx: WorldCtx): World {
   /** Phone screens: rounded corners like the bezel plus a thin black inset, so the shot never pokes past the frame. */
   const roundScreen = (r: ScreenRef) => {
     const u = r.mat.uniforms;
-    u.uAsp.value = r.aspect; u.uRad.value = 0.15 * r.aspect; u.uIn.value = 0.035 * r.aspect;
+    u.uAsp.value = r.aspect; u.uRad.value = (r.rad ?? 0.15) * r.aspect; u.uIn.value = 0.035 * r.aspect;
   };
   // ---- devices (procedural stand-ins; GLBs replace the body) ----
   interface Device { kind: "laptop" | "phone" | "phoneA"; group: THREE.Group; proc: THREE.Group; screen: ScreenRef; clip?: THREE.Plane; lid?: THREE.Object3D }
@@ -314,13 +324,17 @@ export function buildWorld(ctx: WorldCtx): World {
     devices.push(d);
     return d;
   };
-  const phone = (slot: string, kind: "phone" | "phoneA" = "phone"): Device => {
+  /** model: an S4 phone model (PHONE_MODELS index); none = the a/phone desk kit's proportions */
+  const phone = (slot: string, kind: "phone" | "phoneA" = "phone", model?: number): Device => {
     const g = new THREE.Group(), proc = new THREE.Group();
     g.add(proc);
-    proc.add(new THREE.Mesh(new RoundedBoxGeometry(0.76, 1.52, 0.1, 3, 0.09), matcapMat("#b8a9e0")));
-    const screen = screenRef(slot, 0.69 / 1.47);
+    const m = model === undefined ? null : PHONE_MODELS[model];
+    const [pw, ph, sw, sh] = m ? [m.pw, m.ph, m.sw, m.sh] : [0.76, 1.52, 0.69, 1.47];
+    proc.add(new THREE.Mesh(new RoundedBoxGeometry(pw, ph, 0.1, 3, 0.09), matcapMat("#b8a9e0")));
+    const screen = screenRef(slot, sw / sh);
+    if (m) screen.rad = m.rad;
     roundScreen(screen);
-    const sm = new THREE.Mesh(new THREE.PlaneGeometry(0.69, 1.47), screen.mat);
+    const sm = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), screen.mat);
     sm.position.z = 0.052;
     proc.add(sm);
     const d: Device = { kind, group: g, proc, screen };
@@ -438,7 +452,6 @@ export function buildWorld(ctx: WorldCtx): World {
   const K3 = (x: number, y: number, z: number) => new THREE.Vector3(x * S3 + 7 * S3, y * S3 - 1.2, z * S3 - 67.6 + 1.6 * S3);
   const monG: THREE.Group[] = [];
   let desk3!: THREE.Mesh, L3!: Device, P3!: Device;
-  const phoneInst: THREE.InstancedMesh[] = [];
   let nodes5!: THREE.InstancedMesh, icons5!: THREE.InstancedMesh;
 
   // =========================== S0 THE PROMPT ===========================
@@ -816,8 +829,9 @@ export function buildWorld(ctx: WorldCtx): World {
   const phones: Device[] = [];
   const dotU = { value: 0 };
   {
-    ["letterlock-mobile-hero", "palmandplate-mobile-hero", "aljawhara-mobile-hero", "hr-mobile-home"].forEach((slot) => {
-      const d = phone(slot);
+    // four different models, one per phone (PHONE_MODELS order): iPhone, Galaxy S, Pixel, Galaxy Z Flip looks
+    ["letterlock-mobile-hero", "palmandplate-mobile-hero", "aljawhara-mobile-hero", "hr-mobile-home"].forEach((slot, i) => {
+      const d = phone(slot, "phone", i);
       d.group.scale.setScalar(1.55);
       g4.add(d.group);
       phones.push(d);
@@ -927,7 +941,7 @@ export function buildWorld(ctx: WorldCtx): World {
   const hrMon = monitor(rtl ? "hr-ar-dashboard" : "hr-payroll-run", 4.0, 2.5);
   hrMon.group.position.set(0, 0.45, -116.4);
   g6.add(hrMon.group);
-  const hrPhone = phone("hr-mobile-pay");
+  const hrPhone = phone("hr-mobile-pay", "phone", 1); // the Galaxy S look, so it never repeats the S3 desk iPhone
   hrPhone.group.position.set(2.55, -0.55, -114.6);
   hrPhone.group.rotation.set(-0.05, -0.38, 0.04);
   hrPhone.group.scale.setScalar(1.25);
@@ -1230,15 +1244,12 @@ export function buildWorld(ctx: WorldCtx): World {
       const k = i - 1.5;
       d.group.position.set(8 + lerp(k * 0.55, k * 1.55, f), lerp(-0.2 - Math.abs(k) * 0.12, -0.1, f), -78 + lerp(Math.abs(k) * 0.25, 0, f));
       d.group.rotation.set(0, lerp(-k * 0.12, -0.18, f), lerp(-k * 0.2, 0, f));
-      tmpV.set(0.275, 0.69, 0.07).multiplyScalar(1.55).applyEuler(d.group.rotation).add(d.group.position);
+      const pm = PHONE_MODELS[i];
+      tmpV.set(pm.sw / 2 - 0.07, pm.sh / 2 - 0.06, 0.07).multiplyScalar(1.55).applyEuler(d.group.rotation).add(d.group.position);
       dp.set([tmpV.x, tmpV.y, tmpV.z], i * 3);
       d.screen.scroll = 0;
     });
     if (g4.visible || showAllOn) (g4.userData as { dg: THREE.BufferGeometry }).dg.attributes.position.needsUpdate = true;
-    if (phoneInst.length && (g4.visible || showAllOn)) {
-      phones.forEach((d, i) => { d.group.updateMatrix(); for (const im of phoneInst) im.setMatrixAt(i, d.group.matrix); });
-      for (const im of phoneInst) im.instanceMatrix.needsUpdate = true;
-    }
     dotU.value = smooth(0.53, 0.56, p);
 
     // S5: one mint pulse travels the main tube into the central node, which answers with a soft flash
@@ -1477,23 +1488,16 @@ export function buildWorld(ctx: WorldCtx): World {
         return [g3];
       }
       case "phones": {
-        // S4: body, island and dot instanced across the four phones; one screen mesh per phone (own shot)
+        // S4: four different models (S4_P0..S4_P3), one per phone, each with its own shot; S6 reuses model 1
         const geo = new Map(parts.map((pt) => [pt, bake(pt.mesh, root, /Screen/.test(pt.name))]));
-        for (const pt of parts) {
-          if (/Screen/.test(pt.name)) continue;
-          const im = new THREE.InstancedMesh(geo.get(pt)!, pt.mesh.material as THREE.Material, phones.length);
-          im.frustumCulled = false;
-          g4.add(im);
-          phoneInst.push(im);
-        }
-        const sp = P(/Screen/);
-        for (const d of phones) {
+        const dress = (d: Device, i: number) => {
+          const own = parts.filter((pt) => pt.name.startsWith(`S4_P${i}`));
+          if (!own.length) return;
+          for (const pt of own) d.group.add(fromPart(pt, root, /Screen/.test(pt.name) ? d.screen.mat : undefined, false, geo.get(pt)));
           d.proc.visible = false;
-          if (sp) d.group.add(new THREE.Mesh(geo.get(sp)!, d.screen.mat));
-        }
-        // S6: the RAL HR phone, plain meshes
-        for (const pt of parts) hrPhone.group.add(fromPart(pt, root, /Screen/.test(pt.name) ? hrPhone.screen.mat : undefined, false, geo.get(pt)));
-        hrPhone.proc.visible = false;
+        };
+        phones.forEach(dress);
+        dress(hrPhone, 1);
         return [g4, g6];
       }
       case "graph": {

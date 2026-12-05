@@ -391,6 +391,7 @@ a.wk-shell:hover .wk-media img { transform: scale(1.03); }
 .cl-logo--yellowsports { --cl-s: .8; }
 .cl-logo--custompc, .cl-logo--earningsync { --cl-s: .9; }
 .cl-logo--palmnplate { --cl-s: 1.08; --cl-y: -2%; }
+.cl-logo--aljohara { --cl-s: 1.06; }
 .cl-label {
   position: absolute; inset-inline: 0; bottom: .7rem; display: flex; align-items: center; justify-content: center; gap: .3rem;
   color: var(--color-text-secondary); font-size: .66rem; font-weight: 500; letter-spacing: .05em; white-space: nowrap;

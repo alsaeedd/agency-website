@@ -5,23 +5,23 @@
    "files": {
     "desktop": {
      "file": "3d/b/phones.glb",
-     "bytes": 130120,
-     "texture": 1024,
+     "bytes": 470692,
+     "texture": 2048,
      "codec": "etc1s",
-     "tris": 3612
+     "tris": 15196
     },
     "mobile": {
      "file": "3d/b/phones-mobile.glb",
-     "bytes": 70732,
-     "texture": 512,
+     "bytes": 263904,
+     "texture": 1024,
      "codec": "etc1s",
-     "tris": 3612
+     "tris": 15196
     }
    },
-   "instance": "S4_Phone, S4_Phone_Screen, S4_Phone_Island, S4_Phone_Dot share one local frame: one InstancedMesh each, same matrices",
+   "instance": "Four models S4_P0..S4_P3 (iPhone, Galaxy S, Pixel, Galaxy Z Flip looks), each with _Screen, _Cam, _Dot, all centred on the origin: one model per S4 phone (plain meshes); S6 reuses S4_P1",
    "screens": {
-    "S4_Phone_Screen": {
-     "aspect": "390x844",
+    "S4_P0_Screen": {
+     "aspect": "390x844 (S4_P3: 22:9, cover-fit)",
      "shots": [
       "hr-mobile-pay-780",
       "palmandplate-mobile-hero-780",
@@ -98,10 +98,22 @@
    },
    "notes": "Spiral line toward camera, nearest phone large and sharp on the right, low camera looking up. Mint dot pulses (emissive), screen tint 0.9.",
    "meshes": [
-    "S4_Phone",
-    "S4_Phone_Dot",
-    "S4_Phone_Island",
-    "S4_Phone_Screen"
+    "S4_P0",
+    "S4_P0_Cam",
+    "S4_P0_Dot",
+    "S4_P0_Screen",
+    "S4_P1",
+    "S4_P1_Cam",
+    "S4_P1_Dot",
+    "S4_P1_Screen",
+    "S4_P2",
+    "S4_P2_Cam",
+    "S4_P2_Dot",
+    "S4_P2_Screen",
+    "S4_P3",
+    "S4_P3_Cam",
+    "S4_P3_Dot",
+    "S4_P3_Screen"
    ]
   },
   "graph": {
@@ -513,12 +525,12 @@
  },
  "totals": {
   "desktop": {
-   "bytes": 759160,
+   "bytes": 1099732,
    "budget": 2500000,
    "ok": true
   },
   "mobile": {
-   "bytes": 326932,
+   "bytes": 520104,
    "budget": 1000000,
    "ok": true
   }

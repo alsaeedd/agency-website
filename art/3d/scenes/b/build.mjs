@@ -25,7 +25,7 @@ const opt = (k, d = '') => (argv.find((a) => a.startsWith(`--${k}=`)) || `=${d}`
 const BUDGET = { desktop: 2.5e6, mobile: 1.0e6 };
 
 const ASSETS = {
-  phones: { scene: 4, bake: 2048, tiers: { desktop: [1024, 'etc1s'], mobile: [512, 'etc1s'] } },
+  phones: { scene: 4, bake: 2048, tiers: { desktop: [2048, 'etc1s'], mobile: [1024, 'etc1s'] } }, // 2x2 atlas: four models, each at the old per-phone density
   graph: { scene: 5, bake: 2048, tiers: { desktop: [1024, 'etc1s'], mobile: [512, 'etc1s'] } },
   ralhr: { scene: 6, bake: 2048, tiers: { desktop: [2048, 'etc1s'], mobile: [1024, 'etc1s'] } },
   system: { scene: 7, bake: 2048, tiers: { desktop: [2048, 'etc1s'], mobile: [1024, 'etc1s'] } },
@@ -51,8 +51,8 @@ const HR_TINT = [0.5, 0.46, 0.6]; // RAL HR UI is a light theme: multiply so it 
 
 const LAYOUT = {
   phones: {
-    instance: 'S4_Phone, S4_Phone_Screen, S4_Phone_Island, S4_Phone_Dot share one local frame: one InstancedMesh each, same matrices',
-    screens: { S4_Phone_Screen: { aspect: '390x844', shots: ['hr-mobile-pay-780', 'palmandplate-mobile-hero-780', 'yellowsports-mobile-hero-780', 'knightsgate-mobile-hero-780', 'letterlock-mobile-hero-780'], tintHr: HR_TINT } },
+    instance: 'Four models S4_P0..S4_P3 (iPhone, Galaxy S, Pixel, Galaxy Z Flip looks), each with _Screen, _Cam, _Dot, all centred on the origin: one model per S4 phone (plain meshes); S6 reuses S4_P1',
+    screens: { S4_P0_Screen: { aspect: '390x844 (S4_P3: 22:9, cover-fit)', shots: ['hr-mobile-pay-780', 'palmandplate-mobile-hero-780', 'yellowsports-mobile-hero-780', 'knightsgate-mobile-hero-780', 'letterlock-mobile-hero-780'], tintHr: HR_TINT } },
     transforms: phoneLine, camera: { pos: [0.6, -0.7, 4.4], lookAt: [0, 0.35, -1.5], fovDeg: 38 },
     notes: 'Spiral line toward camera, nearest phone large and sharp on the right, low camera looking up. Mint dot pulses (emissive), screen tint 0.9.',
   },
@@ -69,7 +69,7 @@ const LAYOUT = {
       S6_Card_Screen: { aspect: '3:4', ...PAYSLIP, tint: HR_TINT },
     },
     transforms: { desk: { pos: [-1.55, -0.85, -0.9], rotY: 0.5 }, cards },
-    phone: 'Reuse scenes 4 S4_Phone with hr-mobile-pay-780 on the screen',
+    phone: 'Reuse scenes 4 S4_P1 with hr-mobile-pay-780 on the screen',
     notes: 'Monitor three-quarter on the left, cards arc out to the right; keep cards out of the copy column. Card glass: transparent, opacity ~0.9.',
   },
   system: {
