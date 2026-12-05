@@ -173,20 +173,20 @@
     "meta": "b/assets.json",
     "desktop": {
       "file": "b/phones.glb",
-      "bytes": 130120,
-      "tris": 3612,
-      "texture": "1024px etc1s",
+      "bytes": 470692,
+      "tris": 15196,
+      "texture": "2048px etc1s",
       "nodes": [
-        "S4_Phone_Screen"
+        "S4_P0_Screen"
       ]
     },
     "mobile": {
       "file": "b/phones-mobile.glb",
-      "bytes": 70732,
-      "tris": 3612,
-      "texture": "512px etc1s",
+      "bytes": 263904,
+      "tris": 15196,
+      "texture": "1024px etc1s",
       "nodes": [
-        "S4_Phone_Screen"
+        "S4_P0_Screen"
       ]
     }
   },

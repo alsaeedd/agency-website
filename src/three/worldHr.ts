@@ -109,7 +109,7 @@ export function hrMod(lang: Lang): JourneyMod {
   const back = (p: number) => (sx < 0 && (p === 0.41 || p === 0.645) ? 1.2 : 0);
   const keys = KEYS_EN.map(([p, a, b, f]) => [p, [a[0] * sx, a[1], a[2] + back(p)], [b[0] * sx, b[1], b[2]], f] as Key);
   // round 10: no scope orbit on the HR payslips rest (it only swayed the slips fan sideways and kept the canvas redrawing)
-  return { buildWorld: buildWorldHr, keys, overlays: HR_OVERLAYS, sceneStarts: HR_STARTS, mood: MOOD, kits: ["a/monitor", "a/phone"], portrait: (p, P, L, f, a) => hrPortrait(p, P, L, f, a, sx), orbit: false };
+  return { buildWorld: buildWorldHr, keys, overlays: HR_OVERLAYS, sceneStarts: HR_STARTS, mood: MOOD, kits: ["a/monitor", "a/phone", "b/phones"], portrait: (p, P, L, f, a) => hrPortrait(p, P, L, f, a, sx), orbit: false };
 }
 
 const COL = {
@@ -205,7 +205,7 @@ function glowTex() {
   return t;
 }
 
-interface Panel { group: THREE.Group; screen: THREE.Mesh; body: THREE.Object3D[]; ref: ScreenRef; W: number; H: number; kind: "monitor" | "phone" }
+interface Panel { group: THREE.Group; screen: THREE.Mesh; body: THREE.Object3D[]; ref: ScreenRef; W: number; H: number; kind: "monitor" | "phone"; model?: number }
 interface Station { group: THREE.Group; a: number; b: number; refs: ScreenRef[]; on: number }
 
 export function buildWorldHr(ctx: WorldCtx): World {
@@ -240,15 +240,17 @@ export function buildWorldHr(ctx: WorldCtx): World {
     const d = shotDims.get(ref.slot);
     const u = ref.mat.uniforms;
     u.uAsp.value = ref.aspect;
-    if (u.uRad.value > 0) { u.uRad.value = 0.15 * ref.aspect; u.uIn.value = 0.035 * ref.aspect; }
+    if (u.uRad.value > 0) { u.uRad.value = (ref.rad ?? 0.15) * ref.aspect; u.uIn.value = 0.035 * ref.aspect; }
     if (d) { u.uScale.value = Math.min(1, d[0] / ref.aspect / d[1]); u.uSx.value = Math.min(1, (ref.aspect * d[1]) / d[0]); }
   };
 
-  /** A floating glass panel (monitor) or phone with a real screenshot. */
-  const device = (kind: "monitor" | "phone", slot: string, W: number, H: number, haloOn = true) => {
+  /** A floating glass panel (monitor) or phone with a real screenshot. model: wear S4_P<model> from b/phones
+   *  (world.ts PHONE_MODELS) instead of the a/phone kit; rad = that model's screen corner (PHONE_MODELS[model].rad). */
+  const device = (kind: "monitor" | "phone", slot: string, W: number, H: number, haloOn = true, model?: number, rad?: number) => {
     const group = new THREE.Group();
     const ref = screenMat(slot, W / H);
-    if (kind === "phone") { ref.mat.uniforms.uRad.value = 0.15 * ref.aspect; ref.mat.uniforms.uIn.value = 0.035 * ref.aspect; }
+    ref.rad = rad;
+    if (kind === "phone") { ref.mat.uniforms.uRad.value = (rad ?? 0.15) * ref.aspect; ref.mat.uniforms.uIn.value = 0.035 * ref.aspect; }
     const screen = new THREE.Mesh(plane, ref.mat);
     screen.scale.set(W, H, 1);
     screen.position.z = 0.051;
@@ -264,7 +266,7 @@ export function buildWorldHr(ctx: WorldCtx): World {
       h.position.z = -0.25;
       group.add(h);
     }
-    panels.push({ group, screen, body: [box, rim], ref, W, H, kind });
+    panels.push({ group, screen, body: [box, rim], ref, W, H, kind, model });
     return { group, ref };
   };
   const station = (a: number, b: number) => {
@@ -323,7 +325,7 @@ export function buildWorldHr(ctx: WorldCtx): World {
   s6.on = 0.71;
   const PW = 0.92, PH = 1.99;
   const ph1 = device("phone", "hr-mobile-home", PW, PH, false);
-  const ph2 = device("phone", "hr-mobile-pay", PW, PH, false);
+  const ph2 = device("phone", "hr-mobile-pay", PW, PH, false, 1, 0.074); // Galaxy S look beside the a/phone iPhone, never two copies
   ph1.group.position.set(-0.72, 0.55, -82);
   ph1.group.rotation.y = 0.2;
   ph2.group.position.set(0.74, 0.5, -82.35);
@@ -450,10 +452,18 @@ export function buildWorldHr(ctx: WorldCtx): World {
       }
     },
     attachGLB(kind, root) {
-      const want = kind === "monitor" ? "monitor" : kind === "phone" ? "phone" : null;
+      // b/phones holds four models (S4_P0..S4_P3, centred top-level nodes): a phone panel with a model wears that one only
+      const multi = kind === "phones";
+      const want = kind === "monitor" ? "monitor" : kind === "phone" || multi ? "phone" : null;
       if (!want) return [];
       const touched = new Set<THREE.Object3D>();
-      for (const pn of panels) if (pn.kind === want && fit(pn, root)) {
+      const src = (pn: Panel) => {
+        if (!multi) return root;
+        const g = new THREE.Group();
+        for (const c of root.children) if (c.name.startsWith(`S4_P${pn.model}`)) g.add(c.clone(true));
+        return g;
+      };
+      for (const pn of panels) if (pn.kind === want && (want !== "phone" || multi === (pn.model !== undefined)) && fit(pn, src(pn))) {
         let top: THREE.Object3D = pn.group;
         while (top.parent && top.parent !== scene) top = top.parent;
         touched.add(top);

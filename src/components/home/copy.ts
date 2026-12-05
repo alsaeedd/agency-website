@@ -127,7 +127,7 @@ export const SITES: Site[] = [
   },
   {
     key: "aljawhara",
-    name: { en: "Al Johara", ar: "الجوهرة" },
+    name: { en: "Aljohara", ar: "الجوهرة" },
     desk: "aljawhara-desktop-hero",
     mob: "aljawhara-mobile-hero",
     tag: { en: "Operations · Web app", ar: "عمليات · تطبيق ويب" },
@@ -212,6 +212,7 @@ export const CLIENTS: ClientLogo[] = [
   { name: "Jerar", key: "jerar" },
   { name: "Golden Touch", key: "goldentouch" },
   { name: "Palm & Plate", key: "palmnplate", href: "https://www.palmandplate.com" },
+  { name: "Aljohara", key: "aljohara" },
   { name: "EarningSync", key: "earningsync", href: "https://earningsync.com" },
   { name: "CustomPC", key: "custompc", href: "https://www.custompcbh.com" },
   { name: "Shfeek", key: "shfeek" },

@@ -15,6 +15,8 @@ winget installs need a UAC prompt and fail silently in agents: use portable or u
 |---|---|---|
 | A (journey scenes 0 to 3 + logo) | `art/3d/scenes/a/*.py` + `build.mjs` | `slab`, `tunnel`, `blueprint`, `laptop`, `monitor`, `desk`, `phone`, `logo` (plus `ralkit.py`) |
 | B (scenes 4 to 7) | `art/3d/scenes/b/*.py` + `build.mjs` | `phones`, `graph`, `ralhr` (`system` diorama exists but was dropped from the runtime `KITS`) |
+
+`phones` is four different handsets, shape only, no brand marks (2026-12-05): `S4_P0` iPhone look (Dynamic Island), `S4_P1` Galaxy S Ultra look (punch-hole, square corners), `S4_P2` Pixel look (camera bar), `S4_P3` Galaxy Z Flip look (open, 22:9). Each bakes into one quadrant of a 2048 atlas. Body and screen sizes live in `phones.py` MODELS and must match `PHONE_MODELS` in `src/three/world.ts`. The RAL HR phone (home S6 and `/ral-hr/`) reuses `S4_P1`. Front-camera parts sit 0.005 above the screen or the screen's polygonOffset hides them.
 | shared (first proof) | `art/3d/blender/{laptop,phone,logo}.py` + `art/3d/build.mjs` | no longer used by the site (`--kit=shared`) |
 - `art/3d/blender/common.py`: bpy helpers (rounded boxes, logo curve, studio rig, unwrap, bake, tonemap, export).
 - `python art/3d/trace_logo.py` re-traces the RAL wordmark PNG to `art/3d/src/logo_contours.json`.

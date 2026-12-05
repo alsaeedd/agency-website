@@ -6,7 +6,7 @@
 | Real content only: real names, real sites, real numbers. No invented stats, quotes, companies or mock flows. |
 | No AI imagery for client work or the RAL HR UI. AI imagery is allowed for textures, backdrops and mood art. |
 | RAL HR visuals are real screenshots of the live demo tenant (BHF, Bahrain Horizon Facilities), never captioned "demo data". |
-| Of the newer projects (Do Feng Shui, Al Jawhara / Al Johara, MakeMine, Shfeek) only Al Jawhara may be shown as public work, and it is never linked (1c9d6eb). The client logo strip stays as prod had it. |
+| Of the newer projects (Do Feng Shui, Al Jawhara / Al Johara, MakeMine, Shfeek) only Al Jawhara may be shown as public work, and it is never linked (1c9d6eb). The client logo strip stays as prod had it, plus Aljohara (2026-12-05, Suhaib): `public/assets/clients/aljohara.webp` from the jawhara reverse logo, no href, so it renders as a plain span. |
 | Never name or compare other companies or HR products on the site. |
 | No em dashes. Name is "RAL Technologies" or "RAL". |
 
